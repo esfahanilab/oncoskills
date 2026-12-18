@@ -1,887 +1,817 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ONCOSKILLS // Bayesian Guardrails for AI Oncology — Stanford</title>
-  <meta name="description" content="Empirical-Bayes computational oncology skills, deterministic statistical guardrails, and dual-transport MCP server learned from 12,813 flagship cancer papers. 100% browser-local." />
+  <title>OncoSkills — Build oncology skills for AI agents</title>
+  <meta name="description" content="Scientific software interface for generating empirically grounded computational oncology skills, statistical guardrails, and MCP tools for AI coding agents. Local browser processing." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #050811;
-      --bg-elev: #0A101F;
-      --bg-panel: rgba(11, 18, 34, 0.84);
-      --bg-panel-solid: #0B1222;
-      --bg-input: #070C18;
-      --ink: #F1F5F9;
-      --ink-soft: #B6C2D9;
-      --muted: #6E7E9B;
-      --line: rgba(148, 163, 184, 0.16);
-      --line-strong: rgba(148, 163, 184, 0.30);
-      --cyan: #22D3EE;
-      --emerald: #34D399;
-      --laser: #F43F5E;
-      --amber: #FBBF24;
-      --indigo: #818CF8;
-      --grid-dot: rgba(148, 163, 184, 0.10);
-      --code-bg: #03060D;
-      --code-ink: #DCE7F7;
-      --disp: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-      --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --bg: #FAFAFA;
+      --surface: #FFFFFF;
+      --subtle: #F4F4F5;
+      --hover: #EFEFF1;
+      --ink: #111113;
+      --ink-soft: #3F3F46;
+      --muted: #71717A;
+      --border: #E4E4E7;
+      --border-strong: #D4D4D8;
+      --accent: #8C1515;
+      --accent-hover: #721010;
+      --accent-soft: #FDF2F2;
+      --accent-border: #F2C6C6;
+      --ok: #166534;
+      --ok-bg: #F0FDF4;
+      --ok-border: #BBF7D0;
+      --warn: #92400E;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --code-bg: #111113;
+      --code-ink: #E4E4E7;
+      --sans: "Geist", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", sans-serif;
+      --mono: "Geist Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --radius: 8px;
+      --radius-sm: 6px;
     }
 
-    html[data-theme="light"] {
-      --bg: #F3F6FA;
-      --bg-elev: #FFFFFF;
-      --bg-panel: rgba(255, 255, 255, 0.92);
-      --bg-panel-solid: #FFFFFF;
-      --bg-input: #F8FAFC;
-      --ink: #0B1220;
-      --ink-soft: #334155;
-      --muted: #64748B;
-      --line: rgba(15, 23, 42, 0.12);
-      --line-strong: rgba(15, 23, 42, 0.24);
-      --cyan: #0284C7;
-      --emerald: #059669;
-      --laser: #BE123C;
-      --amber: #D97706;
-      --indigo: #4F46E5;
-      --grid-dot: rgba(15, 23, 42, 0.08);
-      --code-bg: #0B1220;
-      --code-ink: #E2E8F0;
+    html[data-theme="dark"] {
+      --bg: #09090B;
+      --surface: #111113;
+      --subtle: #18181B;
+      --hover: #202024;
+      --ink: #FAFAFA;
+      --ink-soft: #D4D4D8;
+      --muted: #A1A1AA;
+      --border: #27272A;
+      --border-strong: #3F3F46;
+      --accent: #DC4A4A;
+      --accent-hover: #EF5E5E;
+      --accent-soft: rgba(220, 74, 74, 0.13);
+      --accent-border: rgba(220, 74, 74, 0.34);
+      --ok: #4ADE80;
+      --ok-bg: rgba(74, 222, 128, 0.10);
+      --ok-border: rgba(74, 222, 128, 0.25);
+      --warn: #FBBF24;
+      --warn-bg: rgba(251, 191, 36, 0.10);
+      --warn-border: rgba(251, 191, 36, 0.28);
+      --code-bg: #050507;
+      --code-ink: #E4E4E7;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: var(--disp);
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.08), transparent 42%),
-        radial-gradient(circle at 88% 8%, rgba(244, 63, 94, 0.07), transparent 40%),
-        radial-gradient(var(--grid-dot) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 26px 26px;
+      font-family: var(--sans);
+      background: var(--bg);
       color: var(--ink);
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
     }
 
-    /* Architectural Top Instrument Bar */
+    /* Subtle genomic coordinate pattern along top chrome only */
     header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
     .nav-inner {
-      max-width: 1240px;
+      max-width: 1360px;
       margin: 0 auto;
-      padding: 0 24px;
-      height: 58px;
+      padding: 0 20px;
+      height: 54px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 16px;
     }
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       text-decoration: none;
       color: var(--ink);
+      cursor: pointer;
     }
-    .brand-hex {
-      width: 28px; height: 28px;
-      display: grid; place-items: center;
-      border: 1px solid var(--cyan);
-      background: rgba(34, 211, 238, 0.08);
-      position: relative;
-    }
-    .brand-hex::after {
-      content: "";
-      position: absolute;
-      inset: -3px;
-      border: 1px solid rgba(34, 211, 238, 0.22);
-      pointer-events: none;
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
     .brand-name {
-      font-weight: 700;
-      font-size: 15.5px;
-      letter-spacing: 0.10em;
-      text-transform: uppercase;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }
     .brand-ver {
       font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--cyan);
-      border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
-      padding: 2px 7px;
-      letter-spacing: 0.04em;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .nav-links a {
-      font-family: var(--mono);
-      font-size: 11.8px;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-soft);
-      text-decoration: none;
-      transition: color 0.16s;
-    }
-    .nav-links a:hover { color: var(--cyan); }
-    .status-led {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--mono);
       font-size: 11px;
-      font-weight: 600;
-      color: var(--emerald);
-      border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
-      background: color-mix(in srgb, var(--emerald) 8%, transparent);
-      padding: 4px 10px;
-      letter-spacing: 0.04em;
-    }
-    .led-dot {
-      width: 6px; height: 6px;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
-      animation: blink 2.2s ease-in-out infinite;
-    }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    .theme-btn {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      background: transparent;
-      border: 1px solid var(--line-strong);
-      padding: 4px 9px;
-      cursor: pointer;
-      letter-spacing: 0.05em;
-      transition: all 0.16s;
-    }
-    .theme-btn:hover { color: var(--ink); border-color: var(--cyan); }
-
-    /* Main Container */
-    main {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 36px 24px 80px;
-      display: flex;
-      flex-direction: column;
-      gap: 36px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
     }
 
-    /* Asymmetric Split Hero + Live Probability Spectrum Canvas */
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.08fr 0.92fr;
-      border: 1px solid var(--line);
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      position: relative;
-    }
-    .hero-left {
-      padding: 34px 36px 30px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 20px;
-      border-right: 1px solid var(--line);
-    }
-    .coord-tag {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.10em;
-      text-transform: uppercase;
-      color: var(--cyan);
+    .nav-tabs {
       display: flex;
       align-items: center;
-      gap: 10px;
-    }
-    .coord-tag span.sep { color: var(--muted); }
-    .hero-title {
-      margin: 0;
-      font-family: var(--disp);
-      font-size: clamp(2.2rem, 4.1vw, 3.35rem);
-      font-weight: 700;
-      line-height: 1.02;
-      letter-spacing: -0.04em;
-      color: var(--ink);
-    }
-    .hero-title .grad {
-      background: linear-gradient(95deg, var(--cyan) 0%, var(--emerald) 55%, #A7F3D0 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    html[data-theme="light"] .hero-title .grad {
-      background: linear-gradient(95deg, #0284C7 0%, #059669 60%, #0F766E 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .hero-desc {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.6;
-      color: var(--ink-soft);
-      max-width: 560px;
-    }
-    .hero-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .btn-prime {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      font-family: var(--mono);
-      font-size: 12.2px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #050811;
-      background: var(--cyan);
-      border: 1px solid var(--cyan);
-      padding: 10px 18px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.16s ease;
-    }
-    html[data-theme="light"] .btn-prime { color: #FFFFFF; }
-    .btn-prime:hover {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      box-shadow: 0 0 24px color-mix(in srgb, var(--emerald) 35%, transparent);
-    }
-    .btn-laser {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--mono);
-      font-size: 12.2px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #FFFFFF;
-      background: var(--laser);
-      border: 1px solid var(--laser);
-      padding: 10px 18px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.16s ease;
-    }
-    .btn-laser:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 0 24px color-mix(in srgb, var(--laser) 40%, transparent);
-    }
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--mono);
-      font-size: 11.8px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-      background: transparent;
-      border: 1px solid var(--line-strong);
-      padding: 9px 14px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.16s ease;
-    }
-    .btn-ghost:hover {
-      color: var(--ink);
-      border-color: var(--cyan);
-      background: color-mix(in srgb, var(--cyan) 7%, transparent);
-    }
-
-    /* Hero Right: Live Generative Bayesian Spectrum Canvas */
-    .hero-right {
-      position: relative;
-      background: #04070F;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 330px;
-      overflow: hidden;
-    }
-    .canvas-hud-top {
-      position: relative;
-      z-index: 2;
-      padding: 14px 18px 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--mono);
-      font-size: 10.8px;
-      letter-spacing: 0.06em;
-      color: #94A3B8;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    }
-    .canvas-hud-top strong { color: #22D3EE; }
-    .canvas-wrap {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      min-height: 255px;
-    }
-    #bayes-canvas {
-      display: block;
-      width: 100%;
+      gap: 4px;
       height: 100%;
     }
-    .canvas-hud-bot {
+    .nav-tab {
       position: relative;
-      z-index: 2;
-      padding: 9px 18px;
-      border-top: 1px solid rgba(148, 163, 184, 0.12);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: #94A3B8;
-    }
-    .hud-leg { display: inline-flex; align-items: center; gap: 6px; }
-    .hud-sw { width: 10px; height: 2px; display: inline-block; }
-
-    /* Hairline Telemetry Strip (Anti-SaaS Ledger) */
-    .telemetry-strip {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      border-top: 1px solid var(--line);
-      grid-column: 1 / -1;
-      background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
-    }
-    .tel-cell {
-      padding: 13px 18px;
-      border-right: 1px solid var(--line);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .tel-cell:last-child { border-right: none; }
-    .tel-k {
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .tel-v {
-      font-family: var(--mono);
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-    .tel-v.c { color: var(--cyan); }
-    .tel-v.e { color: var(--emerald); }
-    .tel-v.l { color: var(--laser); }
-
-    /* Architectural Precision Studio Console */
-    .console-frame {
-      border: 1px solid var(--line);
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-    }
-    .console-frame.pulse {
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 1px var(--emerald), 0 0 36px color-mix(in srgb, var(--emerald) 18%, transparent);
-    }
-    .channel-bar {
-      display: flex;
-      align-items: stretch;
-      border-bottom: 1px solid var(--line);
-      overflow-x: auto;
-      background: var(--bg-elev);
-    }
-    .channel-label {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
-      padding: 11px 16px;
-      border-right: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      white-space: nowrap;
-    }
-    .preset-strip {
-      display: flex;
-      align-items: stretch;
-      flex: 1;
-    }
-    .preset-pill {
+      height: 100%;
       border: none;
-      border-right: 1px solid var(--line);
       background: transparent;
-      color: var(--ink-soft);
-      font-family: var(--mono);
-      font-size: 11.4px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 13.5px;
       font-weight: 500;
-      padding: 10px 14px;
+      padding: 0 12px;
       cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
-      position: relative;
+      transition: color 0.14s;
     }
-    .preset-pill:hover {
-      color: var(--ink);
-      background: color-mix(in srgb, var(--cyan) 6%, transparent);
-    }
-    .preset-pill.active {
-      color: var(--cyan);
-      background: color-mix(in srgb, var(--cyan) 10%, transparent);
-      font-weight: 700;
-    }
-    .preset-pill.active::after {
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active { color: var(--ink); font-weight: 600; }
+    .nav-tab.active::after {
       content: "";
       position: absolute;
-      left: 0; right: 0; bottom: 0;
+      left: 10px;
+      right: 10px;
+      bottom: 0;
       height: 2px;
-      background: var(--cyan);
+      background: var(--accent);
     }
 
-    .console-split {
-      display: grid;
-      grid-template-columns: 0.96fr 1.04fr;
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .console-left {
-      padding: 22px 24px;
-      border-right: 1px solid var(--line);
+    .local-ind {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .local-ind .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-soft);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .icon-btn:hover { background: var(--subtle); color: var(--ink); border-color: var(--border-strong); }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 56px;
+    }
+    .page-narrow {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    /* Builder Top Strip (Ultra-Compact: Product IS the Homepage) */
+    .builder-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .builder-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .builder-title h1 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .builder-title span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .example-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .ex-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-family: var(--sans);
+      font-size: 12.2px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.13s;
+    }
+    .ex-btn:hover { background: var(--subtle); color: var(--ink); }
+    .ex-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    /* Two-Pane Scientific Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(360px, 43%) minmax(420px, 57%);
+      gap: 16px;
+      align-items: start;
+    }
+    .pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pane-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: color-mix(in srgb, var(--subtle) 45%, var(--surface));
+    }
+    .pane-head h2 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .pane-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pane-body {
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
-    .console-left.dragover {
-      background: color-mix(in srgb, var(--cyan) 8%, transparent);
-      outline: 1px dashed var(--cyan);
-      outline-offset: -4px;
+    .pane-body.dragover {
+      background: var(--accent-soft);
+      outline: 1.5px dashed var(--accent);
+      outline-offset: -6px;
     }
-    .console-right {
-      padding: 22px 24px;
-      display: flex;
-      flex-direction: column;
+
+    /* Interactive Phrase-Highlighted Study Text */
+    .study-highlight-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 15px;
+      background: var(--bg);
+      font-size: 14px;
+      line-height: 1.72;
+      color: var(--ink);
+      min-height: 175px;
     }
-    .pane-hdr {
+    .hl-phrase {
+      background: var(--accent-soft);
+      border-bottom: 1.5px solid var(--accent);
+      color: var(--ink);
+      padding: 1px 3px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .hl-phrase:hover, .hl-phrase.selected {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .hl-hint {
+      font-size: 12px;
+      color: var(--muted);
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
     }
-    .pane-kicker {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--cyan);
-    }
-    .pane-title {
-      margin: 2px 0 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-    }
-    .meta-strip {
-      font-family: var(--mono);
-      font-size: 11.2px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
     textarea.study-input {
       width: 100%;
-      min-height: 148px;
-      padding: 14px 16px;
-      border: 1px solid var(--line-strong);
-      background: var(--bg-input);
+      min-height: 175px;
+      padding: 13px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
       color: var(--ink);
-      font-family: var(--disp);
-      font-size: 14.3px;
-      line-height: 1.62;
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.65;
       resize: vertical;
-      transition: border-color 0.18s;
     }
-    textarea.study-input::placeholder { color: var(--muted); }
     textarea.study-input:focus {
       outline: none;
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 1px var(--cyan);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
     }
 
-    .table-bar {
+    /* CSV Schema Drop Strip */
+    .csv-strip {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      padding: 10px 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
     }
-    .upload-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border: 1px dashed var(--line-strong);
-      font-family: var(--mono);
-      font-size: 11.4px;
-      font-weight: 600;
+    .upload-lbl {
+      font-size: 12.2px;
+      font-weight: 500;
       color: var(--ink-soft);
-      background: var(--bg-input);
       cursor: pointer;
-      transition: all 0.16s;
-    }
-    .upload-btn:hover { border-color: var(--cyan); color: var(--cyan); }
-    .chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
-      font-size: 11.2px;
+    }
+    .upload-lbl:hover { color: var(--accent); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 5px;
       font-family: var(--mono);
-      background: color-mix(in srgb, var(--emerald) 10%, transparent);
-      color: var(--emerald);
-      border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
+      font-size: 11.5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
     }
-    .chip button { border: none; background: none; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px; }
-    .chip button:hover { color: var(--laser); }
+    .chip button {
+      border: none; background: none; color: var(--muted); cursor: pointer; font-weight: 600; padding: 0 2px;
+    }
+    .chip button:hover { color: var(--accent); }
 
-    .dial-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    /* Collapsible Advanced Settings */
+    .adv-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
     }
-    .dial-box {
-      border: 1px solid var(--line);
-      background: var(--bg-input);
-      padding: 10px 12px;
+    .adv-toggle {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .adv-toggle:hover { color: var(--ink); }
+    .adv-body {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .adv-body.open { display: flex; }
+    .adv-row {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 5px;
     }
-    .dial-box.full { grid-column: 1 / -1; }
-    .dial-lbl {
-      font-family: var(--mono);
-      font-size: 10.2px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
+    .adv-row label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-soft);
       display: flex;
       justify-content: space-between;
-      align-items: center;
     }
     .seg {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
+      background: var(--subtle);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
     }
     .seg button {
-      border: 1px solid var(--line);
+      border: none;
       background: transparent;
-      padding: 6px 6px;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
+      padding: 5px 6px;
+      border-radius: 4px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
       color: var(--muted);
       cursor: pointer;
-      transition: all 0.15s;
     }
     .seg button.active {
-      background: color-mix(in srgb, var(--cyan) 14%, transparent);
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-    .dial-box input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
-    select.example-select {
-      width: 100%;
-      border: 1px solid var(--line);
-      background: var(--bg-panel-solid);
+      background: var(--surface);
       color: var(--ink);
-      font-family: var(--mono);
-      font-size: 11.4px;
-      padding: 6px 8px;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    select.clean-select {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
     }
 
-    /* Live Bayesian Shift Rows (Prior Marker -> Posterior Beam + Tau Laser) */
-    .skill-list {
+    /* Buttons */
+    .btn-primary {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-sec {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12.2px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .btn-sec:hover { background: var(--subtle); }
+
+    /* Right Pane: Expandable Generated Skill Cards (The Centerpiece) */
+    .skills-stack {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 14px;
+      gap: 10px;
     }
-    .skill-row {
-      border: 1px solid var(--line);
-      background: var(--bg-input);
-      padding: 11px 14px;
-      cursor: pointer;
-      display: grid;
-      grid-template-columns: 1fr 165px;
-      gap: 14px;
+    .skill-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .skill-card.focused {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .skill-card-hdr {
+      padding: 12px 14px;
+      display: flex;
       align-items: center;
-      border-left: 2px solid var(--line-strong);
-      transition: all 0.16s ease;
-    }
-    .skill-row:hover {
-      border-color: var(--line-strong);
-      background: color-mix(in srgb, var(--cyan) 5%, var(--bg-input));
-    }
-    .skill-row.active {
-      border-left: 3px solid var(--cyan);
-      border-color: color-mix(in srgb, var(--cyan) 32%, transparent);
-      background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 8%, transparent) 0%, var(--bg-input) 65%);
-    }
-    .skill-row.emerging-active {
-      border-left: 3px solid var(--amber);
-      border-color: color-mix(in srgb, var(--amber) 38%, transparent);
-      background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 9%, transparent) 0%, var(--bg-input) 65%);
-    }
-    .skill-name { font-family: var(--mono); font-size: 12.2px; font-weight: 600; color: var(--ink); }
-    .skill-tier {
-      font-family: var(--mono);
-      font-size: 9.8px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 1px 6px;
-      margin-left: 7px;
-      border: 1px solid var(--line-strong);
-      color: var(--ink-soft);
-      vertical-align: middle;
-    }
-    .skill-tier.transfer { color: var(--indigo); border-color: color-mix(in srgb, var(--indigo) 45%, transparent); }
-    .skill-tier.emerging { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
-    .skill-ev { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 3px; }
-    .bar-wrap { text-align: right; }
-    .bar-nums {
-      display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      font-family: var(--mono);
-      font-size: 11.2px;
-      font-variant-numeric: tabular-nums;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
     }
-    .bar-prior { color: var(--muted); font-size: 10.5px; }
-    .bar-pct { font-weight: 700; font-size: 12.8px; color: var(--ink); }
-    .skill-row.active .bar-pct { color: var(--cyan); }
-    .skill-row.emerging-active .bar-pct { color: var(--amber); }
-    .track {
-      position: relative;
-      height: 7px;
-      background: color-mix(in srgb, var(--muted) 20%, transparent);
-      margin-top: 6px;
-    }
-    .track-fill {
-      position: absolute;
-      top: 0; bottom: 0; left: 0;
-      background: var(--muted);
-      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .skill-row.active .track-fill {
-      background: linear-gradient(90deg, var(--cyan), var(--emerald));
-      box-shadow: 0 0 10px color-mix(in srgb, var(--cyan) 40%, transparent);
-    }
-    .skill-row.emerging-active .track-fill {
-      background: linear-gradient(90deg, #F59E0B, #FBBF24);
-    }
-    .track-prior-dot {
-      position: absolute;
-      top: -2px;
-      width: 3px;
-      height: 11px;
-      background: var(--ink-soft);
-      opacity: 0.7;
-    }
-    .track-tau {
-      position: absolute;
-      top: -3px;
-      width: 1.5px;
-      height: 13px;
-      background: var(--laser);
-    }
-
-    .abstain-box {
-      margin-top: 12px; padding: 12px 14px;
-      border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-      background: color-mix(in srgb, var(--amber) 10%, transparent);
-      color: var(--amber); font-family: var(--mono); font-size: 12px;
-    }
-
-    /* Output Bundle Drawer Card */
-    .panel-pad { padding: 22px 24px; }
-    .tabs {
+    .skill-card-hdr:hover { background: color-mix(in srgb, var(--subtle) 55%, var(--surface)); }
+    .skill-card-left { min-width: 0; flex: 1; }
+    .skill-title-row {
       display: flex;
-      gap: 0;
-      border-bottom: 1px solid var(--line);
-      margin-top: 16px;
+      align-items: center;
+      gap: 7px;
       flex-wrap: wrap;
     }
-    .tab-btn {
-      border: none;
-      border-bottom: 2px solid transparent;
-      background: none;
-      padding: 9px 15px;
+    .skill-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .badge {
       font-family: var(--mono);
-      font-size: 11.6px;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-soft);
+    }
+    .badge.scope {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.emerging {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .skill-slug-line {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .skill-card-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .prob-readout {
+      text-align: right;
+      font-family: var(--mono);
+    }
+    .prob-main {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .prob-shift {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .chev {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.16s;
+    }
+    .skill-card.open .chev { transform: rotate(180deg); }
+
+    .skill-card-body {
+      display: none;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      flex-direction: column;
+      gap: 12px;
+    }
+    .skill-card.open .skill-card-body { display: flex; }
+
+    .detail-block h4 {
+      margin: 0 0 5px;
+      font-size: 11.5px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
-      cursor: pointer;
-      transition: all 0.15s;
     }
-    .tab-btn:hover { color: var(--ink); }
-    .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+    .detail-block p { margin: 0; font-size: 13.2px; color: var(--ink-soft); }
+    .detail-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 13.2px;
+      color: var(--ink-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .scope-callout {
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .scope-callout strong { color: var(--ink); }
+    .scope-skip { color: var(--muted); font-size: 12.2px; }
+
+    .raw-md-box {
+      display: none;
+      margin-top: 6px;
+    }
+    .raw-md-box.open { display: block; }
     pre.code-out {
-      margin: 12px 0 0;
-      padding: 16px 18px;
+      margin: 0;
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
       background: var(--code-bg);
       color: var(--code-ink);
-      border: 1px solid var(--line);
+      border: 1px solid var(--border);
       font-family: var(--mono);
       font-size: 12px;
-      line-height: 1.58;
-      max-height: 440px;
+      line-height: 1.55;
+      max-height: 360px;
       overflow: auto;
       white-space: pre-wrap;
     }
-    .cli-box {
-      margin-top: 14px;
-      padding: 16px 18px;
-      background: var(--bg-input);
-      border: 1px solid var(--line);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-    .cli-box code {
-      font-family: var(--mono);
-      font-size: 11.6px;
-      color: var(--cyan);
-      background: color-mix(in srgb, var(--cyan) 10%, transparent);
-      padding: 2px 6px;
-    }
 
-    /* Swiss Architectural 22-Skill Matrix (1px Collapsed Grid) */
-    .matrix-head {
-      padding: 20px 24px;
-      border-bottom: 1px solid var(--line);
+    /* Transparent Prior-Only Omission Box */
+    .prior-omitted {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      background: var(--bg);
+      font-size: 12.5px;
+      color: var(--muted);
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prior-omitted-row {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-end;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .atlas-filters {
+
+    .abstain-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 13px;
+    }
+
+    /* Library, MCP, Methods, Docs Shared Typography & Cards */
+    .section-head { margin-bottom: 20px; }
+    .section-head h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+    .section-head p { margin: 0; font-size: 14.5px; color: var(--muted); max-width: 720px; }
+
+    .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .surface-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .lib-controls {
       display: flex;
-      border: 1px solid var(--line-strong);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
     }
-    .atlas-filters .preset-pill {
-      border-right: 1px solid var(--line-strong);
-      padding: 7px 12px;
-      font-size: 11px;
+    .search-input {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      width: min(320px, 100%);
     }
-    .atlas-filters .preset-pill:last-child { border-right: none; }
-    .atlas-grid {
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .lib-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1px;
-      background: var(--line);
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
     }
-    .atlas-card {
-      background: var(--bg-panel-solid);
-      padding: 16px 18px;
+    .lib-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: background 0.16s ease;
-      position: relative;
+      gap: 6px;
+      transition: border-color 0.14s, background 0.14s;
     }
-    .atlas-card:hover { background: color-mix(in srgb, var(--cyan) 6%, var(--bg-panel-solid)); }
-    .atlas-card.hot { box-shadow: inset 3px 0 0 var(--cyan); background: color-mix(in srgb, var(--cyan) 5%, var(--bg-panel-solid)); }
-    .atlas-card.hot-em { box-shadow: inset 3px 0 0 var(--amber); background: color-mix(in srgb, var(--amber) 5%, var(--bg-panel-solid)); }
-    .atlas-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .atlas-slug { font-family: var(--mono); font-size: 11.6px; font-weight: 700; color: var(--ink); word-break: break-word; }
-    .atlas-desc { font-size: 12.2px; color: var(--muted); line-height: 1.48; }
-    .atlas-foot {
-      display: flex; justify-content: space-between; align-items: center;
-      font-family: var(--mono); font-size: 11px; color: var(--muted);
-      padding-top: 8px; border-top: 1px solid var(--line);
-    }
+    .lib-card:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--subtle) 40%, var(--surface)); }
+    .lib-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
-    /* MCP & Developer Terminal Hub */
+    .mcp-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .mcp-tab {
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 8px 13px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mcp-tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
     .snip-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; }
-    .snip-row pre.code-out { flex: 1; margin: 0; padding: 11px 14px; }
-    .tool-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .tool-chip {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--emerald);
-      border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
-      background: color-mix(in srgb, var(--emerald) 7%, transparent);
-      padding: 3px 9px;
-    }
+    .snip-row pre.code-out { flex: 1; }
 
-    /* Slide-Over Protocol Inspector Drawer */
-    .drawer-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 15, 0.65);
-      backdrop-filter: blur(5px); z-index: 60;
-      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    /* Methods Evidence Table & Interactive Bayesian Curve */
+    .ev-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.2px;
     }
-    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-    .drawer {
-      position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 94vw);
-      background: var(--bg-elev); border-left: 1px solid var(--cyan);
-      z-index: 61; transform: translateX(100%);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex; flex-direction: column;
+    .ev-table th, .ev-table td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
     }
-    .drawer.open { transform: translateX(0); }
-    .drawer-hdr {
-      padding: 18px 22px; border-bottom: 1px solid var(--line);
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    .ev-table th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
     }
-    .drawer-body { padding: 18px 22px 28px; overflow-y: auto; flex: 1; }
+    .ev-table td.mono { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
 
-    /* Footer & Toast */
+    .canvas-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 12px;
+      margin-top: 10px;
+    }
+    #methods-canvas { width: 100%; height: 240px; display: block; }
+
     footer {
-      max-width: 1240px;
-      margin: 0 auto 40px;
-      padding: 18px 24px 0;
-      border-top: 1px solid var(--line);
-      font-family: var(--mono);
-      font-size: 11.4px;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
@@ -889,280 +819,233 @@
       gap: 10px;
     }
     footer a { color: var(--ink-soft); text-decoration: none; }
-    footer a:hover { color: var(--cyan); }
+    footer a:hover { color: var(--accent); text-decoration: underline; }
+
     .toast {
-      position: fixed; bottom: 20px; right: 20px;
-      background: var(--cyan); color: #050811;
-      padding: 9px 15px; font-family: var(--mono); font-size: 11.8px; font-weight: 700;
-      letter-spacing: 0.03em;
-      opacity: 0; transform: translateY(8px); pointer-events: none; transition: all 0.18s; z-index: 70;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: all 0.16s;
+      z-index: 60;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    @media (max-width: 980px) {
-      .hero-grid { grid-template-columns: 1fr; }
-      .hero-left { border-right: none; border-bottom: 1px solid var(--line); }
-      .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
-      .console-split { grid-template-columns: 1fr; }
-      .console-left { border-right: none; border-bottom: 1px solid var(--line); }
-      .atlas-grid { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .lib-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 620px) {
-      .atlas-grid { grid-template-columns: 1fr; }
-      .dial-grid { grid-template-columns: 1fr; }
-      .skill-row { grid-template-columns: 1fr; }
+    @media (max-width: 680px) {
+      .nav-inner { height: auto; padding: 10px 14px; flex-wrap: wrap; }
+      .nav-tabs { order: 3; width: 100%; overflow-x: auto; height: 38px; border-top: 1px solid var(--border); }
+      .local-ind { display: none; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="nav-inner">
-      <a class="brand" href="#top">
-        <span class="brand-hex" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path d="M3 18C7.5 18 8.5 5 12 5C15.5 5 16.5 18 21 18" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="square"/>
-            <line x1="12" y1="2" x2="12" y2="21" stroke="#F43F5E" stroke-width="1.3" stroke-dasharray="2 2"/>
+      <a class="brand" id="brand-home" href="#builder">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M4 17C7.5 17 8.5 6 12 6C15.5 6 16.5 17 20 17" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
           </svg>
         </span>
         <span class="brand-name">OncoSkills</span>
         <span class="brand-ver">v2026.Q4</span>
       </a>
-      <nav class="nav-links">
-        <a href="#studio">01/Studio</a>
-        <a href="#atlas">02/Atlas</a>
-        <a href="#mcp">03/MCP</a>
-        <a href="https://github.com/esfahanilab/oncoskills" target="_blank" rel="noopener">GitHub ↗</a>
-        <span class="status-led" title="Zero bytes leave your browser RAM or local MCP host.">
-          <span class="led-dot"></span>LOCAL.RAM
-        </span>
-        <button type="button" class="theme-btn" id="theme-toggle" title="Toggle Dark Instrument / Daylight Lab mode">PAPER</button>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Primary navigation">
+        <button type="button" class="nav-tab active" data-view="builder">Builder</button>
+        <button type="button" class="nav-tab" data-view="library">Skill library</button>
+        <button type="button" class="nav-tab" data-view="mcp">MCP</button>
+        <button type="button" class="nav-tab" data-view="methods">Methods</button>
+        <button type="button" class="nav-tab" data-view="docs">Docs</button>
       </nav>
+
+      <div class="nav-right">
+        <span class="local-ind" title="All routing and CSV header inspection run strictly in local browser memory. Zero bytes are uploaded to any server.">
+          <span class="dot"></span>Local processing
+        </span>
+        <a class="icon-btn" href="https://github.com/esfahanilab/oncoskills" target="_blank" rel="noopener">GitHub ↗</a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">Dark</button>
+      </div>
     </div>
   </header>
 
-  <main id="top">
-    <!-- Asymmetric Split Hero with Live Generative Bayesian Probability Spectrum -->
-    <section class="hero-grid">
-      <div class="hero-left">
-        <div class="coord-tag">
-          <span>STANFORD RADONC</span>
-          <span class="sep">//</span>
-          <span>ESFAHANI LAB</span>
-          <span class="sep">//</span>
-          <span>APACHE 2.0</span>
+  <!-- VIEW 1: BUILDER (Homepage = Interactive Two-Pane Workspace) -->
+  <section class="view active" id="view-builder">
+    <div class="page-wrap">
+      <div class="builder-bar">
+        <div class="builder-title">
+          <h1>Build oncology skills for AI agents</h1>
+          <span>Click highlighted phrases in the study description to see why each skill applies.</span>
         </div>
-        <h1 class="hero-title">
-          EMPIRICAL-BAYES<br/>
-          GUARDRAILS FOR<br/>
-          <span class="grad">ONCOLOGY AI.</span>
-        </h1>
-        <p class="hero-desc">
-          Executable statistical protocols, real-time posterior skill routing, and deterministic pre-execution verification distilled from 12,813 flagship cancer manuscripts. Runs strictly in local browser memory or natively via MCP.
-        </p>
-        <div class="hero-actions">
-          <a href="#studio" class="btn-prime">Open Routing Console ↓</a>
-          <a href="#mcp" class="btn-ghost">Connect MCP Server</a>
-          <a href="mcp.json" target="_blank" class="btn-ghost">mcp.json ↗</a>
-        </div>
-      </div>
-
-      <div class="hero-right">
-        <div class="canvas-hud-top">
-          <span>LIVE BAYESIAN SPECTRUM // <strong id="hud-setting">CLINICAL</strong></span>
-          <span id="hud-params">τ=0.20 · γ=1.00 · 5 ACTIVE</span>
-        </div>
-        <div class="canvas-wrap">
-          <canvas id="bayes-canvas"></canvas>
-        </div>
-        <div class="canvas-hud-bot">
-          <span class="hud-leg"><span class="hud-sw" style="background:#64748B;"></span>12.8K Prior</span>
-          <span class="hud-leg"><span class="hud-sw" style="background:#22D3EE;"></span>Active Posterior</span>
-          <span class="hud-leg"><span class="hud-sw" style="background:#FBBF24;"></span>Emerging Frontier</span>
-          <span class="hud-leg"><span class="hud-sw" style="background:#F43F5E;"></span>Threshold τ</span>
-        </div>
-      </div>
-
-      <div class="telemetry-strip">
-        <div class="tel-cell"><span class="tel-k">CORPUS.AUDITED</span><span class="tel-v">12,813</span></div>
-        <div class="tel-cell"><span class="tel-k">FLAGSHIP.JOURNALS</span><span class="tel-v">21</span></div>
-        <div class="tel-cell"><span class="tel-k">SKILLS.CORE+EMERG</span><span class="tel-v c">17 + 5</span></div>
-        <div class="tel-cell"><span class="tel-k">TRAPS.VERIFIED</span><span class="tel-v e">62 / 62</span></div>
-        <div class="tel-cell"><span class="tel-k">CLOUD.PHI.EGRESS</span><span class="tel-v l">0 BYTES</span></div>
-      </div>
-    </section>
-
-    <!-- Precision Split Routing Console -->
-    <section class="console-frame" id="studio">
-      <div class="channel-bar">
-        <div class="channel-label">PRESET //</div>
-        <div class="preset-strip" id="preset-pills" role="list" aria-label="Example oncology studies"></div>
+        <div class="example-bar" id="preset-pills" role="list" aria-label="Example oncology studies"></div>
         <select id="preset-select" style="display:none;" aria-hidden="true"></select>
       </div>
 
-      <div class="console-split">
-        <!-- Left Pane: Input & Bayesian Controls -->
-        <div class="console-left" id="composer-box">
-          <div class="pane-hdr">
+      <div class="workspace">
+        <!-- Left Pane: Study design -->
+        <div class="pane">
+          <div class="pane-head">
             <div>
-              <div class="pane-kicker">01 // STUDY SPECIFICATION &amp; SCHEMA</div>
-              <h2 class="pane-title">Posterior Realization Input</h2>
+              <h2>Study design</h2>
+              <div class="pane-sub" id="study-meta-line">Click highlighted phrases to inspect matching skills, or edit text directly.</div>
             </div>
-            <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">DRAG &amp; DROP CSVs</span>
+            <button type="button" class="btn-sec" id="toggle-edit-btn">Edit text</button>
           </div>
-
-          <textarea id="study-text" class="study-input" placeholder="Describe assay modality, clinical endpoint, cohort hierarchy, batch/site structure, or validation strategy..."></textarea>
-
-          <div class="table-bar">
-            <label class="upload-btn">
-              + INSPECT LOCAL CSV HEADERS (RAM-ONLY)
-              <input type="file" id="csv-input" accept=".csv" multiple style="display:none;" />
-            </label>
-            <div id="table-chips" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></div>
-            <button type="button" class="btn-ghost" id="clear-tables-btn" style="display:none;padding:4px 9px;font-size:10.5px;">CLEAR</button>
-          </div>
-
-          <div class="dial-grid">
-            <div class="dial-box full">
-              <div class="dial-lbl">
-                <span>BAYES-RISK CERTAINTY PRESET</span>
-                <span style="color:var(--laser);">THRESHOLD <span style="text-transform:none;">τ</span></span>
-              </div>
-              <div class="seg" role="group" aria-label="Certainty threshold preset">
-                <button type="button" data-mode="exploratory">EXPLOR (0.50)</button>
-                <button type="button" data-mode="translational">TRANSL (0.33)</button>
-                <button type="button" data-mode="clinical" class="active">CLINICAL (0.20)</button>
+          <div class="pane-body" id="composer-box">
+            <div id="study-highlight-wrap">
+              <div class="study-highlight-box" id="study-highlight-box"></div>
+              <div class="hl-hint" style="margin-top:6px;">
+                <span id="hl-status">Highlighted phrases map directly to generated skills on the right.</span>
               </div>
             </div>
+            <textarea id="study-text" class="study-input" style="display:none;" placeholder="Describe your assay, clinical cohort, endpoint, batch/center structure, or external validation design..."></textarea>
 
-            <div class="dial-box">
-              <div class="dial-lbl">
-                <span>EVIDENCE GRIP <span style="text-transform:none;">γ</span></span>
-                <span id="grip-val" style="color:var(--cyan);">1.00</span>
-              </div>
-              <input type="range" id="grip-slider" min="0.25" max="2.0" step="0.05" value="1.00" />
+            <div class="csv-strip">
+              <label class="upload-lbl">
+                + Attach local CSV files (headers read locally)
+                <input type="file" id="csv-input" accept=".csv" multiple style="display:none;" />
+              </label>
+              <div id="table-chips" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></div>
+              <button type="button" class="btn-sec" id="clear-tables-btn" style="display:none;padding:3px 8px;font-size:11.5px;">Clear</button>
             </div>
 
-            <div class="dial-box">
-              <div class="dial-lbl">
-                <span>PRIOR TIME WINDOW</span>
-                <span>KISH <span style="text-transform:none;">β</span>-BINOM</span>
+            <!-- Collapsible Advanced Settings (Bayesian parameters tucked cleanly out of the way) -->
+            <div class="adv-box">
+              <button type="button" class="adv-toggle" id="adv-toggle-btn">
+                <span>Advanced settings <span style="color:var(--muted);font-weight:400;" id="adv-summary">(Clinical · γ=1.00 · 2010–2026)</span></span>
+                <span id="adv-chev">▾</span>
+              </button>
+              <div class="adv-body" id="adv-body">
+                <div class="adv-row">
+                  <label><span>Sensitivity preset (Bayes-risk threshold τ)</span><span id="tau-readout" style="font-family:var(--mono);">τ = 0.20</span></label>
+                  <div class="seg" role="group" aria-label="Certainty threshold preset">
+                    <button type="button" data-mode="exploratory">Exploratory (0.50)</button>
+                    <button type="button" data-mode="translational">Translational (0.33)</button>
+                    <button type="button" data-mode="clinical" class="active">Clinical (0.20)</button>
+                  </div>
+                </div>
+                <div class="adv-row">
+                  <label><span>Evidence weight (Grip γ)</span><span id="grip-val" style="font-family:var(--mono);">1.00</span></label>
+                  <input type="range" id="grip-slider" min="0.25" max="2.0" step="0.05" value="1.00" style="accent-color:var(--accent);" />
+                </div>
+                <div class="adv-row">
+                  <label><span>Literature prior window</span><span id="prior-win-n" style="font-family:var(--mono);">12,813 papers</span></label>
+                  <select id="window-select" class="clean-select" aria-label="Literature prior time window">
+                    <option value="default">2010–2026 (recency-weighted, λ=0.32)</option>
+                    <option value="2022-2026">2022–2026 (recent 5 years)</option>
+                    <option value="2019-2026">2019–2026 (modern 8 years)</option>
+                    <option value="2010-2016">2010–2016 (historical)</option>
+                    <option value="custom">Custom year range…</option>
+                  </select>
+                  <div id="custom-year-box" style="display:none;align-items:center;gap:6px;margin-top:4px;">
+                    <select id="yr-start" class="clean-select" style="flex:1;"></select>
+                    <span style="color:var(--muted);">to</span>
+                    <select id="yr-end" class="clean-select" style="flex:1;"></select>
+                  </div>
+                </div>
               </div>
-              <select id="window-select" class="example-select" aria-label="Literature prior time window">
-                <option value="default">2010–2026 (λ=0.32)</option>
-                <option value="2022-2026">2022–2026 (5y)</option>
-                <option value="2019-2026">2019–2026 (8y)</option>
-                <option value="2010-2016">2010–2016 (Hist)</option>
-                <option value="custom">Custom years…</option>
-              </select>
-              <span id="custom-year-box" style="display:none;align-items:center;gap:6px;margin-top:4px;">
-                <select id="yr-start" class="example-select" style="padding:4px 6px;font-size:11px;"></select>
-                <span style="font-family:var(--mono);color:var(--muted);">→</span>
-                <select id="yr-end" class="example-select" style="padding:4px 6px;font-size:11px;"></select>
-              </span>
             </div>
           </div>
-
-          <button type="button" class="btn-laser" id="realize-btn" style="width:100%;justify-content:center;padding:12px 18px;">
-            COMPILE POSTERIOR SKILL BUNDLE →
-          </button>
         </div>
 
-        <!-- Right Pane: Live Prior -> Posterior Shift Readout -->
-        <div class="console-right" id="post-card">
-          <div class="pane-hdr" style="flex-wrap:nowrap;">
-            <div style="flex:1;min-width:0;">
-              <div class="pane-kicker">02 // SEQUENTIAL BAYESIAN READOUT</div>
-              <h2 class="pane-title">Activated Study Guardrails</h2>
-              <div class="meta-strip" id="meta-strip">Enter a study description or choose a preset channel.</div>
+        <!-- Right Pane: Generated skills (The Centerpiece) -->
+        <div class="pane">
+          <div class="pane-head">
+            <div>
+              <h2>Generated skills</h2>
+              <div class="pane-sub" id="meta-strip">Evaluating study description…</div>
             </div>
-            <button type="button" class="btn-ghost" id="toggle-all-btn" style="padding:6px 11px;font-size:11px;flex-shrink:0;">SHOW ALL 22</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-sec" id="copy-bundle-btn">Copy</button>
+              <button type="button" class="btn-primary" id="dl-core-btn">Download (.md)</button>
+              <button type="button" class="btn-sec" id="dl-comp-btn" title="Includes matched empirically surfaced Emerging Preview skills">+ Emerging</button>
+              <button type="button" class="btn-sec" id="dl-verify-btn">Verifier (.py)</button>
+            </div>
           </div>
-          <div id="abstain-slot"></div>
-          <div class="skill-list" id="skill-list"></div>
+          <div class="pane-body">
+            <div id="abstain-slot"></div>
+            <div class="skills-stack" id="skill-list"></div>
+            <div id="prior-omitted-slot"></div>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Compiled Output Bundle Console -->
-    <section class="console-frame panel-pad" id="out-card" style="display:none;">
-      <div class="pane-hdr">
-        <div>
-          <div class="pane-kicker">COMPILED ARTIFACTS // READY FOR AGENT INJECTION</div>
-          <h2 class="pane-title">Posterior OncoSkill Realization</h2>
-          <div class="meta-strip" id="out-meta"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-ghost" id="copy-active-btn">COPY TAB</button>
-          <button type="button" class="btn-prime" id="dl-core-btn" style="padding:8px 14px;font-size:11.5px;">DOWNLOAD CORE+TRANSFER</button>
-          <button type="button" class="btn-ghost" id="dl-comp-btn" style="border-color:var(--amber);color:var(--amber);">COMPREHENSIVE (+EMERGING)</button>
-          <button type="button" class="btn-ghost" id="dl-verify-btn">VERIFY_POSTERIOR.PY</button>
+  <!-- VIEW 2: SKILL LIBRARY -->
+  <section class="view" id="view-library">
+    <div class="page-narrow">
+      <div class="section-head">
+        <h1>Skill library</h1>
+        <p>Browse, inspect, and download all 17 validated computational oncology skills (14 core domains + 3 cross-modality transfers) and 5 empirically surfaced emerging frontiers.</p>
+      </div>
+      <div class="lib-controls">
+        <input type="search" id="lib-search" class="search-input" placeholder="Filter skills by modality, statistical check, or slug…" />
+        <div class="example-bar" id="atlas-filters">
+          <button type="button" class="ex-btn active" data-filter="all">All (22)</button>
+          <button type="button" class="ex-btn" data-filter="core">Core (14)</button>
+          <button type="button" class="ex-btn" data-filter="transfer">Transfers (3)</button>
+          <button type="button" class="ex-btn" data-filter="emerging">Emerging (5)</button>
         </div>
       </div>
-
-      <div class="tabs" id="out-tabs">
-        <button type="button" class="tab-btn active" data-tab="md">Core + Transfer (.md)</button>
-        <button type="button" class="tab-btn" data-tab="md_comp">Comprehensive (+Emerging)</button>
-        <button type="button" class="tab-btn" data-tab="py">verify_posterior.py</button>
-        <button type="button" class="tab-btn" data-tab="json">posterior_manifest.json</button>
-        <button type="button" class="tab-btn" data-tab="cli">Agent Setup</button>
+      <div class="lib-grid" id="atlas-grid"></div>
+      <div class="surface-card" id="lib-inspector" style="display:none;margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <div>
+            <h3 id="lib-ins-title" style="margin:0;"></h3>
+            <div class="skill-slug-line" id="lib-ins-slug"></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sec" id="lib-ins-copy">Copy SKILL.md</button>
+            <button type="button" class="btn-primary" id="lib-ins-dl">Download SKILL.md</button>
+          </div>
+        </div>
+        <pre class="code-out" id="lib-ins-code"></pre>
       </div>
-      <div id="tab-content"></div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Swiss-Grid 22-Skill Atlas Matrix -->
-    <section class="console-frame" id="atlas">
-      <div class="matrix-head">
-        <div>
-          <div class="pane-kicker">02 // v2026.Q4 EXECUTABLE LIBRARY</div>
-          <h2 class="pane-title">Computational Oncology Skill Matrix</h2>
-          <div class="meta-strip">Click any cell to open its clinical guardrails &amp; live prior-to-posterior telemetry.</div>
-        </div>
-        <div class="atlas-filters" id="atlas-filters">
-          <button type="button" class="preset-pill active" data-filter="all">ALL [22]</button>
-          <button type="button" class="preset-pill" data-filter="core">CORE [14]</button>
-          <button type="button" class="preset-pill" data-filter="transfer">TRANSFER [03]</button>
-          <button type="button" class="preset-pill" data-filter="emerging">EMERGING [05]</button>
-        </div>
-      </div>
-      <div class="atlas-grid" id="atlas-grid"></div>
-    </section>
-
-    <!-- MCP & Developer Integration Console -->
-    <section class="console-frame panel-pad" id="mcp">
-      <div class="pane-hdr">
-        <div>
-          <div class="pane-kicker">03 // MODEL CONTEXT PROTOCOL &amp; HPC</div>
-          <h2 class="pane-title">Dual-Transport MCP Server, CLI &amp; Stanford Sherlock</h2>
-          <div class="meta-strip">Zero external dependencies · Layer 1 local zero-PHI stdio + Layer 2 authenticated Streamable HTTP.</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="mcp.json" target="_blank" class="btn-ghost">mcp.json ↗</a>
-          <a href="llms.txt" target="_blank" class="btn-ghost">llms.txt ↗</a>
-        </div>
+  <!-- VIEW 3: MCP -->
+  <section class="view" id="view-mcp">
+    <div class="page-narrow">
+      <div class="section-head">
+        <h1>Model Context Protocol (MCP)</h1>
+        <p>Connect OncoSkills and OncoGuard directly to AI coding agents. All local cohort inspection and pre-execution checks run strictly on your workstation or Stanford Sherlock with zero PHI upload.</p>
       </div>
 
-      <div class="tabs">
-        <button type="button" class="tab-btn active" data-mcp-tab="mcp">Layer 01 // Local Stdio MCP</button>
-        <button type="button" class="tab-btn" data-mcp-tab="remote">Layer 02 // Streamable HTTP</button>
-        <button type="button" class="tab-btn" data-mcp-tab="cli">CLI // Sherlock HPC</button>
-      </div>
-
-      <div id="mcp-panel-mcp" class="cli-box">
-        <div class="dial-lbl"><span>01. INSTALL PACKAGE (PURE STDLIB)</span></div>
-        <div class="snip-row">
-          <pre class="code-out" id="mcp-install-cmd">pip install git+https://github.com/esfahanilab/oncoskills.git</pre>
-          <button type="button" class="btn-ghost copy-snip-btn" data-copy-target="mcp-install-cmd">COPY</button>
+      <div class="surface-card">
+        <div class="mcp-tabs">
+          <button type="button" class="mcp-tab active" data-mcp-tab="claude-code">Claude Code</button>
+          <button type="button" class="mcp-tab" data-mcp-tab="claude-desktop">Claude Desktop &amp; Cursor</button>
+          <button type="button" class="mcp-tab" data-mcp-tab="gemini-codex">Gemini CLI &amp; Codex</button>
+          <button type="button" class="mcp-tab" data-mcp-tab="http">Remote HTTP (Layer 2)</button>
         </div>
 
-        <div class="dial-lbl" style="margin-top:14px;"><span>02. CLAUDE CODE ONE-LINE REGISTER</span></div>
-        <div class="snip-row">
-          <pre class="code-out" id="mcp-claude-cmd">claude mcp add oncoskills -- oncoskills mcp</pre>
-          <button type="button" class="btn-ghost copy-snip-btn" data-copy-target="mcp-claude-cmd">COPY</button>
+        <div id="mcp-p-claude-code">
+          <p style="margin-top:0;font-size:13.5px;color:var(--ink-soft);">Install the zero-dependency package and register the local stdio MCP server in two commands:</p>
+          <div class="snip-row">
+            <pre class="code-out" id="snip-cc">pip install git+https://github.com/esfahanilab/oncoskills.git
+claude mcp add oncoskills -- oncoskills mcp</pre>
+            <button type="button" class="btn-sec copy-snip-btn" data-copy-target="snip-cc">Copy</button>
+          </div>
         </div>
 
-        <div class="dial-lbl" style="margin-top:14px;"><span>03. CLAUDE DESKTOP / CURSOR / GEMINI CLI / CODEX JSON</span></div>
-        <div class="snip-row">
-          <pre class="code-out" id="mcp-json-cfg">{
+        <div id="mcp-p-claude-desktop" style="display:none;">
+          <p style="margin-top:0;font-size:13.5px;color:var(--ink-soft);">Add to <code>claude_desktop_config.json</code> or project <code>.cursor/mcp.json</code> after running <code>pip install git+https://github.com/esfahanilab/oncoskills.git</code>:</p>
+          <div class="snip-row">
+            <pre class="code-out" id="snip-cd">{
   "mcpServers": {
     "oncoskills": {
       "command": "oncoskills",
@@ -1170,81 +1053,154 @@
     }
   }
 }</pre>
-          <button type="button" class="btn-ghost copy-snip-btn" data-copy-target="mcp-json-cfg">COPY</button>
+            <button type="button" class="btn-sec copy-snip-btn" data-copy-target="snip-cd">Copy</button>
+          </div>
         </div>
 
-        <div class="tool-chips">
-          <span class="tool-chip">oncoskills_list_skills</span>
-          <span class="tool-chip">oncoskills_route_study</span>
-          <span class="tool-chip">oncoskills_realize_bundle</span>
-          <span class="tool-chip">oncoskills_get_skill</span>
-          <span class="tool-chip">oncoguard_preflight_check</span>
-        </div>
-      </div>
-
-      <div id="mcp-panel-remote" class="cli-box" style="display:none;">
-        <div class="dial-lbl"><span>SELF-HOSTED STREAMABLE HTTP (BEARER OR USERNAME/PASSWORD)</span></div>
-        <div class="snip-row">
-          <pre class="code-out" id="mcp-http-cmd">oncoskills mcp --transport http --host 0.0.0.0 --port 8766 \
-  --auth-token "$ONCOSKILLS_MCP_TOKEN" --no-local-paths
-# Multi-user HTTP Basic auth:
-# oncoskills mcp --transport http --basic-auth collaborator:strongpass --no-local-paths</pre>
-          <button type="button" class="btn-ghost copy-snip-btn" data-copy-target="mcp-http-cmd">COPY</button>
-        </div>
-
-        <div class="dial-lbl" style="margin-top:14px;"><span>ZERO-COST CLOUDFLARE WORKER EDGE DEPLOY</span></div>
-        <div class="snip-row">
-          <pre class="code-out" id="mcp-cf-cmd">cd remote_mcp/cloudflare_worker &amp;&amp; npx wrangler deploy
-# Optional Bearer secret: npx wrangler secret put MCP_AUTH_TOKEN</pre>
-          <button type="button" class="btn-ghost copy-snip-btn" data-copy-target="mcp-cf-cmd">COPY</button>
-        </div>
-      </div>
-
-      <div id="mcp-panel-cli" class="cli-box" style="display:none;">
-        <div class="dial-lbl"><span>WORKSTATION &amp; STANFORD SHERLOCK HPC WORKFLOW</span></div>
-        <pre class="code-out" style="margin-top:6px;">pip install git+https://github.com/esfahanilab/oncoskills.git
-
-# 1. Realize bespoke posterior skill bundle from study text + local CSV folder
-oncoskills realize --text "Early detection cfDNA EM-seq lung cancer classifier" --data ./data --certainty clinical --out ./skills_out
-
-# 2. Deterministic structural preflight gate before executing generated code
-oncoguard check ./analysis.py --data ./data
-
-# 3. Install all 17 canonical OncoSkills into Claude Code, Gemini CLI, Codex, or Cursor
-oncoskills install-agent --target claude
+        <div id="mcp-p-gemini-codex" style="display:none;">
+          <p style="margin-top:0;font-size:13.5px;color:var(--ink-soft);">Register the same <code>oncoskills mcp</code> stdio server in Gemini CLI or Codex, or install static skill files directly:</p>
+          <div class="snip-row">
+            <pre class="code-out" id="snip-gc">pip install git+https://github.com/esfahanilab/oncoskills.git
+# Option A: MCP stdio command: `oncoskills mcp`
+# Option B: Direct skill pack installation:
 oncoskills install-agent --target gemini
-oncoskills install-agent --target codex
-oncoskills install-agent --target cursor</pre>
-      </div>
-    </section>
-  </main>
+oncoskills install-agent --target codex</pre>
+            <button type="button" class="btn-sec copy-snip-btn" data-copy-target="snip-gc">Copy</button>
+          </div>
+        </div>
 
-  <!-- Slide-Over Protocol Inspector Drawer -->
-  <div class="drawer-backdrop" id="drawer-backdrop"></div>
-  <aside class="drawer" id="skill-drawer" aria-hidden="true">
-    <div class="drawer-hdr">
-      <div>
-        <div class="pane-kicker" id="drawer-tier">CANONICAL SKILL</div>
-        <h2 class="pane-title" id="drawer-title" style="font-family:var(--mono);font-size:14.5px;margin-top:4px;"></h2>
-        <div class="meta-strip" id="drawer-meta"></div>
+        <div id="mcp-p-http" style="display:none;">
+          <p style="margin-top:0;font-size:13.5px;color:var(--ink-soft);">Host a remote Streamable HTTP MCP server (<code>POST /mcp</code>, <code>GET /health</code>) with optional Bearer token or username/password Basic auth and filesystem sandboxing, or deploy to Cloudflare Workers:</p>
+          <div class="snip-row">
+            <pre class="code-out" id="snip-http"># Self-hosted Python Streamable HTTP (zero dependencies):
+oncoskills mcp --transport http --host 0.0.0.0 --port 8766 \
+  --auth-token "$ONCOSKILLS_MCP_TOKEN" --no-local-paths
+
+# Or multi-user HTTP Basic auth:
+oncoskills mcp --transport http --basic-auth collaborator:strongpass --no-local-paths
+
+# Or zero-cost Cloudflare Worker edge deploy:
+cd remote_mcp/cloudflare_worker &amp;&amp; npx wrangler deploy</pre>
+            <button type="button" class="btn-sec copy-snip-btn" data-copy-target="snip-http">Copy</button>
+          </div>
+        </div>
       </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="btn-ghost" id="drawer-copy-btn" style="padding:6px 10px;">COPY</button>
-        <button type="button" class="btn-ghost" id="drawer-close-btn" style="padding:6px 10px;">ESC</button>
+
+      <div class="surface-card">
+        <h3>Verify your connection (example request &amp; response)</h3>
+        <p style="margin-top:0;font-size:13.2px;color:var(--ink-soft);">After connecting, ask your agent to call <code>oncoskills_route_study</code> or pipe a test JSON-RPC request directly to <code>oncoskills mcp</code>:</p>
+        <div class="snip-row">
+          <pre class="code-out" id="snip-verify">echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"oncoskills_route_study","arguments":{"text":"Two-center lung cancer cfDNA EM-seq early detection classifier with locked external validation"}}}' | oncoskills mcp</pre>
+          <button type="button" class="btn-sec copy-snip-btn" data-copy-target="snip-verify">Copy</button>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="badge">oncoskills_list_skills</span>
+          <span class="badge">oncoskills_route_study</span>
+          <span class="badge">oncoskills_realize_bundle</span>
+          <span class="badge">oncoskills_get_skill</span>
+          <span class="badge">oncoguard_preflight_check</span>
+          <a href="mcp.json" target="_blank" class="icon-btn" style="margin-left:auto;">mcp.json ↗</a>
+          <a href="llms.txt" target="_blank" class="icon-btn">llms.txt ↗</a>
+        </div>
       </div>
     </div>
-    <div class="drawer-body">
-      <pre class="code-out" id="drawer-content" style="margin:0;max-height:none;font-size:11.8px;"></pre>
+  </section>
+
+  <!-- VIEW 4: METHODS & VALIDATION -->
+  <section class="view" id="view-methods">
+    <div class="page-narrow">
+      <div class="section-head">
+        <h1>Methods &amp; validation</h1>
+        <p>OncoSkills separates probabilistic skill selection (Empirical-Bayes routing over 12,813 oncology papers) from deterministic execution verification (OncoGuard structural preflight checks and adversarial unit tests).</p>
+      </div>
+
+      <div class="surface-card">
+        <h3>Empirical evidence &amp; benchmark summary (v2026.Q4)</h3>
+        <table class="ev-table">
+          <thead>
+            <tr><th>Component</th><th>Benchmark / Scope</th><th>Verified Result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Literature prior corpus</td><td>21 flagship oncology journals (2010–2026)</td><td class="mono">12,813 manuscripts</td></tr>
+            <tr><td>Canonical skill library</td><td>14 core domains + 3 cross-modality transfers</td><td class="mono">99.0% unique-paper coverage</td></tr>
+            <tr><td>Adversarial unit suites</td><td>Deterministic planted-trap assertions across all 17 skills</td><td class="mono">62 / 62 test cases detected</td></tr>
+            <tr><td>Structural preflight gate</td><td>OncoGuard-Hard multi-table &amp; barcode leakage benchmark</td><td class="mono">15 / 15 naive traps blocked (0 FP)</td></tr>
+            <tr><td>Prospective blinded routing</td><td>Held-out disjoint flagship oncology articles</td><td class="mono">N = 100 papers (zero overlap)</td></tr>
+            <tr><td>Unmodified human cohorts</td><td>TCGA-LUSC/HNSC, MSK-IMPACT, GSE120575, METABRIC</td><td class="mono">End-to-end clinical validation</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="surface-card">
+        <h3>Live Empirical-Bayes posterior model (synced to your current Builder study)</h3>
+        <p style="margin-top:0;font-size:13.2px;color:var(--ink-soft);">
+          For each skill <em>k</em>, recency-weighted conjugate Beta–Binomial priors (<code>w(y) = exp[-0.32 · (2026 − y)]</code>) are marginalized over inferred study setting and sequentially updated with Platt-calibrated study-text log-likelihood ratios and local CSV schema likelihoods under evidence grip <code>γ</code>. Dashed ticks show literature priors; solid bars show updated posteriors against the Bayes-risk cutoff <code>τ</code>.
+        </p>
+        <div class="canvas-box">
+          <canvas id="methods-canvas"></canvas>
+        </div>
+      </div>
     </div>
-  </aside>
+  </section>
+
+  <!-- VIEW 5: DOCS -->
+  <section class="view" id="view-docs">
+    <div class="page-narrow">
+      <div class="section-head">
+        <h1>Documentation &amp; CLI</h1>
+        <p>Install the Apache 2.0 Python package locally on your workstation or institutional HPC cluster (Stanford Sherlock) for reproducible, offline skill synthesis and pre-execution verification.</p>
+      </div>
+
+      <div class="surface-card">
+        <h3>1. Installation</h3>
+        <div class="snip-row">
+          <pre class="code-out" id="doc-inst">pip install git+https://github.com/esfahanilab/oncoskills.git
+# Verify all 17 canonical skill suites (62 planted-trap assertions):
+oncoskills test</pre>
+          <button type="button" class="btn-sec copy-snip-btn" data-copy-target="doc-inst">Copy</button>
+        </div>
+      </div>
+
+      <div class="surface-card">
+        <h3>2. Core CLI commands</h3>
+        <div class="snip-row">
+          <pre class="code-out" id="doc-cli"># Inspect all 17 canonical skills
+oncoskills list
+oncoskills show survival-competing-risks-radonc
+
+# Generate a study-specific skill bundle + deterministic verifier
+oncoskills realize \
+  --text "Two-center lung cancer cfDNA EM-seq early detection classifier" \
+  --data ./my_cohort/ \
+  --certainty clinical \
+  --out ./skills_out/
+
+# Run ground-truth-free structural preflight verification before executing code
+oncoguard check ./analysis.py --data ./my_cohort/
+
+# Launch local stdio MCP server (or Streamable HTTP)
+oncoskills mcp
+oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
+          <button type="button" class="btn-sec copy-snip-btn" data-copy-target="doc-cli">Copy</button>
+        </div>
+      </div>
+
+      <div class="surface-card">
+        <h3>3. Quarterly releases &amp; attribution</h3>
+        <p style="margin:0;font-size:13.5px;color:var(--ink-soft);">
+          Developed by the <strong>Esfahani Lab</strong>, Department of Radiation Oncology, Stanford University School of Medicine. Released under the <strong>Apache 2.0</strong> license. Source code, v2026.Q4 empirical priors, and SHA-256 manifests are hosted at <a href="https://github.com/esfahanilab/oncoskills" target="_blank" style="color:var(--accent);">github.com/esfahanilab/oncoskills</a>.
+        </p>
+      </div>
+    </div>
+  </section>
 
   <footer>
-    <span>ESFAHANI LAB // DEPT. OF RADIATION ONCOLOGY // STANFORD UNIVERSITY SCHOOL OF MEDICINE</span>
+    <span>Esfahani Lab · Department of Radiation Oncology, Stanford University School of Medicine</span>
     <span>
-      <a href="https://github.com/esfahanilab/oncoskills" target="_blank" rel="noopener">GITHUB</a> ·
-      <a href="mcp.json" target="_blank">MCP.JSON</a> ·
-      <a href="llms.txt" target="_blank">LLMS.TXT</a> ·
-      APACHE-2.0 · ZERO TELEMETRY
+      <a href="https://github.com/esfahanilab/oncoskills" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="mcp.json" target="_blank">mcp.json</a> ·
+      <a href="llms.txt" target="_blank">llms.txt</a> ·
+      Apache 2.0 · Local browser processing
     </span>
   </footer>
   <div class="toast" id="toast"></div>
@@ -1814,410 +1770,426 @@ oncoskills install-agent --target cursor</pre>
       $("clear-tables-btn").style.display = currentTables.length ? "inline-block" : "none";
     }
 
+    let isEditingText = false;
+    let expandedSkills = new Set();
+    let includedPriorOnly = new Set();
+    let focusedSkillSlug = null;
+    let atlasFilter = "all";
+    let libQuery = "";
+
+    function evaluateScopeNote(slug, text) {
+      const sk = SKILLS[slug];
+      if (!sk || !sk.scope_rules || !sk.scope_rules.length) return null;
+      const low = (text || "").toLowerCase();
+      for (const rule of sk.scope_rules) {
+        if (rule.if_absent && !new RegExp(rule.if_absent, "i").test(low)) {
+          return { applies: rule.applies, skip: rule.skip };
+        }
+      }
+      return null;
+    }
+
+    function extractMatchedPhrases(text, activeSlugs) {
+      const hits = [];
+      if (!text) return hits;
+      for (const slug of activeSlugs) {
+        const sk = SKILLS[slug];
+        const emSpec = (BUNDLE.emerging_skills || []).find(e => e.slug === slug);
+        const pats = sk ? (sk.triggers || []) : (emSpec ? (emSpec.keywords || []) : []);
+        for (const pStr of pats) {
+          let re;
+          try { re = new RegExp(pStr, "gi"); } catch { continue; }
+          let m;
+          while ((m = re.exec(text)) !== null) {
+            if (!m[0]) break;
+            hits.push({ start: m.index, end: m.index + m[0].length, phrase: m[0], slug });
+            if (hits.length > 60) break;
+          }
+        }
+      }
+      // Sort longest non-overlapping spans first
+      hits.sort((a, b) => (a.start - b.start) || ((b.end - b.start) - (a.end - a.start)));
+      const merged = [];
+      let cursor = 0;
+      for (const h of hits) {
+        if (h.start >= cursor) {
+          merged.push(h);
+          cursor = h.end;
+        }
+      }
+      return merged;
+    }
+
+    function renderStudyHighlights(text, activeSlugs) {
+      const box = $("study-highlight-box");
+      if (!box) return;
+      if (!text.trim()) {
+        box.innerHTML = `<span style="color:var(--muted);">No study description entered yet. Click <strong>Edit text</strong> or select an example above.</span>`;
+        $("hl-status").textContent = "Start typing or pick an example study.";
+        return;
+      }
+      const spans = extractMatchedPhrases(text, activeSlugs);
+      let out = "";
+      let pos = 0;
+      for (const s of spans) {
+        if (s.start > pos) out += esc(text.slice(pos, s.start));
+        const title = (SKILLS[s.slug]?.title) || s.slug;
+        const selCls = focusedSkillSlug === s.slug ? "selected" : "";
+        out += `<span class="hl-phrase ${selCls}" data-hl-slug="${esc(s.slug)}" title="Triggers: ${esc(title)} (click to inspect)">${esc(text.slice(s.start, s.end))}</span>`;
+        pos = s.end;
+      }
+      if (pos < text.length) out += esc(text.slice(pos));
+      box.innerHTML = out;
+      $("hl-status").textContent = spans.length
+        ? `${spans.length} matched phrase${spans.length === 1 ? "" : "s"} linked to generated skills — click any highlight to inspect.`
+        : "No direct phrase triggers found — click Edit text to add modality, cohort, or endpoint details.";
+
+      box.querySelectorAll(".hl-phrase").forEach(el => {
+        el.onclick = () => {
+          const slug = el.dataset.hlSlug;
+          focusedSkillSlug = slug;
+          expandedSkills.add(slug);
+          renderStudyHighlights($("study-text").value, activeSlugs);
+          renderGeneratedSkills(lastDecision, lastEmerging);
+          const card = document.querySelector(`[data-skill-card="${CSS.escape(slug)}"]`);
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+      });
+    }
+
+    function partitionActiveSkills(dec, text) {
+      const primary = [];
+      const priorOnly = [];
+      if (dec.abstained) return { primary, priorOnly };
+      const allActive = dec.posteriors.filter(p => p.active);
+      for (const sp of allActive) {
+        const sk = SKILLS[sp.slug] || {};
+        const hasTextTrigger = (sk.triggers || []).some(pat => {
+          try { return new RegExp(pat, "i").test(text || ""); } catch { return false; }
+        });
+        const hasSchema = (sp.schema_evidence || []).length > 0;
+        const downWeighted = sp.posterior < sp.prior - 0.08 && !hasTextTrigger && !hasSchema;
+        if (downWeighted && !includedPriorOnly.has(sp.slug)) {
+          priorOnly.push(sp);
+        } else {
+          primary.push(sp);
+        }
+      }
+      return { primary, priorOnly };
+    }
+
+    function renderGeneratedSkills(dec, em) {
+      const text = $("study-text").value;
+      const { primary, priorOnly } = partitionActiveSkills(dec, text);
+      const emActive = em.filter(x => x.active);
+
+      // Keep the top skill expanded automatically on first render so users immediately see real rules
+      if (expandedSkills.size === 0 && primary.length > 0) {
+        expandedSkills.add(primary[0].slug);
+      }
+
+      const activeNames = [...primary.map(p => p.slug), ...emActive.map(e => e.slug)];
+      renderStudyHighlights(text, activeNames);
+
+      $("meta-strip").textContent = dec.abstained
+        ? `Abstained (${(100 * dec.in_scope_probability).toFixed(0)}% max posterior) · ${dec.inferred_setting}`
+        : `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`;
+
+      $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · ${dec.prior_window})`;
+      $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
+      $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
+
+      $("abstain-slot").innerHTML = dec.abstained
+        ? `<div class="abstain-box"><strong>Out of computational oncology scope:</strong> Highest posterior (${(100 * dec.in_scope_probability).toFixed(1)}%) is below the abstention floor. Add assay or analysis details, or attach local CSV headers.</div>`
+        : "";
+
+      const list = $("skill-list");
+      const cardsHtml = primary.map(sp => {
+        const sk = SKILLS[sp.slug] || {};
+        const isOpen = expandedSkills.has(sp.slug);
+        const isFocus = focusedSkillSlug === sp.slug;
+        const scopeNote = evaluateScopeNote(sp.slug, text);
+        const matchedSpans = extractMatchedPhrases(text, [sp.slug]).map(x => `"${x.phrase}"`);
+        const uniqMatched = [...new Set(matchedSpans)].slice(0, 4);
+        const prPct = Math.round(sp.prior * 100);
+        const poPct = Math.round(sp.posterior * 100);
+        const delta = poPct - prPct;
+        const shiftStr = delta >= 0 ? `↑ from ${prPct}% prior` : `↓ from ${prPct}% prior`;
+        const whyParts = [];
+        if (uniqMatched.length) whyParts.push(`Matched study cues: ${uniqMatched.join(", ")}.`);
+        if (sp.schema_evidence.length) whyParts.push(`Observed CSV schema: ${sp.schema_evidence.join("; ")}.`);
+        if (!whyParts.length) whyParts.push(`Activated by setting prior (${prPct}%) + text likelihood (${Math.round(sp.posterior_text_only*100)}%).`);
+
+        const instrHtml = (sk.instructions || []).map(x => `<li>${esc(x)}</li>`).join("");
+        const errHtml = (sk.errors_prevented || []).map(x => `<li>${esc(x)}</li>`).join("");
+
+        return `
+          <article class="skill-card ${isOpen ? "open" : ""} ${isFocus ? "focused" : ""}" data-skill-card="${esc(sp.slug)}">
+            <div class="skill-card-hdr" data-toggle-card="${esc(sp.slug)}">
+              <div class="skill-card-left">
+                <div class="skill-title-row">
+                  <span class="skill-title">${esc(sk.title || sp.slug)}</span>
+                  <span class="badge">${sk.tier === "transfer" ? "Transfer" : "Core"}</span>
+                  ${scopeNote ? `<span class="badge scope">Sub-protocol applies</span>` : ""}
+                </div>
+                <div class="skill-slug-line">${esc(sp.slug)}</div>
+              </div>
+              <div class="skill-card-right">
+                <div class="prob-readout">
+                  <div class="prob-main">${poPct}%</div>
+                  <div class="prob-shift">${shiftStr}</div>
+                </div>
+                <span class="chev">▾</span>
+              </div>
+            </div>
+            <div class="skill-card-body">
+              <div class="detail-block">
+                <h4>Why selected</h4>
+                <p>${esc(whyParts.join(" "))}</p>
+              </div>
+              ${scopeNote ? `
+                <div class="scope-callout">
+                  <div><strong>Applies to this study:</strong> ${esc(scopeNote.applies)}</div>
+                  <div class="scope-skip"><strong>Not required unless added:</strong> ${esc(scopeNote.skip)}</div>
+                </div>
+              ` : ""}
+              ${instrHtml ? `<div class="detail-block"><h4>What the agent will be instructed to do</h4><ul class="detail-list">${instrHtml}</ul></div>` : ""}
+              ${errHtml ? `<div class="detail-block"><h4>Execution &amp; statistical errors prevented</h4><ul class="detail-list">${errHtml}</ul></div>` : ""}
+              <div class="detail-block">
+                <h4>Supporting evidence</h4>
+                <p>${esc(sk.evidence || "")}</p>
+              </div>
+              <div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-sec" data-toggle-raw="${esc(sp.slug)}">View SKILL.md</button>
+                  <button type="button" class="btn-sec" data-copy-raw="${esc(sp.slug)}">Copy SKILL.md</button>
+                  <button type="button" class="btn-sec" data-dl-raw="${esc(sp.slug)}">Download .md</button>
+                </div>
+                <div class="raw-md-box" id="raw-${esc(sp.slug)}">
+                  <pre class="code-out">${esc(sk.concise_protocol || "")}</pre>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      const emHtml = emActive.map(e => {
+        const isOpen = expandedSkills.has(e.slug);
+        const isFocus = focusedSkillSlug === e.slug;
+        return `
+          <article class="skill-card ${isOpen ? "open" : ""} ${isFocus ? "focused" : ""}" data-skill-card="${esc(e.slug)}">
+            <div class="skill-card-hdr" data-toggle-card="${esc(e.slug)}">
+              <div class="skill-card-left">
+                <div class="skill-title-row">
+                  <span class="skill-title">${esc(e.domain)}</span>
+                  <span class="badge emerging">Emerging preview</span>
+                </div>
+                <div class="skill-slug-line">${esc(e.slug)}</div>
+              </div>
+              <div class="skill-card-right">
+                <div class="prob-readout">
+                  <div class="prob-main">${Math.round(e.posterior * 100)}%</div>
+                  <div class="prob-shift">Optional add-on</div>
+                </div>
+                <span class="chev">▾</span>
+              </div>
+            </div>
+            <div class="skill-card-body">
+              <div class="detail-block"><h4>Empirical provenance</h4><p>${esc(e.empirical_signal)}</p></div>
+              <pre class="code-out">${esc(e.concise_protocol || "")}</pre>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      list.innerHTML = cardsHtml + emHtml || (dec.abstained ? "" : `<div class="pane-sub">No skills exceeded threshold τ = ${dec.threshold_tau.toFixed(2)}.</div>`);
+
+      // Wire card expand/collapse and SKILL.md buttons
+      list.querySelectorAll("[data-toggle-card]").forEach(el => {
+        el.onclick = () => {
+          const slug = el.dataset.toggleCard;
+          if (expandedSkills.has(slug)) expandedSkills.delete(slug);
+          else expandedSkills.add(slug);
+          focusedSkillSlug = slug;
+          renderGeneratedSkills(lastDecision, lastEmerging);
+        };
+      });
+      list.querySelectorAll("[data-toggle-raw]").forEach(btn => {
+        btn.onclick = () => {
+          const box = document.getElementById(`raw-${btn.dataset.toggleRaw}`);
+          if (!box) return;
+          box.classList.toggle("open");
+          btn.textContent = box.classList.contains("open") ? "Hide SKILL.md" : "View SKILL.md";
+        };
+      });
+      list.querySelectorAll("[data-copy-raw]").forEach(btn => {
+        btn.onclick = () => {
+          const sk = SKILLS[btn.dataset.copyRaw];
+          if (!sk) return;
+          navigator.clipboard.writeText(sk.concise_protocol || "");
+          toast(`Copied ${sk.slug} SKILL.md`);
+        };
+      });
+      list.querySelectorAll("[data-dl-raw]").forEach(btn => {
+        btn.onclick = () => {
+          const sk = SKILLS[btn.dataset.dlRaw];
+          if (!sk) return;
+          downloadText(`${sk.slug}_SKILL.md`, sk.concise_protocol || "");
+          toast(`Downloaded ${sk.slug}_SKILL.md`);
+        };
+      });
+
+      // Render transparent Prior-Only Omitted banner (solves the survival 76% -> 24% reviewer critique!)
+      const omitSlot = $("prior-omitted-slot");
+      if (priorOnly.length) {
+        omitSlot.innerHTML = `
+          <div class="prior-omitted">
+            <strong style="color:var(--ink-soft);">${priorOnly.length} prior-driven skill${priorOnly.length === 1 ? "" : "s"} omitted by default (down-weighted by your study text):</strong>
+            ${priorOnly.map(sp => {
+              const title = SKILLS[sp.slug]?.title || sp.slug;
+              return `
+                <div class="prior-omitted-row">
+                  <span><strong>${esc(title)}</strong> (<code>${esc(sp.slug)}</code>) — clinical base rate ${Math.round(sp.prior*100)}% → down-weighted to ${Math.round(sp.posterior*100)}%; no direct cues detected in study text.</span>
+                  <button type="button" class="btn-sec" data-include-prior="${esc(sp.slug)}" style="padding:3px 9px;font-size:11.5px;">Include anyway</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        omitSlot.querySelectorAll("[data-include-prior]").forEach(b => {
+          b.onclick = () => {
+            includedPriorOnly.add(b.dataset.includePrior);
+            expandedSkills.add(b.dataset.includePrior);
+            updateRouting();
+          };
+        });
+      } else {
+        omitSlot.innerHTML = "";
+      }
+    }
+
     function updateRouting() {
       const text = $("study-text").value;
       const dec = routeStudy(text, currentTables, currentMode, currentGrip, currentWindow);
       const em = evaluateEmergingSkills(text, currentTables);
       lastDecision = dec;
       lastEmerging = em;
-
-      const activeN = dec.active_skills.length;
-      const emActive = em.filter(x => x.active);
-      $("meta-strip").textContent = `Setting: ${dec.inferred_setting} · Priors: ${dec.prior_window} (n=${dec.prior_window_papers.toLocaleString()}) · Validated: ${activeN} · Emerging: ${emActive.length} · τ=${dec.threshold_tau.toFixed(2)}, γ=${dec.evidence_grip.toFixed(2)}`;
-      $("abstain-slot").innerHTML = dec.abstained
-        ? `<div class="abstain-box"><strong>Principled Abstention:</strong> Max posterior (${(100 * dec.in_scope_probability).toFixed(1)}%) is below the ${dec.certainty_mode} abstention floor. Add assay/analysis details or attach cohort CSV headers.</div>`
-        : "";
-
-      const list = $("skill-list");
-      const toShow = showAll ? dec.posteriors : dec.posteriors.filter(p => p.active);
-      const emShow = showAll ? em : emActive;
-      if (!toShow.length && !emShow.length && !dec.abstained) {
-        list.innerHTML = `<div class="meta-strip">No active skills above τ = ${dec.threshold_tau.toFixed(2)}.</div>`;
-      } else {
-        const tauPct = Math.round(dec.threshold_tau * 100);
-        const coreHtml = toShow.map(sp => {
-          const sk = SKILLS[sp.slug] || {};
-          const tierCls = sk.tier === "transfer" ? "transfer" : "";
-          const evLine = sp.schema_evidence.length
-            ? sp.schema_evidence.join(" · ")
-            : `prior ${(100 * sp.prior).toFixed(0)}% → text ${(100 * sp.posterior_text_only).toFixed(0)}%`;
-          const pPct = Math.min(100, Math.round(100 * sp.posterior));
-          const prPct = Math.min(100, Math.round(100 * sp.prior));
-          return `
-            <div class="skill-row ${sp.active ? "active" : ""}" data-inspect-skill="${esc(sp.slug)}">
-              <div>
-                <div><span class="skill-name">${esc(sp.slug)}</span><span class="skill-tier ${tierCls}">${esc(sk.tier || "core")}</span></div>
-                <div class="skill-ev">${esc(evLine)}</div>
-              </div>
-              <div class="bar-wrap">
-                <div class="bar-nums">
-                  <span class="bar-prior">π=${prPct}%</span>
-                  <span class="bar-pct">${pPct}%</span>
-                </div>
-                <div class="track" title="Prior ${prPct}% → Posterior ${pPct}% (Threshold τ=${tauPct}%)">
-                  <div class="track-fill" style="width:${pPct}%"></div>
-                  <div class="track-prior-dot" style="left:${prPct}%"></div>
-                  <div class="track-tau" style="left:${tauPct}%"></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join("");
-        const emHtml = emShow.map(e => {
-          const evLine = e.evidence.length ? `${e.evidence.join(" · ")} · ${e.empirical_signal}` : e.empirical_signal;
-          const pPct = Math.min(100, Math.round(100 * e.posterior));
-          const prPct = Math.min(100, Math.round(100 * (e.prior || 0.04)));
-          return `
-            <div class="skill-row ${e.active ? "emerging-active" : ""}" data-inspect-emerging="${esc(e.slug)}">
-              <div>
-                <div><span class="skill-name">${esc(e.slug)}</span><span class="skill-tier emerging">EMERGING</span></div>
-                <div class="skill-ev">${esc(evLine)}</div>
-              </div>
-              <div class="bar-wrap">
-                <div class="bar-nums">
-                  <span class="bar-prior">π=${prPct}%</span>
-                  <span class="bar-pct">${pPct}%</span>
-                </div>
-                <div class="track" title="Emerging Frontier Posterior ${pPct}%">
-                  <div class="track-fill" style="width:${pPct}%"></div>
-                  <div class="track-prior-dot" style="left:${prPct}%"></div>
-                  <div class="track-tau" style="left:25%"></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join("");
-        list.innerHTML = coreHtml + emHtml;
-        list.querySelectorAll("[data-inspect-skill]").forEach(el => {
-          el.onclick = () => openSkillDrawer(el.dataset.inspectSkill, false);
-        });
-        list.querySelectorAll("[data-inspect-emerging]").forEach(el => {
-          el.onclick = () => openSkillDrawer(el.dataset.inspectEmerging, true);
-        });
-      }
-      $("toggle-all-btn").textContent = showAll ? "ACTIVE ONLY" : `SHOW ALL ${ALL_SKILLS.length + (BUNDLE.emerging_skills || []).length}`;
-      updateBayesCanvasState(dec, em);
-      renderAtlas(dec, em);
+      const { primary } = partitionActiveSkills(dec, text);
+      const decForBundle = { ...dec, active_skills: primary.map(p => p.slug) };
+      lastRealized = compileRealization(decForBundle, em, text);
+      renderGeneratedSkills(dec, em);
+      renderAtlas();
+      drawMethodsCanvas();
     }
 
-    let atlasFilter = "all";
-    const NODE_SHORT = {
-      "small-n-biomarker-automl-validation": "AutoML",
-      "liquid-biopsy-ctdna-mrd": "ctDNA/MRD",
-      "epigenetics-chromatin-methylation": "Epigenetics",
-      "cfdna-tf-footprinting-gc-matched": "cfDNA-TF",
-      "survival-competing-risks-radonc": "Survival/CR",
-      "scrna-integration-annotation": "scRNA-seq",
-      "spatial-transcriptomics-niche": "Spatial",
-      "bulk-rnaseq-deg-batch-rigor": "Bulk RNA",
-      "somatic-cnv-clonal-evolution": "Somatic/CNV",
-      "tme-deconvolution-cellchat": "TME/Deconv",
-      "crispr-functional-screens": "CRISPR",
-      "multi-omic-integration": "Multi-Omic",
-      "pathology-radiomics-ai": "Path/Rad AI",
-      "proteomics-mass-spec": "Proteomics",
-      "flow-cytometry-cytof": "Flow/CyTOF",
-      "patient-level-mil-scrna-biomarker": "MIL-scRNA",
-      "sc-spatial-competing-risks-landmark": "SC-Landmark",
-      "spatial-proteomics-multiplex-imaging": "SpatialProt",
-      "single-cell-multiome-cutrun-epigenomics": "Multiome",
-      "microbiome-metagenomics-oncology": "Microbiome",
-      "single-cell-immune-repertoire-tcr-bcr": "TCR/BCR",
-      "foundation-models-biomedical-ai": "FoundModel",
-    };
-    function shortSlug(slug) {
-      return NODE_SHORT[slug] || slug.split("-").slice(0, 2).join("-");
-    }
-
-    // Live Generative HTML5 Canvas: Animated Beta-Binomial Probability Spectrum + Signal Particles
-    let canvasState = { curves: [], tau: 0.20, t: 0, particles: [] };
-    for (let i = 0; i < 42; i++) {
-      canvasState.particles.push({
-        x: Math.random(), y: 0.12 + Math.random() * 0.76,
-        vx: (Math.random() - 0.5) * 0.0007, vy: (Math.random() - 0.5) * 0.0005,
-        r: 1.0 + Math.random() * 1.8, a: 0.18 + Math.random() * 0.45,
-      });
-    }
-
-    function updateBayesCanvasState(dec, em) {
-      const activeCore = dec.abstained ? [] : dec.posteriors.filter(p => p.active).slice(0, 6);
-      const activeEm = em.filter(e => e.active).slice(0, 2);
-      const hudSet = $("hud-setting");
-      const hudPar = $("hud-params");
-      if (hudSet) hudSet.textContent = String(dec.inferred_setting || "CLINICAL").toUpperCase();
-      if (hudPar) hudPar.textContent = `τ=${dec.threshold_tau.toFixed(2)} · γ=${dec.evidence_grip.toFixed(2)} · ${activeCore.length + activeEm.length} ACTIVE`;
-
-      const palette = ["#22D3EE", "#34D399", "#38BDF8", "#818CF8", "#2DD4BF", "#A7F3D0"];
-      const curves = activeCore.map((sp, i) => ({
-        label: shortSlug(sp.slug),
-        prior: sp.prior,
-        post: sp.posterior,
-        color: palette[i % palette.length],
-        emerging: false,
-      }));
-      activeEm.forEach(e => {
-        curves.push({ label: shortSlug(e.slug), prior: e.prior || 0.04, post: e.posterior, color: "#FBBF24", emerging: true });
-      });
-      canvasState.curves = curves;
-      canvasState.tau = dec.threshold_tau;
-      drawBayesCanvasFrame();
-    }
-
-    function gaussPdf(x, mu, sigma) {
-      const z = (x - mu) / sigma;
-      return Math.exp(-0.5 * z * z);
-    }
-
-    function drawBayesCanvasFrame() {
-      const cv = $("bayes-canvas");
-      if (!cv) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const rect = cv.parentElement.getBoundingClientRect();
-      const W = Math.max(320, Math.round(rect.width || 480));
-      const H = Math.max(240, Math.round(rect.height || 265));
-      if (cv.width !== W * dpr || cv.height !== H * dpr) {
-        cv.width = W * dpr;
-        cv.height = H * dpr;
-      }
-      const ctx = cv.getContext("2d");
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      // Deep midnight scientific instrument backdrop
-      ctx.fillStyle = "#04070F";
-      ctx.fillRect(0, 0, W, H);
-
-      const padL = 26, padR = 24, padT = 36, padB = 34;
-      const pw = W - padL - padR;
-      const ph = H - padT - padB;
-      const baseY = padT + ph;
-
-      // Subtle coordinate grid lines
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
-      ctx.lineWidth = 1;
-      for (let g = 0; g <= 5; g++) {
-        const gx = padL + (pw * g) / 5;
-        ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, baseY); ctx.stroke();
-        ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
-        ctx.font = "10px 'IBM Plex Mono', monospace";
-        ctx.textAlign = "center";
-        ctx.fillText((g * 0.2).toFixed(1), gx, baseY + 15);
-      }
-      ctx.fillStyle = "rgba(148, 163, 184, 0.45)";
-      ctx.font = "9.5px 'IBM Plex Mono', monospace";
-      ctx.textAlign = "right";
-      ctx.fillText("P(skill = 1 | text, schema)", padL + pw, baseY + 28);
-
-      // Ambient drifting genomic particles
-      canvasState.t += 0.018;
-      canvasState.particles.forEach(pt => {
-        pt.x = (pt.x + pt.vx + 1) % 1;
-        pt.y = Math.max(0.08, Math.min(0.88, pt.y + pt.vy));
-        const px = padL + pt.x * pw;
-        const py = padT + pt.y * ph;
-        ctx.fillStyle = `rgba(34, 211, 238, ${(pt.a * 0.45).toFixed(2)})`;
-        ctx.fillRect(px, py, pt.r, pt.r);
-      });
-
-      // Draw Prior (dashed slate) & Posterior (luminous filled wave) densities
-      const curves = canvasState.curves;
-      const labelSlots = [];
-      curves.forEach((c, idx) => {
-        const breath = 1 + 0.03 * Math.sin(canvasState.t * 1.4 + idx * 1.1);
-        const sigmaPr = 0.085;
-        const sigmaPo = 0.062;
-        const hPr = ph * 0.34;
-        const hPo = ph * (0.48 + 0.36 * c.post) * breath;
-
-        // Prior dashed outline
-        ctx.save();
-        ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = "rgba(100, 116, 139, 0.55)";
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        for (let s = 0; s <= 90; s++) {
-          const u = s / 90;
-          const x = padL + u * pw;
-          const y = baseY - hPr * gaussPdf(u, c.prior, sigmaPr);
-          if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-
-        // Posterior luminous fill + glowing ridge
-        const grad = ctx.createLinearGradient(0, baseY - hPo, 0, baseY);
-        grad.addColorStop(0, c.color + "55");
-        grad.addColorStop(1, c.color + "04");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(padL, baseY);
-        for (let s = 0; s <= 110; s++) {
-          const u = s / 110;
-          const x = padL + u * pw;
-          const y = baseY - hPo * gaussPdf(u, c.post, sigmaPo);
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(padL + pw, baseY);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = c.color;
-        ctx.lineWidth = 1.9;
-        ctx.beginPath();
-        for (let s = 0; s <= 110; s++) {
-          const u = s / 110;
-          const x = padL + u * pw;
-          const y = baseY - hPo * gaussPdf(u, c.post, sigmaPo);
-          if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        // Peak marker + non-overlapping label
-        const peakX = padL + c.post * pw;
-        let peakY = baseY - hPo;
-        ctx.fillStyle = c.color;
-        ctx.beginPath(); ctx.arc(peakX, peakY, 3.2, 0, Math.PI * 2); ctx.fill();
-
-        // Stagger labels vertically if close horizontally so zero labels touch
-        let ly = Math.max(padT + 8, peakY - 10);
-        for (let pass = 0; pass < 4; pass++) {
-          for (const prev of labelSlots) {
-            if (Math.abs(prev.x - peakX) < 118 && Math.abs(prev.y - ly) < 15) {
-              ly = prev.y - 15;
-            }
-          }
-        }
-        ly = Math.max(14, ly);
-        labelSlots.push({ x: peakX, y: ly });
-        ctx.fillStyle = c.color;
-        ctx.font = "600 10px 'IBM Plex Mono', monospace";
-        ctx.textAlign = peakX > padL + pw * 0.78 ? "right" : (peakX < padL + pw * 0.18 ? "left" : "center");
-        ctx.fillText(`${c.label} ${Math.round(c.post * 100)}%`, peakX, ly);
-      });
-
-      // Vertical Threshold Laser at tau
-      const tx = padL + canvasState.tau * pw;
-      ctx.save();
-      ctx.strokeStyle = "#F43F5E";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, baseY); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = "#F43F5E";
-      ctx.font = "700 10px 'IBM Plex Mono', monospace";
-      ctx.textAlign = "left";
-      ctx.fillText(`τ=${canvasState.tau.toFixed(2)}`, tx + 5, padT + 11);
-
-      // Base axis line
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(padL + pw, baseY); ctx.stroke();
-      ctx.restore();
-    }
-
-    function animateBayesCanvas() {
-      drawBayesCanvasFrame();
-      requestAnimationFrame(animateBayesCanvas);
-    }
-    requestAnimationFrame(animateBayesCanvas);
-    window.addEventListener("resize", drawBayesCanvasFrame);
-
-    function renderAtlas(dec, em) {
+    function renderAtlas() {
       const grid = $("atlas-grid");
       if (!grid) return;
-      const pMap = Object.fromEntries((dec?.posteriors || []).map(p => [p.slug, p]));
-      const eMap = Object.fromEntries((em || []).map(e => [e.slug, e]));
+      const q = libQuery.trim().toLowerCase();
       const items = [
         ...ALL_SKILLS.map(slug => {
           const sk = SKILLS[slug] || {};
-          const p = pMap[slug];
-          return {
-            slug, tier: sk.tier || "core", desc: sk.summary || sk.domain || slug,
-            posterior: p ? p.posterior : 0, active: p ? (p.active && !dec.abstained) : false, emerging: false,
-          };
+          return { slug, title: sk.title || slug, tier: sk.tier || "core", desc: sk.summary || sk.domain || slug, md: sk.concise_protocol || "" };
         }),
-        ...(BUNDLE.emerging_skills || []).map(e => {
-          const hit = eMap[e.slug];
-          return {
-            slug: e.slug, tier: "emerging", desc: e.domain,
-            posterior: hit ? hit.posterior : e.prior_mean, active: hit ? hit.active : false, emerging: true,
-          };
-        }),
-      ].filter(it => atlasFilter === "all" || it.tier === atlasFilter);
+        ...(BUNDLE.emerging_skills || []).map(e => ({
+          slug: e.slug, title: e.domain, tier: "emerging", desc: e.empirical_signal, md: e.concise_protocol || "",
+        })),
+      ].filter(it => (atlasFilter === "all" || it.tier === atlasFilter) && (!q || `${it.slug} ${it.title} ${it.desc}`.toLowerCase().includes(q)));
 
-      grid.innerHTML = items.map(it => {
-        const cls = it.active ? (it.emerging ? "hot-em" : "hot") : "";
-        const badgeCls = it.tier === "emerging" ? "emerging" : (it.tier === "transfer" ? "transfer" : "");
-        return `
-          <div class="atlas-card ${cls}" data-atlas-slug="${esc(it.slug)}" data-atlas-em="${it.emerging ? "1" : "0"}">
-            <div>
-              <div class="atlas-top">
-                <span class="atlas-slug">${esc(it.slug)}</span>
-                <span class="skill-tier ${badgeCls}" style="margin:0;">${esc(it.tier)}</span>
-              </div>
-              <div class="atlas-desc" style="margin-top:6px;">${esc(it.desc)}</div>
-            </div>
-            <div class="atlas-foot">
-              <span>${it.active ? "● Active for study" : "Click to inspect"}</span>
-              <span style="font-family:var(--mono);font-weight:700;color:${it.active ? (it.emerging ? "var(--amber)" : "var(--teal)") : "var(--muted)"}">${(100 * it.posterior).toFixed(0)}%</span>
-            </div>
+      grid.innerHTML = items.map(it => `
+        <div class="lib-card" data-lib-slug="${esc(it.slug)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:13.8px;">${esc(it.title)}</strong>
+            <span class="badge ${it.tier === "emerging" ? "emerging" : ""}">${esc(it.tier)}</span>
           </div>
-        `;
-      }).join("");
-      grid.querySelectorAll(".atlas-card").forEach(c => {
-        c.onclick = () => openSkillDrawer(c.dataset.atlasSlug, c.dataset.atlasEm === "1");
+          <div class="skill-slug-line">${esc(it.slug)}</div>
+          <div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px;">${esc(it.desc)}</div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll(".lib-card").forEach(c => {
+        c.onclick = () => {
+          const slug = c.dataset.libSlug;
+          const it = items.find(x => x.slug === slug);
+          if (!it) return;
+          grid.querySelectorAll(".lib-card").forEach(x => x.classList.remove("selected"));
+          c.classList.add("selected");
+          const ins = $("lib-inspector");
+          ins.style.display = "block";
+          $("lib-ins-title").textContent = it.title;
+          $("lib-ins-slug").textContent = `${it.slug} · ${it.tier}`;
+          $("lib-ins-code").textContent = it.md;
+          $("lib-ins-copy").onclick = () => { navigator.clipboard.writeText(it.md); toast(`Copied ${it.slug}`); };
+          $("lib-ins-dl").onclick = () => { downloadText(`${it.slug}_SKILL.md`, it.md); toast(`Downloaded ${it.slug}_SKILL.md`); };
+          ins.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
       });
     }
 
-    function openSkillDrawer(slug, isEmerging) {
-      const drawer = $("skill-drawer"), bg = $("drawer-backdrop");
-      if (isEmerging) {
-        const spec = (BUNDLE.emerging_skills || []).find(e => e.slug === slug);
-        if (!spec) return;
-        $("drawer-tier").textContent = "Emerging Preview Frontier";
-        $("drawer-title").textContent = spec.slug;
-        $("drawer-meta").textContent = spec.empirical_signal;
-        $("drawer-content").textContent = spec.concise_protocol;
-      } else {
-        const sk = SKILLS[slug];
-        if (!sk) return;
-        const p = lastDecision?.posteriors?.find(x => x.slug === slug);
-        $("drawer-tier").textContent = sk.tier === "transfer" ? "Cross-Modality Transfer Skill" : "Core Canonical Skill";
-        $("drawer-title").textContent = sk.slug;
-        $("drawer-meta").textContent = p
-          ? `Prior ${(100*p.prior).toFixed(0)}% → Text ${(100*p.posterior_text_only).toFixed(0)}% → Posterior ${(100*p.posterior).toFixed(0)}% · ${sk.summary}`
-          : sk.summary;
-        $("drawer-content").textContent = sk.concise_protocol;
-      }
-      drawer.classList.add("open");
-      bg.classList.add("open");
-      drawer.setAttribute("aria-hidden", "false");
-    }
-    function closeSkillDrawer() {
-      $("skill-drawer").classList.remove("open");
-      $("drawer-backdrop").classList.remove("open");
-      $("skill-drawer").setAttribute("aria-hidden", "true");
-    }
+    function drawMethodsCanvas() {
+      const cv = $("methods-canvas");
+      if (!cv || !lastDecision) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = Math.max(320, Math.round(cv.parentElement.clientWidth - 24));
+      const H = 240;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const ctx = cv.getContext("2d");
+      ctx.scale(dpr, dpr);
 
-    function renderOutputTab() {
-      if (!lastRealized) return;
-      const box = $("tab-content");
-      if (currentTab === "cli") {
-        box.innerHTML = `<div class="cli-box">
-          <strong>Option A — Drop <code>ONCOSKILL_POSTERIOR_CORE_TRANSFER.md</code> directly into your project folder:</strong>
-          <ul style="margin:6px 0 10px 18px;padding:0;">
-            <li><strong>Claude Code / Codex / Cursor / Gemini CLI:</strong> Paste or reference <code>@ONCOSKILL_POSTERIOR_CORE_TRANSFER.md</code> in your prompt.</li>
-            <li><strong>Deterministic Preflight Check:</strong> Run <code>python3 verify_posterior.py --cohort ./data --script ./analysis.py</code> before accepting any AI-generated script.</li>
-          </ul>
-          <strong>Option B — Connect OncoSkills natively via MCP (zero data leaves your machine):</strong>
-          <ul style="margin:6px 0 0 18px;padding:0;">
-            <li>Install: <code>pip install git+https://github.com/esfahanilab/oncoskills.git</code></li>
-            <li>Register in Claude Code: <code>claude mcp add oncoskills -- oncoskills mcp</code> (or click <strong>MCP · CLI &amp; Agents</strong> in the header for Cursor / Claude Desktop / Gemini CLI JSON).</li>
-          </ul>
-        </div>`;
-      } else {
-        box.innerHTML = `<pre class="code-out">${esc(lastRealized[currentTab])}</pre>`;
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      const ink = dark ? "#E4E4E7" : "#111113";
+      const muted = dark ? "#71717A" : "#71717A";
+      const line = dark ? "#27272A" : "#E4E4E7";
+      const accent = dark ? "#DC4A4A" : "#8C1515";
+
+      ctx.clearRect(0, 0, W, H);
+      const top = lastDecision.posteriors.slice(0, 7);
+      const padL = 210, padR = 38, padT = 18, padB = 26;
+      const pw = Math.max(120, W - padL - padR);
+      const rowH = (H - padT - padB) / Math.max(1, top.length);
+
+      // Grid lines
+      ctx.strokeStyle = line; ctx.lineWidth = 1;
+      for (let g = 0; g <= 5; g++) {
+        const x = padL + (pw * g) / 5;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = "10.5px 'Geist Mono', monospace"; ctx.textAlign = "center";
+        ctx.fillText(`${g * 20}%`, x, H - 8);
       }
+
+      // Tau cutoff line
+      const tx = padL + lastDecision.threshold_tau * pw;
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = accent; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(tx, padT - 4); ctx.lineTo(tx, H - padB); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = accent; ctx.font = "600 10.5px 'Geist Mono', monospace"; ctx.textAlign = "left";
+      ctx.fillText(`τ=${lastDecision.threshold_tau.toFixed(2)}`, tx + 4, padT + 6);
+
+      top.forEach((sp, i) => {
+        const cy = padT + i * rowH + rowH * 0.5;
+        const title = (SKILLS[sp.slug]?.title || sp.slug).slice(0, 28);
+        ctx.fillStyle = ink; ctx.font = "500 11.5px 'Geist', sans-serif"; ctx.textAlign = "right";
+        ctx.fillText(title, padL - 10, cy + 4);
+
+        const xPr = padL + sp.prior * pw;
+        const xPo = padL + sp.posterior * pw;
+        ctx.strokeStyle = sp.posterior >= lastDecision.threshold_tau ? accent : muted;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(xPr, cy); ctx.lineTo(xPo, cy); ctx.stroke();
+
+        // Hollow prior circle
+        ctx.fillStyle = dark ? "#111113" : "#FFFFFF";
+        ctx.strokeStyle = muted; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(xPr, cy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Solid posterior dot
+        ctx.fillStyle = sp.posterior >= lastDecision.threshold_tau ? accent : muted;
+        ctx.beginPath(); ctx.arc(xPo, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = ink; ctx.font = "600 11px 'Geist Mono', monospace"; ctx.textAlign = "left";
+        ctx.fillText(`${Math.round(sp.posterior * 100)}%`, Math.max(xPo, xPr) + 8, cy + 4);
+      });
     }
 
     function downloadText(filename, content) {
@@ -2229,64 +2201,90 @@ oncoskills install-agent --target cursor</pre>
       setTimeout(() => URL.revokeObjectURL(a.href), 500);
     }
 
-    // Render interactive preset pills synced with hidden select
+    // Navigation views (with clean URL hash deep-linking: #builder, #library, #mcp, #methods, #docs)
+    function switchView(name, pushHash = true) {
+      if (!$(`view-${name}`)) name = "builder";
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      $(`view-${name}`).classList.add("active");
+      if (pushHash && location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
+      if (name === "methods") setTimeout(drawMethodsCanvas, 20);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    document.querySelectorAll(".nav-tab").forEach(b => { b.onclick = () => switchView(b.dataset.view); });
+    $("brand-home").onclick = e => { e.preventDefault(); switchView("builder"); };
+    window.addEventListener("hashchange", () => {
+      const h = (location.hash || "").replace(/^#/, "");
+      if (h) switchView(h, false);
+    });
+
+    // Theme toggle
+    const themeBtn = $("theme-toggle");
+    themeBtn.onclick = () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      const nxt = cur === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", nxt);
+      themeBtn.textContent = nxt === "light" ? "Dark" : "Light";
+      drawMethodsCanvas();
+    };
+
+    // Example presets bar
     const pillBox = $("preset-pills");
     const SHORT_LABELS = {
-      custom: "00 Blank",
-      cfdna_emseq: "01 cfDNA EM-seq",
-      melanoma_scrna: "02 Melanoma scRNA",
-      radonc_competing: "03 RadOnc Survival",
-      imbalanced_ml: "04 Early Mortality",
-      ctdna_mrd: "05 ctDNA MRD",
-      spatial_proteomics_fm: "06 Spatial Prot+FM",
+      cfdna_emseq: "cfDNA EM-seq",
+      melanoma_scrna: "Melanoma scRNA",
+      radonc_competing: "RadOnc survival",
+      imbalanced_ml: "Early mortality",
+      ctdna_mrd: "ctDNA MRD",
+      spatial_proteomics_fm: "Spatial proteomics",
+      custom: "Blank",
     };
-    const themeBtn = $("theme-toggle");
-    if (themeBtn) {
-      themeBtn.onclick = () => {
-        const cur = document.documentElement.getAttribute("data-theme") || "dark";
-        const nxt = cur === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", nxt);
-        themeBtn.textContent = nxt === "dark" ? "PAPER" : "DARK";
-      };
-    }
+    const PRESET_ORDER = ["cfdna_emseq", "melanoma_scrna", "radonc_competing", "imbalanced_ml", "ctdna_mrd", "spatial_proteomics_fm", "custom"];
     function syncPresetPills() {
-      if (!pillBox) return;
-      pillBox.innerHTML = BUNDLE.presets.map(p => `
-        <button type="button" class="preset-pill ${sel.value === p.id ? "active" : ""}" data-preset-id="${esc(p.id)}">${esc(SHORT_LABELS[p.id] || p.label)}</button>
-      `).join("");
-      pillBox.querySelectorAll(".preset-pill").forEach(b => {
-        b.onclick = () => {
-          sel.value = b.dataset.presetId;
-          sel.onchange();
-        };
+      pillBox.innerHTML = PRESET_ORDER.map(id => {
+        const p = BUNDLE.presets.find(x => x.id === id);
+        if (!p) return "";
+        return `<button type="button" class="ex-btn ${sel.value === id ? "active" : ""}" data-preset-id="${esc(id)}">${esc(SHORT_LABELS[id] || p.label)}</button>`;
+      }).join("");
+      pillBox.querySelectorAll(".ex-btn").forEach(b => {
+        b.onclick = () => { sel.value = b.dataset.presetId; sel.onchange(); };
       });
     }
 
-    // Drag-and-drop CSVs directly onto the Claude-style composer
+    // Toggle Highlight vs Edit mode cleanly
+    function setEditMode(on) {
+      isEditingText = on;
+      $("study-highlight-wrap").style.display = on ? "none" : "block";
+      $("study-text").style.display = on ? "block" : "none";
+      $("toggle-edit-btn").textContent = on ? "Highlight triggers" : "Edit text";
+      if (on) $("study-text").focus();
+      else updateRouting();
+    }
+    $("toggle-edit-btn").onclick = () => setEditMode(!isEditingText);
+
+    // Drag-and-drop CSVs on left pane
     const composerBox = $("composer-box");
-    if (composerBox) {
-      ["dragenter", "dragover"].forEach(ev => composerBox.addEventListener(ev, e => { e.preventDefault(); composerBox.classList.add("dragover"); }));
-      ["dragleave", "drop"].forEach(ev => composerBox.addEventListener(ev, e => { e.preventDefault(); composerBox.classList.remove("dragover"); }));
-      composerBox.addEventListener("drop", async e => {
-        const files = Array.from(e.dataTransfer?.files || []).filter(f => f.name.toLowerCase().endsWith(".csv"));
-        if (!files.length) return;
-        for (const f of files) {
-          currentTables.push(parseCsvPreview(f.name, await f.text()));
-        }
-        renderChips();
-        updateRouting();
-        toast(`Inspected ${files.length} dropped CSV header(s) in browser RAM`);
-      });
-    }
+    ["dragenter", "dragover"].forEach(ev => composerBox.addEventListener(ev, e => { e.preventDefault(); composerBox.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach(ev => composerBox.addEventListener(ev, e => { e.preventDefault(); composerBox.classList.remove("dragover"); }));
+    composerBox.addEventListener("drop", async e => {
+      const files = Array.from(e.dataTransfer?.files || []).filter(f => f.name.toLowerCase().endsWith(".csv"));
+      if (!files.length) return;
+      for (const f of files) currentTables.push(parseCsvPreview(f.name, await f.text()));
+      renderChips(); updateRouting();
+      toast(`Read ${files.length} local CSV header(s)`);
+    });
 
-    // Event wiring
     sel.onchange = () => {
       const p = BUNDLE.presets.find(x => x.id === sel.value);
       if (!p) return;
       $("study-text").value = p.text;
       currentTables = JSON.parse(JSON.stringify(p.tables || []));
+      expandedSkills = new Set();
+      includedPriorOnly = new Set();
+      focusedSkillSlug = null;
       syncPresetPills();
       renderChips();
+      setEditMode(sel.value === "custom");
       updateRouting();
     };
     $("study-text").oninput = () => {
@@ -2300,16 +2298,18 @@ oncoskills install-agent --target cursor</pre>
     };
     $("csv-input").onchange = async e => {
       const files = Array.from(e.target.files || []);
-      for (const f of files) {
-        const txt = await f.text();
-        currentTables.push(parseCsvPreview(f.name, txt));
-      }
+      for (const f of files) currentTables.push(parseCsvPreview(f.name, await f.text()));
       e.target.value = "";
-      renderChips();
-      updateRouting();
-      toast(`Inspected ${files.length} local CSV header(s) in browser RAM`);
+      renderChips(); updateRouting();
+      toast(`Read ${files.length} local CSV header(s)`);
     };
     $("clear-tables-btn").onclick = () => { currentTables = []; renderChips(); updateRouting(); };
+
+    // Advanced settings drawer & Bayesian controls
+    $("adv-toggle-btn").onclick = () => {
+      const open = $("adv-body").classList.toggle("open");
+      $("adv-chev").textContent = open ? "▴" : "▾";
+    };
     document.querySelectorAll(".seg button").forEach(b => {
       b.onclick = () => {
         document.querySelectorAll(".seg button").forEach(x => x.classList.remove("active"));
@@ -2331,7 +2331,7 @@ oncoskills install-agent --target cursor</pre>
     }
     $("window-select").onchange = () => {
       const v = $("window-select").value;
-      $("custom-year-box").style.display = v === "custom" ? "inline-flex" : "none";
+      $("custom-year-box").style.display = v === "custom" ? "flex" : "none";
       if (v === "default") currentWindow = { start: 2010, end: 2026, decay: true };
       else if (v === "2022-2026") currentWindow = { start: 2022, end: 2026, decay: false };
       else if (v === "2019-2026") currentWindow = { start: 2019, end: 2026, decay: false };
@@ -2341,73 +2341,50 @@ oncoskills install-agent --target cursor</pre>
     };
     $("yr-start").onchange = syncCustomWindow;
     $("yr-end").onchange = syncCustomWindow;
-    $("toggle-all-btn").onclick = () => { showAll = !showAll; updateRouting(); };
 
-    $("realize-btn").onclick = () => {
-      updateRouting();
-      lastRealized = compileRealization(lastDecision, lastEmerging, $("study-text").value);
-      const emN = lastEmerging.filter(e => e.active).length;
-      const card = $("out-card");
-      card.style.display = "block";
-      $("out-meta").textContent = `Core+Transfer: ${lastDecision.active_skills.length} validated skill(s) · Comprehensive: +${emN} emerging preview skill(s) · ${lastDecision.certainty_mode} mode (τ=${lastDecision.threshold_tau.toFixed(2)}, γ=${lastDecision.evidence_grip.toFixed(2)})`;
-      renderOutputTab();
-      card.classList.add("pulse");
-      setTimeout(() => card.classList.remove("pulse"), 900);
-      card.scrollIntoView({ behavior: "smooth", block: "start" });
-      toast("Ready: Download Core + Transfer OR Comprehensive (+Emerging)");
-    };
-
-    document.querySelectorAll("#out-tabs .tab-btn").forEach(b => {
-      b.onclick = () => {
-        document.querySelectorAll("#out-tabs .tab-btn").forEach(x => x.classList.remove("active"));
-        b.classList.add("active");
-        currentTab = b.dataset.tab;
-        renderOutputTab();
-      };
-    });
-    $("copy-active-btn").onclick = () => {
-      if (!lastRealized || currentTab === "cli") return;
-      navigator.clipboard.writeText(lastRealized[currentTab]);
-      toast("Copied to clipboard");
+    // Downloads & Copy
+    $("copy-bundle-btn").onclick = () => {
+      if (!lastRealized) return;
+      navigator.clipboard.writeText(lastRealized.md);
+      toast("Copied ONCOSKILL_POSTERIOR.md");
     };
     $("dl-core-btn").onclick = () => {
       if (!lastRealized) return;
       downloadText("ONCOSKILL_POSTERIOR_CORE_TRANSFER.md", lastRealized.md);
-      toast("Downloaded Core + Transfer skill bundle");
+      toast("Downloaded skill bundle (.md)");
     };
     $("dl-comp-btn").onclick = () => {
       if (!lastRealized) return;
       downloadText("ONCOSKILL_POSTERIOR_COMPREHENSIVE.md", lastRealized.md_comp);
-      toast("Downloaded Comprehensive (Core + Transfer + Emerging) bundle");
+      toast("Downloaded comprehensive bundle (+Emerging)");
     };
     $("dl-verify-btn").onclick = () => {
       if (!lastRealized) return;
       downloadText("verify_posterior.py", lastRealized.py);
-      toast("Downloaded deterministic verify_posterior.py");
+      toast("Downloaded verify_posterior.py");
     };
-    document.querySelectorAll("#atlas-filters .preset-pill").forEach(b => {
+
+    // Library filters & search
+    $("lib-search").oninput = e => { libQuery = e.target.value; renderAtlas(); };
+    document.querySelectorAll("#atlas-filters .ex-btn").forEach(b => {
       b.onclick = () => {
-        document.querySelectorAll("#atlas-filters .preset-pill").forEach(x => x.classList.remove("active"));
+        document.querySelectorAll("#atlas-filters .ex-btn").forEach(x => x.classList.remove("active"));
         b.classList.add("active");
         atlasFilter = b.dataset.filter;
-        renderAtlas(lastDecision, lastEmerging);
+        renderAtlas();
       };
     });
-    $("drawer-close-btn").onclick = closeSkillDrawer;
-    $("drawer-backdrop").onclick = closeSkillDrawer;
-    document.addEventListener("keydown", e => { if (e.key === "Escape") closeSkillDrawer(); });
-    $("drawer-copy-btn").onclick = () => {
-      navigator.clipboard.writeText($("drawer-content").textContent || "");
-      toast("Copied skill protocol");
-    };
+
+    // MCP tabs & copy snippets
     document.querySelectorAll("[data-mcp-tab]").forEach(b => {
       b.onclick = () => {
         document.querySelectorAll("[data-mcp-tab]").forEach(x => x.classList.remove("active"));
         b.classList.add("active");
         const which = b.dataset.mcpTab;
-        $("mcp-panel-mcp").style.display = which === "mcp" ? "block" : "none";
-        $("mcp-panel-remote").style.display = which === "remote" ? "block" : "none";
-        $("mcp-panel-cli").style.display = which === "cli" ? "block" : "none";
+        ["claude-code", "claude-desktop", "gemini-codex", "http"].forEach(k => {
+          const el = $(`mcp-p-${k}`);
+          if (el) el.style.display = k === which ? "block" : "none";
+        });
       };
     });
     document.querySelectorAll(".copy-snip-btn").forEach(b => {
@@ -2419,9 +2396,15 @@ oncoskills install-agent --target cursor</pre>
       };
     });
 
-    // Initialize with Dr. Esfahani's Stanford + SU2C lung cancer cfDNA EM-seq preset!
+    window.addEventListener("resize", () => {
+      if ($("view-methods").classList.contains("active")) drawMethodsCanvas();
+    });
+
+    // Initialize directly into the interactive cfDNA EM-seq workspace (honoring URL hash if deep-linked)
     sel.value = "cfdna_emseq";
     sel.onchange();
+    const initHash = (location.hash || "").replace(/^#/, "");
+    if (initHash && $(`view-${initHash}`)) switchView(initHash, false);
   })();
   </script>
 </body>
