@@ -16,6 +16,7 @@ keywords = [
     "computational-oncology",
     "bioinformatics",
     "llm-agents",
+    "mcp",
     "statistical-rigor",
     "benchmark",
     "scrna-seq",
@@ -46,6 +47,7 @@ dev = [
 [project.scripts]
 oncoskills = "oncoskills.cli:main"
 oncoguard = "oncoguard.cli:main"
+oncoskills-mcp = "oncoskills.mcp_server:run_stdio_server"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

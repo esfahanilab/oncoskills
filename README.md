@@ -65,7 +65,26 @@ oncoguard check analysis.py --data ./my_oncology_cohort/ --json
 ```
 Exit code `0` indicates no structural hazards detected; exit code `2` blocks execution and reports the exact statistical or biophysical hazard(s).
 
-### 5. Launch the local Web Studio
+### 5. Connect via Model Context Protocol (MCP) — Zero PHI Upload
+Run the pure-stdlib local MCP server so **Claude Code, Claude Desktop, Cursor, Gemini CLI, or Codex** can route studies, realize skill bundles, and execute deterministic `oncoguard` preflight checks directly on local or Stanford Sherlock cohorts:
+```bash
+pip install git+https://github.com/esfahanilab/oncoskills.git
+claude mcp add oncoskills -- oncoskills mcp
+```
+Or add to your agent's MCP config (`claude_desktop_config.json`, `.cursor/mcp.json`, etc.):
+```json
+{
+  "mcpServers": {
+    "oncoskills": {
+      "command": "oncoskills",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+Exposed MCP tools: `oncoskills_list_skills`, `oncoskills_route_study`, `oncoskills_realize_bundle`, `oncoskills_get_skill`, `oncoguard_preflight_check`. Machine-readable discovery manifests are published at `docs/mcp.json` and `docs/llms.txt`.
+
+### 6. Launch the local Web Studio
 Open [`docs/index.html`](docs/index.html) directly in any browser (works offline via `file://`), or launch the local server:
 ```bash
 python3 run_studio.py

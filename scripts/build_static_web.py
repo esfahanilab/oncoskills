@@ -487,7 +487,7 @@ def build_bundle() -> None:
     </div>
     <div class="hdr-right">
       <span class="local-tag" title="Empirical-Bayes routing and CSV header inspection execute strictly in your local browser memory. Zero bytes are uploaded to any server.">100% Browser-Local · Zero PHI Upload</span>
-      <a class="nav-link" id="toggle-cli-link">CLI &amp; Agents</a>
+      <a class="nav-link" id="toggle-cli-link">MCP · CLI &amp; Agents</a>
     </div>
   </header>
 
@@ -580,33 +580,81 @@ def build_bundle() -> None:
       <div id="tab-content"></div>
     </section>
 
-    <!-- Optional Quick CLI Card -->
+    <!-- Optional Quick MCP & CLI Card -->
     <section class="card" id="cli-card" style="display:none;">
       <div class="row-between">
-        <h2 class="section-title">Local CLI &amp; Coding Agent Integration (Zero-Cloud PHI Workflow)</h2>
+        <div>
+          <h2 class="section-title">MCP Server, Local CLI &amp; Sherlock HPC (100% Local · Zero PHI Upload)</h2>
+          <div class="meta-strip">Connect OncoSkills &amp; OncoGuard directly to Claude Code, Claude Desktop, Cursor, Gemini CLI, Codex, or Stanford Sherlock.</div>
+        </div>
         <button type="button" class="btn-outline" id="close-cli-btn">Hide</button>
       </div>
-      <div class="cli-box">
-        <p style="margin-top:0;">Install the Apache 2.0 package locally on your workstation or institutional HPC cluster (Stanford Sherlock / SCG):</p>
-        <pre class="code-out" style="margin-top:6px;max-height:240px;">pip install oncoskills
+      <div class="tabs" style="margin-top:10px;">
+        <button type="button" class="tab-btn active" data-mcp-tab="mcp">Connect via MCP</button>
+        <button type="button" class="tab-btn" data-mcp-tab="cli">Local CLI &amp; Sherlock HPC</button>
+      </div>
+      <div id="mcp-panel-mcp" class="cli-box">
+        <p style="margin-top:0;"><strong>1. Install once (pure Python stdlib, zero external dependencies):</strong></p>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <pre class="code-out" id="mcp-install-cmd" style="flex:1;margin:0;padding:8px 10px;">pip install git+https://github.com/esfahanilab/oncoskills.git</pre>
+          <button type="button" class="btn-outline copy-snip-btn" data-copy-target="mcp-install-cmd" style="padding:6px 10px;font-size:11.5px;">Copy</button>
+        </div>
 
-# 1. Realize a bespoke posterior skill bundle from study text + raw CSV folder
-oncoskills realize --text "Early detection cfDNA EM-seq lung cancer classifier" --cohort ./data --mode clinical --out ./skills_out
+        <p style="margin:10px 0 4px;"><strong>2. Claude Code (1-command MCP registration):</strong></p>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <pre class="code-out" id="mcp-claude-cmd" style="flex:1;margin:0;padding:8px 10px;">claude mcp add oncoskills -- oncoskills mcp</pre>
+          <button type="button" class="btn-outline copy-snip-btn" data-copy-target="mcp-claude-cmd" style="padding:6px 10px;font-size:11.5px;">Copy</button>
+        </div>
+
+        <p style="margin:10px 0 4px;"><strong>3. Universal MCP JSON (Claude Desktop, Cursor <code>.cursor/mcp.json</code>, Gemini CLI, Codex):</strong></p>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <pre class="code-out" id="mcp-json-cfg" style="flex:1;margin:0;padding:8px 10px;">{
+  "mcpServers": {
+    "oncoskills": {
+      "command": "oncoskills",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
+          <button type="button" class="btn-outline copy-snip-btn" data-copy-target="mcp-json-cfg" style="padding:6px 10px;font-size:11.5px;">Copy</button>
+        </div>
+
+        <p style="margin:10px 0 4px;"><strong>5 Native MCP Tools Exposed Locally:</strong>
+          <code>oncoskills_list_skills</code> ·
+          <code>oncoskills_route_study</code> ·
+          <code>oncoskills_realize_bundle</code> ·
+          <code>oncoskills_get_skill</code> ·
+          <code>oncoguard_preflight_check</code>
+        </p>
+        <p style="margin:4px 0 0;font-size:12px;color:var(--muted);">
+          Machine-readable discovery files: <a href="mcp.json" target="_blank" style="color:var(--accent);font-weight:600;">mcp.json</a> · <a href="llms.txt" target="_blank" style="color:var(--accent);font-weight:600;">llms.txt</a>
+        </p>
+      </div>
+      <div id="mcp-panel-cli" class="cli-box" style="display:none;">
+        <p style="margin-top:0;">Run directly from your workstation or inside an authenticated Stanford Sherlock / HPC session:</p>
+        <pre class="code-out" style="margin-top:6px;max-height:260px;">pip install git+https://github.com/esfahanilab/oncoskills.git
+
+# 1. Realize a bespoke posterior skill bundle from study text + local CSV folder
+oncoskills realize --text "Early detection cfDNA EM-seq lung cancer classifier" --data ./data --certainty clinical --out ./skills_out
 
 # 2. Run the ground-truth-free structural preflight gate before executing any AI script
-oncoguard check --cohort ./data --script ./analysis.py
+oncoguard check ./analysis.py --data ./data
 
 # 3. Install all 17 canonical OncoSkills into Claude Code, Gemini CLI, Codex, or Cursor
-oncoskills install-agent claude
-oncoskills install-agent gemini
-oncoskills install-agent codex</pre>
+oncoskills install-agent --target claude
+oncoskills install-agent --target gemini
+oncoskills install-agent --target codex
+oncoskills install-agent --target cursor
+
+# 4. Launch MCP stdio server locally or over VS Code Remote-SSH on Stanford Sherlock
+oncoskills mcp</pre>
       </div>
     </section>
   </main>
 
   <footer>
     <span>Esfahani Lab · Department of Radiation Oncology, Stanford University School of Medicine</span>
-    <span>Powered by Google Antigravity (lab support) &amp; Stanford AI Gateway · Apache 2.0 · Zero telemetry</span>
+    <span><a href="llms.txt" style="color:inherit;">llms.txt</a> · <a href="mcp.json" style="color:inherit;">mcp.json</a> · <a href="https://github.com/esfahanilab/oncoskills" target="_blank" style="color:inherit;">GitHub</a> · Apache 2.0 · Zero telemetry</span>
   </footer>
   <div class="toast" id="toast"></div>
 
@@ -1238,10 +1286,15 @@ oncoskills install-agent codex</pre>
       const box = $("tab-content");
       if (currentTab === "cli") {
         box.innerHTML = `<div class="cli-box">
-          <strong>Drop <code>ONCOSKILL_POSTERIOR.md</code> directly into your project folder:</strong>
-          <ul style="margin:6px 0 0 18px;padding:0;">
-            <li><strong>Claude Code / Codex / Cursor:</strong> Paste or reference <code>@ONCOSKILL_POSTERIOR.md</code> in your prompt.</li>
+          <strong>Option A — Drop <code>ONCOSKILL_POSTERIOR_CORE_TRANSFER.md</code> directly into your project folder:</strong>
+          <ul style="margin:6px 0 10px 18px;padding:0;">
+            <li><strong>Claude Code / Codex / Cursor / Gemini CLI:</strong> Paste or reference <code>@ONCOSKILL_POSTERIOR_CORE_TRANSFER.md</code> in your prompt.</li>
             <li><strong>Deterministic Preflight Check:</strong> Run <code>python3 verify_posterior.py --cohort ./data --script ./analysis.py</code> before accepting any AI-generated script.</li>
+          </ul>
+          <strong>Option B — Connect OncoSkills natively via MCP (zero data leaves your machine):</strong>
+          <ul style="margin:6px 0 0 18px;padding:0;">
+            <li>Install: <code>pip install git+https://github.com/esfahanilab/oncoskills.git</code></li>
+            <li>Register in Claude Code: <code>claude mcp add oncoskills -- oncoskills mcp</code> (or click <strong>MCP · CLI &amp; Agents</strong> in the header for Cursor / Claude Desktop / Gemini CLI JSON).</li>
           </ul>
         </div>`;
       } else {
@@ -1369,6 +1422,23 @@ oncoskills install-agent codex</pre>
       if (c.style.display === "block") c.scrollIntoView({ behavior: "smooth" });
     };
     $("close-cli-btn").onclick = () => { $("cli-card").style.display = "none"; };
+    document.querySelectorAll("[data-mcp-tab]").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("[data-mcp-tab]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        const which = b.dataset.mcpTab;
+        $("mcp-panel-mcp").style.display = which === "mcp" ? "block" : "none";
+        $("mcp-panel-cli").style.display = which === "cli" ? "block" : "none";
+      };
+    });
+    document.querySelectorAll(".copy-snip-btn").forEach(b => {
+      b.onclick = () => {
+        const el = $(b.dataset.copyTarget);
+        if (!el) return;
+        navigator.clipboard.writeText(el.textContent.trim());
+        toast("Copied to clipboard");
+      };
+    });
 
     // Initialize with Dr. Esfahani's Stanford + SU2C lung cancer cfDNA EM-seq preset!
     sel.value = "cfdna_emseq";
@@ -1379,6 +1449,106 @@ oncoskills install-agent codex</pre>
 </html>
 """
     (OUT_DIR / "index.html").write_text(index_html, encoding="utf-8")
+
+    # Emit machine-readable MCP discovery manifest (mcp.json) and llms.txt
+    mcp_manifest = {
+        "schema_version": "1.0",
+        "name": "oncoskills-mcp",
+        "version": __version__,
+        "description": (
+            "Empirical-Bayes computational oncology skill router, guardrail realizer, "
+            "and ground-truth-free OncoGuard structural preflight gate (v2026.Q4, Esfahani Lab, Stanford University)."
+        ),
+        "homepage": "https://oncoskills.stanford.edu",
+        "repository": "https://github.com/esfahanilab/oncoskills",
+        "license": "Apache-2.0",
+        "transport": "stdio",
+        "install": {
+            "pip": "pip install git+https://github.com/esfahanilab/oncoskills.git",
+            "claude_code": "claude mcp add oncoskills -- oncoskills mcp",
+            "mcpServers": {
+                "oncoskills": {
+                    "command": "oncoskills",
+                    "args": ["mcp"],
+                }
+            },
+        },
+        "tools": [
+            {
+                "name": "oncoskills_list_skills",
+                "description": "List all 17 canonical OncoSkills (14 core + 3 transfers) and 5 Emerging Preview frontiers.",
+            },
+            {
+                "name": "oncoskills_route_study",
+                "description": "Compute Empirical-Bayes skill posteriors from study text and optional local CSV cohort directory.",
+            },
+            {
+                "name": "oncoskills_realize_bundle",
+                "description": "Synthesize ONCOSKILL_POSTERIOR.md, ONCOSKILL_POSTERIOR_COMPREHENSIVE.md, and verify_posterior.py.",
+            },
+            {
+                "name": "oncoskills_get_skill",
+                "description": "Retrieve the complete SKILL.md protocol (and optional verify.py) for any canonical skill slug.",
+            },
+            {
+                "name": "oncoguard_preflight_check",
+                "description": "Run the deterministic structural preflight gate on a candidate Python script against a local cohort CSV directory.",
+            },
+        ],
+        "resources": [
+            "oncoskills://catalog",
+            "oncoskills://priors/v2026.Q4",
+            "oncoskills://skill/{slug}",
+        ],
+        "canonical_skills": [
+            {"slug": slug, "tier": skills_payload[slug]["tier"], "summary": skills_payload[slug]["summary"]}
+            for slug in all_skills
+        ],
+        "emerging_preview_skills": [
+            {"slug": e.slug, "tier": e.tier, "domain": e.domain}
+            for e in EMERGING_PREVIEW_SKILLS
+        ],
+    }
+    (OUT_DIR / "mcp.json").write_text(json.dumps(mcp_manifest, indent=2) + "\n", encoding="utf-8")
+
+    llms_lines = [
+        "# OncoSkills & OncoGuard (v2026.Q4)",
+        "",
+        "> Empirical-Bayes domain skills, executable statistical guardrails, and ground-truth-free preflight verification for AI-assisted computational oncology (Esfahani Lab, Department of Radiation Oncology, Stanford University).",
+        "",
+        "- **Web Portal (100% Browser-Local):** https://oncoskills.stanford.edu (mirror: https://esfahanilab.github.io/oncoskills/)",
+        "- **Repository:** https://github.com/esfahanilab/oncoskills",
+        "- **MCP Discovery Manifest:** https://oncoskills.stanford.edu/mcp.json",
+        "- **License:** Apache 2.0",
+        "",
+        "## Connect via MCP (Model Context Protocol)",
+        "Install the zero-dependency Python package and launch the local stdio MCP server (all cohort inspection runs strictly on-machine; zero PHI leaves the user's computer):",
+        "```bash",
+        "pip install git+https://github.com/esfahanilab/oncoskills.git",
+        "claude mcp add oncoskills -- oncoskills mcp",
+        "```",
+        "",
+        "### Exposed MCP Tools",
+        "- `oncoskills_list_skills`: List all 17 canonical OncoSkills and 5 Emerging Preview frontiers.",
+        "- `oncoskills_route_study`: Compute Empirical-Bayes posterior probabilities from study text and optional local `cohort_dir` CSV headers.",
+        "- `oncoskills_realize_bundle`: Synthesize `ONCOSKILL_POSTERIOR.md`, `ONCOSKILL_POSTERIOR_COMPREHENSIVE.md`, and `verify_posterior.py`.",
+        "- `oncoskills_get_skill`: Fetch the full `SKILL.md` protocol (and optional `verify.py`) for any skill slug.",
+        "- `oncoguard_preflight_check`: Run the deterministic structural preflight gate (`PASS`/`BLOCK`) on a candidate Python script + local `cohort_dir`.",
+        "",
+        "### Exposed MCP Resources",
+        "- `oncoskills://catalog`",
+        "- `oncoskills://priors/v2026.Q4`",
+        "- `oncoskills://skill/{slug}`",
+        "",
+        f"## Canonical Skills ({len(all_skills)} Validated; 62/62 Planted Traps Verified)",
+    ]
+    for slug in all_skills:
+        meta = skills_payload[slug]
+        llms_lines.append(f"- `{slug}` ({meta['tier']}): {meta['summary']}")
+    llms_lines.extend(["", f"## Emerging Preview Frontiers ({len(EMERGING_PREVIEW_SKILLS)} Empirically Surfaced)"])
+    for e in EMERGING_PREVIEW_SKILLS:
+        llms_lines.append(f"- `{e.slug}`: {e.domain}")
+    (OUT_DIR / "llms.txt").write_text("\n".join(llms_lines) + "\n", encoding="utf-8")
 
     readme_md = """# OncoSkills Static Web Studio (`oncoskills_web/`)
 
@@ -1411,9 +1581,13 @@ python3 oncoskills_pkg/scripts/build_static_web.py
     (OUT_DIR / "README.md").write_text(readme_md, encoding="utf-8")
     sz_js = (OUT_DIR / "oncoskills_bundle.js").stat().st_size / 1024
     sz_ht = (OUT_DIR / "index.html").stat().st_size / 1024
+    sz_mc = (OUT_DIR / "mcp.json").stat().st_size / 1024
+    sz_ll = (OUT_DIR / "llms.txt").stat().st_size / 1024
     print(f"Built zero-server static web bundle -> {OUT_DIR}/")
     print(f"  index.html          : {sz_ht:.1f} KB")
     print(f"  oncoskills_bundle.js: {sz_js:.1f} KB (priors + 17 skills + 6 presets)")
+    print(f"  mcp.json            : {sz_mc:.1f} KB (MCP discovery manifest)")
+    print(f"  llms.txt            : {sz_ll:.1f} KB (AI-agent site index)")
 
 
 if __name__ == "__main__":

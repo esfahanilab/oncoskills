@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "name": "oncoskills-mcp",
+  "version": "2026.4.0",
+  "description": "Empirical-Bayes computational oncology skill router, guardrail realizer, and ground-truth-free OncoGuard structural preflight gate (v2026.Q4, Esfahani Lab, Stanford University).",
+  "homepage": "https://oncoskills.stanford.edu",
+  "repository": "https://github.com/esfahanilab/oncoskills",
+  "license": "Apache-2.0",
+  "transport": "stdio",
+  "install": {
+    "pip": "pip install git+https://github.com/esfahanilab/oncoskills.git",
+    "claude_code": "claude mcp add oncoskills -- oncoskills mcp",
+    "mcpServers": {
+      "oncoskills": {
+        "command": "oncoskills",
+        "args": [
+          "mcp"
+        ]
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "oncoskills_list_skills",
+      "description": "List all 17 canonical OncoSkills (14 core + 3 transfers) and 5 Emerging Preview frontiers."
+    },
+    {
+      "name": "oncoskills_route_study",
+      "description": "Compute Empirical-Bayes skill posteriors from study text and optional local CSV cohort directory."
+    },
+    {
+      "name": "oncoskills_realize_bundle",
+      "description": "Synthesize ONCOSKILL_POSTERIOR.md, ONCOSKILL_POSTERIOR_COMPREHENSIVE.md, and verify_posterior.py."
+    },
+    {
+      "name": "oncoskills_get_skill",
+      "description": "Retrieve the complete SKILL.md protocol (and optional verify.py) for any canonical skill slug."
+    },
+    {
+      "name": "oncoguard_preflight_check",
+      "description": "Run the deterministic structural preflight gate on a candidate Python script against a local cohort CSV directory."
+    }
+  ],
+  "resources": [
+    "oncoskills://catalog",
+    "oncoskills://priors/v2026.Q4",
+    "oncoskills://skill/{slug}"
+  ],
+  "canonical_skills": [
+    {
+      "slug": "bulk-rnaseq-deg-batch-rigor",
+      "tier": "core",
+      "summary": "Bulk RNA-seq differential expression & batch-confounding control"
+    },
+    {
+      "slug": "survival-competing-risks-radonc",
+      "tier": "core",
+      "summary": "Survival, proportional hazards, RMST & Aalen-Johansen / Fine-Gray competing risks"
+    },
+    {
+      "slug": "small-n-biomarker-automl-validation",
+      "tier": "core",
+      "summary": "Small-n biomarker AutoML with patient-grouped nested cross-validation"
+    },
+    {
+      "slug": "somatic-cnv-clonal-evolution",
+      "tier": "core",
+      "summary": "Somatic variant, FFPE C>T / strand-bias QC, purity & clonal evolution"
+    },
+    {
+      "slug": "scrna-integration-annotation",
+      "tier": "core",
+      "summary": "Single-cell RNA-seq donor-level pseudobulk DE & integration"
+    },
+    {
+      "slug": "tme-deconvolution-cellchat",
+      "tier": "core",
+      "summary": "Tumor microenvironment deconvolution with log-ratio simplex transforms"
+    },
+    {
+      "slug": "spatial-transcriptomics-niche",
+      "tier": "core",
+      "summary": "Spatial transcriptomics slide-level mixed/pseudobulk & CNV decoupling"
+    },
+    {
+      "slug": "crispr-functional-screens",
+      "tier": "core",
+      "summary": "CRISPR screen library-depth normalization & multi-sgRNA concordance"
+    },
+    {
+      "slug": "epigenetics-chromatin-methylation",
+      "tier": "core",
+      "summary": "Methylation & chromatin profiling with sex/SNP probe filtering"
+    },
+    {
+      "slug": "liquid-biopsy-ctdna-mrd",
+      "tier": "core",
+      "summary": "ctDNA minimal residual disease with matched-WBC CHIP & germline filtering"
+    },
+    {
+      "slug": "multi-omic-integration",
+      "tier": "core",
+      "summary": "Multi-omic integration strictly inside CV folds (zero pre-CV leakage)"
+    },
+    {
+      "slug": "pathology-radiomics-ai",
+      "tier": "core",
+      "summary": "Whole-slide pathology & radiomics with patient/slide-grouped splits"
+    },
+    {
+      "slug": "proteomics-mass-spec",
+      "tier": "core",
+      "summary": "Quantitative LC-MS/MS proteomics & phosphoproteomics with MNAR & TMT plex control"
+    },
+    {
+      "slug": "flow-cytometry-cytof",
+      "tier": "core",
+      "summary": "Multiparameter flow cytometry & CyTOF with donor-level DA/DS & arcsinh QC"
+    },
+    {
+      "slug": "patient-level-mil-scrna-biomarker",
+      "tier": "transfer",
+      "summary": "Pathology Attention-MIL transferred to patient-level scRNA-seq outcomes"
+    },
+    {
+      "slug": "cfdna-tf-footprinting-gc-matched",
+      "tier": "transfer",
+      "summary": "ATAC-seq 2D GC+length-matched TF footprinting transferred to plasma cfDNA"
+    },
+    {
+      "slug": "sc-spatial-competing-risks-landmark",
+      "tier": "transfer",
+      "summary": "Clinical Fine-Gray competing risks & landmarking transferred to sc/spatial"
+    }
+  ],
+  "emerging_preview_skills": [
+    {
+      "slug": "spatial-proteomics-multiplex-imaging",
+      "tier": "Emerging",
+      "domain": "Spatial proteomics, multiplex IF/CODEX/IMC & QuPath tissue quantification"
+    },
+    {
+      "slug": "single-cell-multiome-cutrun-epigenomics",
+      "tier": "Emerging",
+      "domain": "Single-cell Multiome (snATAC+snRNA), Cell Ranger ARC & CUT&RUN chromatin profiling"
+    },
+    {
+      "slug": "microbiome-metagenomics-oncology",
+      "tier": "Emerging",
+      "domain": "Tumor & gut microbiome metagenomics (QIIME2, phyloseq, DADA2, Kraken2) in oncology"
+    },
+    {
+      "slug": "single-cell-immune-repertoire-tcr-bcr",
+      "tier": "Emerging",
+      "domain": "Single-cell V(D)J TCR/BCR repertoire clonality & antigen-specificity analysis (scRepertoire)"
+    },
+    {
+      "slug": "foundation-models-biomedical-ai",
+      "tier": "Emerging",
+      "domain": "Biomedical foundation models, pathology/scRNA transformers, scVI & clinical LLMs"
+    }
+  ]
+}

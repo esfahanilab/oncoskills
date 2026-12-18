@@ -1,0 +1,53 @@
+# OncoSkills & OncoGuard (v2026.Q4)
+
+> Empirical-Bayes domain skills, executable statistical guardrails, and ground-truth-free preflight verification for AI-assisted computational oncology (Esfahani Lab, Department of Radiation Oncology, Stanford University).
+
+- **Web Portal (100% Browser-Local):** https://oncoskills.stanford.edu (mirror: https://esfahanilab.github.io/oncoskills/)
+- **Repository:** https://github.com/esfahanilab/oncoskills
+- **MCP Discovery Manifest:** https://oncoskills.stanford.edu/mcp.json
+- **License:** Apache 2.0
+
+## Connect via MCP (Model Context Protocol)
+Install the zero-dependency Python package and launch the local stdio MCP server (all cohort inspection runs strictly on-machine; zero PHI leaves the user's computer):
+```bash
+pip install git+https://github.com/esfahanilab/oncoskills.git
+claude mcp add oncoskills -- oncoskills mcp
+```
+
+### Exposed MCP Tools
+- `oncoskills_list_skills`: List all 17 canonical OncoSkills and 5 Emerging Preview frontiers.
+- `oncoskills_route_study`: Compute Empirical-Bayes posterior probabilities from study text and optional local `cohort_dir` CSV headers.
+- `oncoskills_realize_bundle`: Synthesize `ONCOSKILL_POSTERIOR.md`, `ONCOSKILL_POSTERIOR_COMPREHENSIVE.md`, and `verify_posterior.py`.
+- `oncoskills_get_skill`: Fetch the full `SKILL.md` protocol (and optional `verify.py`) for any skill slug.
+- `oncoguard_preflight_check`: Run the deterministic structural preflight gate (`PASS`/`BLOCK`) on a candidate Python script + local `cohort_dir`.
+
+### Exposed MCP Resources
+- `oncoskills://catalog`
+- `oncoskills://priors/v2026.Q4`
+- `oncoskills://skill/{slug}`
+
+## Canonical Skills (17 Validated; 62/62 Planted Traps Verified)
+- `bulk-rnaseq-deg-batch-rigor` (core): Bulk RNA-seq differential expression & batch-confounding control
+- `survival-competing-risks-radonc` (core): Survival, proportional hazards, RMST & Aalen-Johansen / Fine-Gray competing risks
+- `small-n-biomarker-automl-validation` (core): Small-n biomarker AutoML with patient-grouped nested cross-validation
+- `somatic-cnv-clonal-evolution` (core): Somatic variant, FFPE C>T / strand-bias QC, purity & clonal evolution
+- `scrna-integration-annotation` (core): Single-cell RNA-seq donor-level pseudobulk DE & integration
+- `tme-deconvolution-cellchat` (core): Tumor microenvironment deconvolution with log-ratio simplex transforms
+- `spatial-transcriptomics-niche` (core): Spatial transcriptomics slide-level mixed/pseudobulk & CNV decoupling
+- `crispr-functional-screens` (core): CRISPR screen library-depth normalization & multi-sgRNA concordance
+- `epigenetics-chromatin-methylation` (core): Methylation & chromatin profiling with sex/SNP probe filtering
+- `liquid-biopsy-ctdna-mrd` (core): ctDNA minimal residual disease with matched-WBC CHIP & germline filtering
+- `multi-omic-integration` (core): Multi-omic integration strictly inside CV folds (zero pre-CV leakage)
+- `pathology-radiomics-ai` (core): Whole-slide pathology & radiomics with patient/slide-grouped splits
+- `proteomics-mass-spec` (core): Quantitative LC-MS/MS proteomics & phosphoproteomics with MNAR & TMT plex control
+- `flow-cytometry-cytof` (core): Multiparameter flow cytometry & CyTOF with donor-level DA/DS & arcsinh QC
+- `patient-level-mil-scrna-biomarker` (transfer): Pathology Attention-MIL transferred to patient-level scRNA-seq outcomes
+- `cfdna-tf-footprinting-gc-matched` (transfer): ATAC-seq 2D GC+length-matched TF footprinting transferred to plasma cfDNA
+- `sc-spatial-competing-risks-landmark` (transfer): Clinical Fine-Gray competing risks & landmarking transferred to sc/spatial
+
+## Emerging Preview Frontiers (5 Empirically Surfaced)
+- `spatial-proteomics-multiplex-imaging`: Spatial proteomics, multiplex IF/CODEX/IMC & QuPath tissue quantification
+- `single-cell-multiome-cutrun-epigenomics`: Single-cell Multiome (snATAC+snRNA), Cell Ranger ARC & CUT&RUN chromatin profiling
+- `microbiome-metagenomics-oncology`: Tumor & gut microbiome metagenomics (QIIME2, phyloseq, DADA2, Kraken2) in oncology
+- `single-cell-immune-repertoire-tcr-bcr`: Single-cell V(D)J TCR/BCR repertoire clonality & antigen-specificity analysis (scRepertoire)
+- `foundation-models-biomedical-ai`: Biomedical foundation models, pathology/scRNA transformers, scVI & clinical LLMs

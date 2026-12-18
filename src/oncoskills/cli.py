@@ -208,6 +208,12 @@ def _cmd_studio(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_mcp(_args: argparse.Namespace) -> int:
+    from .mcp_server import run_stdio_server
+
+    return run_stdio_server()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oncoskills",
@@ -281,6 +287,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_studio.add_argument("--port", type=int, default=8765, help="Port number (default: 8765).")
     p_studio.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser.")
     p_studio.set_defaults(func=_cmd_studio)
+
+    p_mcp = sub.add_parser(
+        "mcp",
+        help="Run the pure-stdlib Model Context Protocol (MCP) stdio server for AI coding agents.",
+    )
+    p_mcp.set_defaults(func=_cmd_mcp)
 
     return parser
 
