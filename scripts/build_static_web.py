@@ -614,8 +614,8 @@ def build_bundle() -> None:
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      font-size: 14px;
-      line-height: 1.55;
+      font-size: 15.2px;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -648,26 +648,28 @@ def build_bundle() -> None:
       cursor: pointer;
     }
     .brand-mark {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: var(--accent);
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #18181B 0%, #2A1214 55%, #8C1515 100%);
+      border: 1px solid rgba(140, 21, 21, 0.35);
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(17, 17, 19, 0.14);
     }
     .brand-name {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
     }
     .brand-ver {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--muted);
       background: var(--subtle);
       border: 1px solid var(--border);
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 5px;
     }
 
@@ -746,47 +748,58 @@ def build_bundle() -> None:
     .view { display: none; }
     .view.active { display: block; }
     .page-wrap {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
-      padding: 18px 20px 56px;
+      padding: 28px 26px 72px;
     }
     .page-narrow {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 28px 20px 72px;
+      padding: 36px 26px 84px;
     }
 
-    /* Builder Top Strip (Ultra-Compact: Product IS the Homepage) */
-    .builder-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding-bottom: 14px;
-      margin-bottom: 14px;
+    /* Compact Authoritative Workspace Intro */
+    .builder-hero {
+      padding-bottom: 20px;
+      margin-bottom: 20px;
       border-bottom: 1px solid var(--border);
-    }
-    .builder-title {
       display: flex;
-      align-items: baseline;
-      gap: 10px;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .builder-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
       flex-wrap: wrap;
     }
     .builder-title h1 {
       margin: 0;
-      font-size: 16.5px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: clamp(27px, 2.5vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink);
     }
-    .builder-title span {
-      font-size: 13px;
+    .builder-subtitle {
+      margin: 7px 0 0;
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      max-width: 720px;
+    }
+    .builder-meta-line {
+      margin: 8px 0 0;
+      font-family: var(--mono);
+      font-size: 12.2px;
       color: var(--muted);
+      letter-spacing: -0.01em;
     }
     .example-bar {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .ex-btn {
@@ -794,25 +807,25 @@ def build_bundle() -> None:
       background: var(--surface);
       color: var(--ink-soft);
       font-family: var(--sans);
-      font-size: 12.2px;
+      font-size: 13px;
       font-weight: 500;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: var(--radius-sm);
       cursor: pointer;
-      transition: all 0.13s;
+      transition: all 0.14s;
     }
-    .ex-btn:hover { background: var(--subtle); color: var(--ink); }
+    .ex-btn:hover { background: var(--subtle); color: var(--ink); border-color: var(--border-strong); }
     .ex-btn.active {
       background: var(--ink);
       color: var(--surface);
       border-color: var(--ink);
     }
 
-    /* Two-Pane Scientific Workspace */
+    /* Two-Pane Scientific Workspace (Left Pane Sticky so Study Stays Visible) */
     .workspace {
       display: grid;
-      grid-template-columns: minmax(360px, 43%) minmax(420px, 57%);
-      gap: 16px;
+      grid-template-columns: minmax(380px, 43%) minmax(440px, 57%);
+      gap: 22px;
       align-items: start;
     }
     .pane {
@@ -821,33 +834,40 @@ def build_bundle() -> None:
       border-radius: var(--radius);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+    }
+    .pane.sticky-pane {
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 94px);
+      overflow-y: auto;
     }
     .pane-head {
-      padding: 12px 16px;
+      padding: 15px 20px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       background: color-mix(in srgb, var(--subtle) 45%, var(--surface));
+      border-radius: var(--radius) var(--radius) 0 0;
     }
     .pane-head h2 {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
     .pane-sub {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--muted);
+      margin-top: 2px;
     }
     .pane-body {
-      padding: 16px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
     }
     .pane-body.dragover {
       background: var(--accent-soft);
@@ -855,32 +875,40 @@ def build_bundle() -> None:
       outline-offset: -6px;
     }
 
-    /* Interactive Phrase-Highlighted Study Text */
+    /* Subtle Background Phrase Highlighting (Zero Red Spellcheck Underlines!) */
     .study-highlight-box {
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 14px 15px;
+      padding: 16px 18px;
       background: var(--bg);
-      font-size: 14px;
-      line-height: 1.72;
+      font-size: 15.2px;
+      line-height: 1.8;
       color: var(--ink);
-      min-height: 175px;
+      min-height: 190px;
     }
     .hl-phrase {
-      background: var(--accent-soft);
-      border-bottom: 1.5px solid var(--accent);
+      background: rgba(17, 17, 19, 0.065);
       color: var(--ink);
-      padding: 1px 3px;
-      border-radius: 3px;
+      padding: 2px 5px;
+      border-radius: 4px;
       cursor: pointer;
-      transition: background 0.14s, color 0.14s;
+      transition: background 0.14s, color 0.14s, box-shadow 0.14s;
     }
-    .hl-phrase:hover, .hl-phrase.selected {
+    html[data-theme="dark"] .hl-phrase {
+      background: rgba(250, 250, 250, 0.10);
+    }
+    .hl-phrase:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+    .hl-phrase.selected {
       background: var(--accent);
       color: #FFFFFF;
+      box-shadow: none;
     }
     .hl-hint {
-      font-size: 12px;
+      font-size: 12.8px;
       color: var(--muted);
       display: flex;
       align-items: center;
@@ -890,17 +918,97 @@ def build_bundle() -> None:
     }
     textarea.study-input {
       width: 100%;
-      min-height: 175px;
-      padding: 13px 14px;
+      min-height: 190px;
+      padding: 15px 16px;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--ink);
       font-family: var(--sans);
-      font-size: 14px;
-      line-height: 1.65;
+      font-size: 15.2px;
+      line-height: 1.72;
       resize: vertical;
     }
+
+    /* Split Primary Download Button + Clean Export Dropdown */
+    .export-split {
+      position: relative;
+      display: inline-flex;
+      align-items: stretch;
+    }
+    .export-split .btn-primary {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+      padding: 7px 14px;
+      font-size: 13px;
+    }
+    .export-caret {
+      border: 1px solid var(--accent);
+      border-left: 1px solid rgba(255, 255, 255, 0.24);
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: 0 10px;
+      border-top-right-radius: var(--radius-sm);
+      border-bottom-right-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      transition: background 0.14s;
+    }
+    .export-caret:hover { background: var(--accent-hover); }
+    .export-split.disabled .btn-primary,
+    .export-split.disabled .export-caret {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .export-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 265px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      padding: 5px;
+      display: none;
+      flex-direction: column;
+      z-index: 50;
+    }
+    .export-menu.open { display: flex; }
+    .export-item {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      padding: 8px 11px;
+      border-radius: 5px;
+      font-family: var(--sans);
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .export-item:hover { background: var(--subtle); }
+    .export-item span.sub { font-size: 11.8px; color: var(--muted); }
+    .export-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+
+    /* Calm Empty State for Blank Study */
+    .empty-state {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 36px 26px;
+      text-align: center;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-state h3 { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--ink); }
+    .empty-state p { margin: 0; font-size: 13.8px; color: var(--muted); max-width: 420px; line-height: 1.6; }
     textarea.study-input:focus {
       outline: none;
       border-color: var(--accent);
@@ -1075,11 +1183,11 @@ def build_bundle() -> None:
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
     .skill-card-hdr {
-      padding: 12px 14px;
+      padding: 15px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       cursor: pointer;
       user-select: none;
     }
@@ -1088,20 +1196,20 @@ def build_bundle() -> None:
     .skill-title-row {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .skill-title {
-      font-size: 14px;
+      font-size: 15.5px;
       font-weight: 600;
       color: var(--ink);
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
     .badge {
       font-family: var(--mono);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 500;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
       border: 1px solid var(--border);
       background: var(--subtle);
@@ -1119,14 +1227,14 @@ def build_bundle() -> None:
     }
     .skill-slug-line {
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 12.2px;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
     .skill-card-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-shrink: 0;
     }
     .prob-readout {
@@ -1134,16 +1242,16 @@ def build_bundle() -> None:
       font-family: var(--mono);
     }
     .prob-main {
-      font-size: 13px;
+      font-size: 14.5px;
       font-weight: 600;
       color: var(--ink);
     }
     .prob-shift {
-      font-size: 10.5px;
+      font-size: 11.5px;
       color: var(--muted);
     }
     .chev {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--muted);
       transition: transform 0.16s;
     }
@@ -1151,45 +1259,47 @@ def build_bundle() -> None:
 
     .skill-card-body {
       display: none;
-      padding: 14px 16px 16px;
+      padding: 18px 20px 20px;
       border-top: 1px solid var(--border);
       background: var(--bg);
       flex-direction: column;
-      gap: 12px;
+      gap: 15px;
     }
     .skill-card.open .skill-card-body { display: flex; }
 
     .detail-block h4 {
-      margin: 0 0 5px;
-      font-size: 11.5px;
+      margin: 0 0 6px;
+      font-size: 12px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
     }
-    .detail-block p { margin: 0; font-size: 13.2px; color: var(--ink-soft); }
+    .detail-block p { margin: 0; font-size: 14.4px; color: var(--ink-soft); line-height: 1.62; }
     .detail-list {
       margin: 0;
-      padding-left: 17px;
-      font-size: 13.2px;
+      padding-left: 19px;
+      font-size: 14.4px;
       color: var(--ink-soft);
+      line-height: 1.6;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
     .scope-callout {
       border: 1px solid var(--border-strong);
       border-left: 3px solid var(--accent);
       background: var(--surface);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      font-size: 12.8px;
+      padding: 12px 14px;
+      font-size: 13.8px;
+      line-height: 1.58;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
     .scope-callout strong { color: var(--ink); }
-    .scope-skip { color: var(--muted); font-size: 12.2px; }
+    .scope-skip { color: var(--muted); font-size: 13.2px; }
 
     .raw-md-box {
       display: none;
@@ -1388,6 +1498,7 @@ def build_bundle() -> None:
 
     @media (max-width: 960px) {
       .workspace { grid-template-columns: 1fr; }
+      .pane.sticky-pane { position: static; max-height: none; overflow-y: visible; }
       .lib-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 680px) {
@@ -1402,8 +1513,11 @@ def build_bundle() -> None:
     <div class="nav-inner">
       <a class="brand" id="brand-home" href="#builder">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-            <path d="M4 17C7.5 17 8.5 6 12 6C15.5 6 16.5 17 20 17" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" stroke="rgba(255,255,255,0.26)" stroke-width="1.2"/>
+            <path d="M5.5 16.5C8.2 16.5 9.2 7.5 12 7.5C14.8 7.5 15.8 16.5 18.5 16.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+            <path d="M5.5 16.5C9.5 16.5 11.2 11.5 14.5 11.5C16.5 11.5 17.5 14.8 18.5 16.5" stroke="rgba(255,255,255,0.48)" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="12" cy="7.5" r="1.9" fill="#FCA5A5"/>
           </svg>
         </span>
         <span class="brand-name">OncoSkills</span>
@@ -1431,22 +1545,25 @@ def build_bundle() -> None:
   <!-- VIEW 1: BUILDER (Homepage = Interactive Two-Pane Workspace) -->
   <section class="view active" id="view-builder">
     <div class="page-wrap">
-      <div class="builder-bar">
-        <div class="builder-title">
-          <h1>Build oncology skills for AI agents</h1>
-          <span>Click highlighted phrases in the study description to see why each skill applies.</span>
+      <div class="builder-hero">
+        <div class="builder-head-row">
+          <div class="builder-title">
+            <h1>Build oncology skills for AI agents</h1>
+            <p class="builder-subtitle">Transform your study design into evidence-based statistical protocols and executable safeguards for AI-assisted cancer research.</p>
+            <div class="builder-meta-line">12,813 oncology papers · 17 validated skills · 5 emerging skills · Local processing · Open source</div>
+          </div>
         </div>
         <div class="example-bar" id="preset-pills" role="list" aria-label="Example oncology studies"></div>
         <select id="preset-select" style="display:none;" aria-hidden="true"></select>
       </div>
 
       <div class="workspace">
-        <!-- Left Pane: Study design -->
-        <div class="pane">
+        <!-- Left Pane: Study design (Sticky on desktop so input stays visible while inspecting skills) -->
+        <div class="pane sticky-pane">
           <div class="pane-head">
             <div>
               <h2>Study design</h2>
-              <div class="pane-sub" id="study-meta-line">Click highlighted phrases to inspect matching skills, or edit text directly.</div>
+              <div class="pane-sub" id="study-meta-line">Click any highlighted phrase to inspect its matching skill, or edit directly.</div>
             </div>
             <button type="button" class="btn-sec" id="toggle-edit-btn">Edit text</button>
           </div>
@@ -1514,11 +1631,32 @@ def build_bundle() -> None:
               <h2>Generated skills</h2>
               <div class="pane-sub" id="meta-strip">Evaluating study description…</div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn-sec" id="copy-bundle-btn">Copy</button>
-              <button type="button" class="btn-primary" id="dl-core-btn">Download (.md)</button>
-              <button type="button" class="btn-sec" id="dl-comp-btn" title="Includes matched empirically surfaced Emerging Preview skills">+ Emerging</button>
-              <button type="button" class="btn-sec" id="dl-verify-btn">Verifier (.py)</button>
+            <div class="export-split" id="export-split">
+              <button type="button" class="btn-primary" id="dl-core-btn">Download skills (.md)</button>
+              <button type="button" class="export-caret" id="export-menu-btn" aria-haspopup="true" aria-expanded="false" aria-label="More export formats">▾</button>
+              <div class="export-menu" id="export-menu" role="menu">
+                <button type="button" class="export-item" id="menu-dl-core" role="menuitem">
+                  <strong>Core + Transfer bundle (.md)</strong>
+                  <span class="sub">Matches the exact skills selected above</span>
+                </button>
+                <button type="button" class="export-item" id="dl-comp-btn" role="menuitem">
+                  <strong>Comprehensive bundle (+Emerging .md)</strong>
+                  <span class="sub">Adds matched Emerging Preview frontiers</span>
+                </button>
+                <button type="button" class="export-item" id="dl-verify-btn" role="menuitem">
+                  <strong>Deterministic verifier (verify_posterior.py)</strong>
+                  <span class="sub">Run before accepting AI-generated code</span>
+                </button>
+                <button type="button" class="export-item" id="dl-json-btn" role="menuitem">
+                  <strong>Provenance manifest (.json)</strong>
+                  <span class="sub">Exact priors, posteriors &amp; settings</span>
+                </button>
+                <div class="export-sep"></div>
+                <button type="button" class="export-item" id="copy-bundle-btn" role="menuitem">
+                  <strong>Copy Markdown to clipboard</strong>
+                  <span class="sub">Paste directly into Claude, Cursor, or Codex</span>
+                </button>
+              </div>
             </div>
           </div>
           <div class="pane-body">
@@ -2171,7 +2309,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
     function compileRealization(dec, emList, studyText) {
       const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-      const activeSps = dec.posteriors.filter(p => p.active).slice(0, 5);
+      const activeSet = new Set(dec.active_skills || []);
+      const activeSps = dec.posteriors.filter(p => activeSet.has(p.slug)).slice(0, 6);
       const emActive = (emList || []).filter(e => e.active);
       const md = [
         "# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Validated Core + Transfer OncoSkills",
@@ -2201,7 +2340,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       } else {
         activeSps.forEach((sp, i) => {
           const sk = SKILLS[sp.slug] || {};
-          md.push("", `### [${i + 1}] \`${sp.slug}\` (Posterior ${(100 * sp.posterior).toFixed(1)}% · ${sk.domain || sp.slug})`, "", sk.concise_protocol || "");
+          const scopeNote = evaluateScopeNote(sp.slug, studyText || "");
+          md.push("", `### [${i + 1}] \`${sp.slug}\` (Posterior ${(100 * sp.posterior).toFixed(1)}% · ${sk.domain || sp.slug})`);
+          if (scopeNote) {
+            md.push(`> **Scope for this study — Applies:** ${scopeNote.applies} **Not required unless added:** ${scopeNote.skip}`);
+          }
+          md.push("", sk.concise_protocol || "");
         });
       }
 
@@ -2425,8 +2569,33 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       return { primary, priorOnly };
     }
 
+    function hasStudyEvidence(text, tables) {
+      return (text || "").trim().length >= 8 || (tables && tables.length > 0);
+    }
+
     function renderGeneratedSkills(dec, em) {
       const text = $("study-text").value;
+      const hasEv = hasStudyEvidence(text, currentTables);
+      const splitBtn = $("export-split");
+      if (splitBtn) splitBtn.classList.toggle("disabled", !hasEv);
+
+      if (!hasEv) {
+        renderStudyHighlights(text, []);
+        $("meta-strip").textContent = "Waiting for study description or local CSV headers";
+        $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · ${dec.prior_window})`;
+        $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
+        $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
+        $("abstain-slot").innerHTML = "";
+        $("prior-omitted-slot").innerHTML = "";
+        $("skill-list").innerHTML = `
+          <div class="empty-state">
+            <h3>No study description yet</h3>
+            <p>Describe your assay, cohort, endpoint, or validation design on the left — or attach local CSV files — to generate tailored oncology skills and statistical safeguards.</p>
+          </div>
+        `;
+        return;
+      }
+
       const { primary, priorOnly } = partitionActiveSkills(dec, text);
       const emActive = em.filter(x => x.active);
 
@@ -2455,6 +2624,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         const sk = SKILLS[sp.slug] || {};
         const isOpen = expandedSkills.has(sp.slug);
         const isFocus = focusedSkillSlug === sp.slug;
+        const isOptedIn = includedPriorOnly.has(sp.slug);
         const scopeNote = evaluateScopeNote(sp.slug, text);
         const matchedSpans = extractMatchedPhrases(text, [sp.slug]).map(x => `"${x.phrase}"`);
         const uniqMatched = [...new Set(matchedSpans)].slice(0, 4);
@@ -2465,7 +2635,9 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         const whyParts = [];
         if (uniqMatched.length) whyParts.push(`Matched study cues: ${uniqMatched.join(", ")}.`);
         if (sp.schema_evidence.length) whyParts.push(`Observed CSV schema: ${sp.schema_evidence.join("; ")}.`);
-        if (!whyParts.length) whyParts.push(`Activated by setting prior (${prPct}%) + text likelihood (${Math.round(sp.posterior_text_only*100)}%).`);
+        if (!whyParts.length) whyParts.push(isOptedIn
+          ? `Manually included from clinical literature prior (${prPct}% base rate, down-weighted to ${poPct}% by study text).`
+          : `Activated by setting prior (${prPct}%) + text likelihood (${Math.round(sp.posterior_text_only*100)}%).`);
 
         const instrHtml = (sk.instructions || []).map(x => `<li>${esc(x)}</li>`).join("");
         const errHtml = (sk.errors_prevented || []).map(x => `<li>${esc(x)}</li>`).join("");
@@ -2478,6 +2650,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
                   <span class="skill-title">${esc(sk.title || sp.slug)}</span>
                   <span class="badge">${sk.tier === "transfer" ? "Transfer" : "Core"}</span>
                   ${scopeNote ? `<span class="badge scope">Sub-protocol applies</span>` : ""}
+                  ${isOptedIn ? `<span class="badge">Prior opt-in</span>` : ""}
                 </div>
                 <div class="skill-slug-line">${esc(sp.slug)}</div>
               </div>
@@ -2507,10 +2680,11 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
                 <p>${esc(sk.evidence || "")}</p>
               </div>
               <div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                   <button type="button" class="btn-sec" data-toggle-raw="${esc(sp.slug)}">View SKILL.md</button>
                   <button type="button" class="btn-sec" data-copy-raw="${esc(sp.slug)}">Copy SKILL.md</button>
                   <button type="button" class="btn-sec" data-dl-raw="${esc(sp.slug)}">Download .md</button>
+                  ${isOptedIn ? `<button type="button" class="btn-sec" data-remove-prior="${esc(sp.slug)}" style="margin-left:auto;">Remove from bundle</button>` : ""}
                 </div>
                 <div class="raw-md-box" id="raw-${esc(sp.slug)}">
                   <pre class="code-out">${esc(sk.concise_protocol || "")}</pre>
@@ -2586,6 +2760,14 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           toast(`Downloaded ${sk.slug}_SKILL.md`);
         };
       });
+      list.querySelectorAll("[data-remove-prior]").forEach(btn => {
+        btn.onclick = () => {
+          includedPriorOnly.delete(btn.dataset.removePrior);
+          expandedSkills.delete(btn.dataset.removePrior);
+          updateRouting();
+          toast("Removed prior-only skill from bundle");
+        };
+      });
 
       // Render transparent Prior-Only Omitted banner (solves the survival 76% -> 24% reviewer critique!)
       const omitSlot = $("prior-omitted-slot");
@@ -2622,9 +2804,19 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const em = evaluateEmergingSkills(text, currentTables);
       lastDecision = dec;
       lastEmerging = em;
-      const { primary } = partitionActiveSkills(dec, text);
-      const decForBundle = { ...dec, active_skills: primary.map(p => p.slug) };
-      lastRealized = compileRealization(decForBundle, em, text);
+      if (!hasStudyEvidence(text, currentTables)) {
+        lastRealized = null;
+      } else {
+        const { primary } = partitionActiveSkills(dec, text);
+        const activeSlugs = primary.map(p => p.slug);
+        const activeSet = new Set(activeSlugs);
+        const decForBundle = {
+          ...dec,
+          active_skills: activeSlugs,
+          posteriors: dec.posteriors.map(p => ({ ...p, active: activeSet.has(p.slug) })),
+        };
+        lastRealized = compileRealization(decForBundle, em, text);
+      }
       renderGeneratedSkills(dec, em);
       renderAtlas();
       drawMethodsCanvas();
@@ -2889,26 +3081,53 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     $("yr-start").onchange = syncCustomWindow;
     $("yr-end").onchange = syncCustomWindow;
 
-    // Downloads & Copy
-    $("copy-bundle-btn").onclick = () => {
-      if (!lastRealized) return;
-      navigator.clipboard.writeText(lastRealized.md);
-      toast("Copied ONCOSKILL_POSTERIOR.md");
+    // Export Split Button & Dropdown Menu
+    const exportMenu = $("export-menu");
+    const exportMenuBtn = $("export-menu-btn");
+    function closeExportMenu() {
+      if (!exportMenu) return;
+      exportMenu.classList.remove("open");
+      exportMenuBtn.setAttribute("aria-expanded", "false");
+    }
+    exportMenuBtn.onclick = e => {
+      e.stopPropagation();
+      if (!lastRealized) { toast("Enter a study description first"); return; }
+      const open = exportMenu.classList.toggle("open");
+      exportMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
     };
-    $("dl-core-btn").onclick = () => {
-      if (!lastRealized) return;
+    document.addEventListener("click", closeExportMenu);
+
+    function triggerDownloadCore() {
+      closeExportMenu();
+      if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("ONCOSKILL_POSTERIOR_CORE_TRANSFER.md", lastRealized.md);
       toast("Downloaded skill bundle (.md)");
-    };
+    }
+    $("dl-core-btn").onclick = triggerDownloadCore;
+    $("menu-dl-core").onclick = triggerDownloadCore;
     $("dl-comp-btn").onclick = () => {
-      if (!lastRealized) return;
+      closeExportMenu();
+      if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("ONCOSKILL_POSTERIOR_COMPREHENSIVE.md", lastRealized.md_comp);
       toast("Downloaded comprehensive bundle (+Emerging)");
     };
     $("dl-verify-btn").onclick = () => {
-      if (!lastRealized) return;
+      closeExportMenu();
+      if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("verify_posterior.py", lastRealized.py);
       toast("Downloaded verify_posterior.py");
+    };
+    $("dl-json-btn").onclick = () => {
+      closeExportMenu();
+      if (!lastRealized) { toast("Enter a study description first"); return; }
+      downloadText("posterior_manifest.json", lastRealized.json);
+      toast("Downloaded posterior_manifest.json");
+    };
+    $("copy-bundle-btn").onclick = () => {
+      closeExportMenu();
+      if (!lastRealized) { toast("Enter a study description first"); return; }
+      navigator.clipboard.writeText(lastRealized.md);
+      toast("Copied ONCOSKILL_POSTERIOR.md");
     };
 
     // Library filters & search
