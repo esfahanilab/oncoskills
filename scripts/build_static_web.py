@@ -1368,6 +1368,53 @@ def build_bundle() -> None:
       white-space: pre-wrap;
     }
 
+    /* Compact Inline Skill Feedback Box (Hidden Until Clicked) */
+    .fb-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      flex-direction: column;
+      gap: 9px;
+    }
+    .fb-box.open { display: flex; }
+    .fb-box textarea {
+      width: 100%;
+      min-height: 62px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 13.2px;
+      resize: vertical;
+    }
+    .fb-box textarea:focus { outline: none; border-color: var(--accent); }
+    .fb-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.2px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn-subtle-link {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 12.2px;
+      font-weight: 500;
+      padding: 4px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-subtle-link:hover { background: var(--subtle); color: var(--ink); }
+    .btn-subtle-link.danger:hover { background: var(--accent-soft); color: var(--accent); }
+
     /* Transparent Prior-Only Omission Box */
     .prior-omitted {
       border: 1px dashed var(--border-strong);
@@ -2575,6 +2622,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     let isEditingText = false;
     let expandedSkills = new Set();
     let includedPriorOnly = new Set();
+    let excludedSkills = new Set();
+    let openFeedbackSlugs = new Set();
     let focusedSkillSlug = null;
     let atlasFilter = "all";
     let libQuery = "";
@@ -2662,9 +2711,14 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     function partitionActiveSkills(dec, text) {
       const primary = [];
       const priorOnly = [];
-      if (dec.abstained) return { primary, priorOnly };
+      const manuallyExcluded = [];
+      if (dec.abstained) return { primary, priorOnly, manuallyExcluded };
       const allActive = dec.posteriors.filter(p => p.active);
       for (const sp of allActive) {
+        if (excludedSkills.has(sp.slug)) {
+          manuallyExcluded.push(sp);
+          continue;
+        }
         const sk = SKILLS[sp.slug] || {};
         const hasTextTrigger = (sk.triggers || []).some(pat => {
           try { return new RegExp(pat, "i").test(text || ""); } catch { return false; }
@@ -2677,7 +2731,31 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           primary.push(sp);
         }
       }
-      return { primary, priorOnly };
+      return { primary, priorOnly, manuallyExcluded };
+    }
+
+    function buildFeedbackPayload(slug, dec, reason, note, includeStudyText) {
+      const sk = SKILLS[slug] || {};
+      const sp = dec?.posteriors?.find(p => p.slug === slug);
+      const pr = sp ? `${Math.round(sp.prior * 100)}%` : "n/a";
+      const po = sp ? `${Math.round(sp.posterior * 100)}%` : "n/a";
+      const title = `[Skill Feedback] ${slug}: ${reason}`;
+      const lines = [
+        `Skill: ${sk.title || slug} (\`${slug}\`)`,
+        `Release: ${BUNDLE.release || "v2026.Q4"}`,
+        `Routing: Prior ${pr} -> Posterior ${po} | Setting: ${dec?.inferred_setting || "n/a"} | Mode: ${dec?.certainty_mode || "clinical"} (tau=${dec?.threshold_tau?.toFixed(2) || "0.20"}, grip=${dec?.evidence_grip?.toFixed(2) || "1.00"})`,
+        `Feedback category: ${reason}`,
+        "",
+        "Reviewer / User note:",
+        note.trim() || "(none provided)",
+      ];
+      if (includeStudyText) {
+        const excerpt = ($("study-text").value || "").trim().slice(0, 600);
+        if (excerpt) {
+          lines.push("", "Non-PHI study description excerpt (user opted in):", excerpt);
+        }
+      }
+      return { title, body: lines.join("\n") };
     }
 
     function hasStudyEvidence(text, tables) {
@@ -2810,7 +2888,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         return;
       }
 
-      const { primary, priorOnly } = partitionActiveSkills(dec, text);
+      const { primary, priorOnly, manuallyExcluded } = partitionActiveSkills(dec, text);
       const emActive = em.filter(x => x.active);
       renderBuilderShiftViz(dec, primary, priorOnly);
 
@@ -2899,10 +2977,34 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
                   <button type="button" class="btn-sec" data-toggle-raw="${esc(sp.slug)}">View SKILL.md</button>
                   <button type="button" class="btn-sec" data-copy-raw="${esc(sp.slug)}">Copy SKILL.md</button>
                   <button type="button" class="btn-sec" data-dl-raw="${esc(sp.slug)}">Download .md</button>
-                  ${isOptedIn ? `<button type="button" class="btn-sec" data-remove-prior="${esc(sp.slug)}" style="margin-left:auto;">Remove from bundle</button>` : ""}
+                  <span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center;">
+                    <button type="button" class="btn-subtle-link" data-toggle-fb="${esc(sp.slug)}">Looks off?</button>
+                    <button type="button" class="btn-subtle-link danger" data-exclude-skill="${esc(sp.slug)}">Exclude</button>
+                  </span>
                 </div>
                 <div class="raw-md-box" id="raw-${esc(sp.slug)}">
                   <pre class="code-out">${esc(sk.concise_protocol || "")}</pre>
+                </div>
+                <div class="fb-box ${openFeedbackSlugs.has(sp.slug) ? "open" : ""}" id="fb-${esc(sp.slug)}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong style="font-size:12.8px;">Suggest an adjustment for ${esc(sk.title || sp.slug)}</strong>
+                    <button type="button" class="btn-subtle-link" data-close-fb="${esc(sp.slug)}">✕</button>
+                  </div>
+                  <select class="clean-select" id="fb-reason-${esc(sp.slug)}">
+                    <option value="Should not activate for this study">Should not activate for this study</option>
+                    <option value="Sub-protocol scope needs refinement">Sub-protocol scope needs refinement</option>
+                    <option value="Missing or outdated statistical guardrail">Missing or outdated statistical guardrail</option>
+                    <option value="Other suggestion">Other suggestion</option>
+                  </select>
+                  <textarea id="fb-note-${esc(sp.slug)}" placeholder="Optional brief note on what looked off or what to adjust (never include patient data/PHI)..."></textarea>
+                  <label class="fb-check">
+                    <input type="checkbox" id="fb-inc-text-${esc(sp.slug)}" />
+                    Include non-PHI study description excerpt (unchecked by default)
+                  </label>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-primary" data-fb-gh="${esc(sp.slug)}" style="padding:5px 11px;font-size:12.2px;">Open GitHub Issue ↗</button>
+                    <button type="button" class="btn-sec" data-fb-mail="${esc(sp.slug)}" style="padding:5px 11px;font-size:12.2px;">Send via Email</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2975,19 +3077,79 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           toast(`Downloaded ${sk.slug}_SKILL.md`);
         };
       });
-      list.querySelectorAll("[data-remove-prior]").forEach(btn => {
+      list.querySelectorAll("[data-exclude-skill]").forEach(btn => {
         btn.onclick = () => {
-          includedPriorOnly.delete(btn.dataset.removePrior);
-          expandedSkills.delete(btn.dataset.removePrior);
+          const slug = btn.dataset.excludeSkill;
+          if (includedPriorOnly.has(slug)) includedPriorOnly.delete(slug);
+          else excludedSkills.add(slug);
+          expandedSkills.delete(slug);
+          openFeedbackSlugs.delete(slug);
           updateRouting();
-          toast("Removed prior-only skill from bundle");
+          toast("Excluded skill from this bundle");
+        };
+      });
+      list.querySelectorAll("[data-toggle-fb]").forEach(btn => {
+        btn.onclick = () => {
+          const slug = btn.dataset.toggleFb;
+          if (openFeedbackSlugs.has(slug)) openFeedbackSlugs.delete(slug);
+          else openFeedbackSlugs.add(slug);
+          const box = document.getElementById(`fb-${slug}`);
+          if (box) box.classList.toggle("open", openFeedbackSlugs.has(slug));
+        };
+      });
+      list.querySelectorAll("[data-close-fb]").forEach(btn => {
+        btn.onclick = () => {
+          const slug = btn.dataset.closeFb;
+          openFeedbackSlugs.delete(slug);
+          const box = document.getElementById(`fb-${slug}`);
+          if (box) box.classList.remove("open");
+        };
+      });
+      list.querySelectorAll("[data-fb-gh]").forEach(btn => {
+        btn.onclick = () => {
+          const slug = btn.dataset.fbGh;
+          const reason = (document.getElementById(`fb-reason-${slug}`)?.value) || "Skill feedback";
+          const note = (document.getElementById(`fb-note-${slug}`)?.value) || "";
+          const inc = Boolean(document.getElementById(`fb-inc-text-${slug}`)?.checked);
+          const { title, body } = buildFeedbackPayload(slug, lastDecision, reason, note, inc);
+          const url = `https://github.com/esfahanilab/oncoskills/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+          window.open(url, "_blank", "noopener");
+          toast("Opened pre-filled GitHub feedback issue");
+        };
+      });
+      list.querySelectorAll("[data-fb-mail]").forEach(btn => {
+        btn.onclick = () => {
+          const slug = btn.dataset.fbMail;
+          const reason = (document.getElementById(`fb-reason-${slug}`)?.value) || "Skill feedback";
+          const note = (document.getElementById(`fb-note-${slug}`)?.value) || "";
+          const inc = Boolean(document.getElementById(`fb-inc-text-${slug}`)?.checked);
+          const { title, body } = buildFeedbackPayload(slug, lastDecision, reason, note, inc);
+          window.location.href = `mailto:shahrokh@stanford.edu?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+          toast("Opened pre-filled feedback email");
         };
       });
 
-      // Render transparent Prior-Only Omitted banner (solves the survival 76% -> 24% reviewer critique!)
+      // Render transparent Prior-Only Omitted + Manually Excluded strips
       const omitSlot = $("prior-omitted-slot");
+      const blocks = [];
+      if (manuallyExcluded.length) {
+        blocks.push(`
+          <div class="prior-omitted">
+            <strong style="color:var(--ink-soft);">Excluded by you (${manuallyExcluded.length}):</strong>
+            ${manuallyExcluded.map(sp => {
+              const title = SKILLS[sp.slug]?.title || sp.slug;
+              return `
+                <div class="prior-omitted-row">
+                  <span><strong>${esc(title)}</strong> (<code>${esc(sp.slug)}</code>) — excluded from this bundle and export.</span>
+                  <button type="button" class="btn-sec" data-restore-excluded="${esc(sp.slug)}" style="padding:3px 9px;font-size:11.5px;">Restore</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `);
+      }
       if (priorOnly.length) {
-        omitSlot.innerHTML = `
+        blocks.push(`
           <div class="prior-omitted">
             <strong style="color:var(--ink-soft);">${priorOnly.length} prior-driven skill${priorOnly.length === 1 ? "" : "s"} omitted by default (down-weighted by your study text):</strong>
             ${priorOnly.map(sp => {
@@ -3000,17 +3162,24 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
               `;
             }).join("")}
           </div>
-        `;
-        omitSlot.querySelectorAll("[data-include-prior]").forEach(b => {
-          b.onclick = () => {
-            includedPriorOnly.add(b.dataset.includePrior);
-            expandedSkills.add(b.dataset.includePrior);
-            updateRouting();
-          };
-        });
-      } else {
-        omitSlot.innerHTML = "";
+        `);
       }
+      omitSlot.innerHTML = blocks.join("");
+      omitSlot.querySelectorAll("[data-include-prior]").forEach(b => {
+        b.onclick = () => {
+          includedPriorOnly.add(b.dataset.includePrior);
+          expandedSkills.add(b.dataset.includePrior);
+          updateRouting();
+        };
+      });
+      omitSlot.querySelectorAll("[data-restore-excluded]").forEach(b => {
+        b.onclick = () => {
+          excludedSkills.delete(b.dataset.restoreExcluded);
+          expandedSkills.add(b.dataset.restoreExcluded);
+          updateRouting();
+          toast("Restored skill to bundle");
+        };
+      });
     }
 
     function updateRouting() {
@@ -3235,6 +3404,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       currentTables = JSON.parse(JSON.stringify(p.tables || []));
       expandedSkills = new Set();
       includedPriorOnly = new Set();
+      excludedSkills = new Set();
+      openFeedbackSlugs = new Set();
       focusedSkillSlug = null;
       syncPresetPills();
       renderChips();
