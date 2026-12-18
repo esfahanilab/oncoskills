@@ -186,3 +186,40 @@ def test_mcp_in_memory_stdio_stream() -> None:
     assert run_stdio_server(stdin=inp, stdout=out) == 0
     resp = json.loads(out.getvalue().strip())
     assert resp == {"jsonrpc": "2.0", "id": 42, "result": {}}
+
+
+def test_mcp_remote_mode_blocks_local_paths_and_verifies_auth() -> None:
+    import base64
+    import hashlib
+    from oncoskills.mcp_server import verify_http_auth
+
+    # Remote mode (--no-local-paths) hides server-side preflight tool and rejects cohort_dir
+    tools = handle_rpc_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, allow_local_paths=False)
+    names = {t["name"] for t in tools["result"]["tools"]}
+    assert "oncoguard_preflight_check" not in names
+    assert "oncoskills_route_study" in names
+
+    blocked = handle_rpc_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "oncoskills_route_study", "arguments": {"text": "test", "cohort_dir": "/etc"}},
+        },
+        allow_local_paths=False,
+    )
+    assert blocked["result"]["isError"] is True
+    assert "no-local-paths" in blocked["result"]["content"][0]["text"]
+
+    # Bearer token auth
+    assert verify_http_auth("Bearer secret-token", auth_token="secret-token") is True
+    assert verify_http_auth("Bearer wrong-token", auth_token="secret-token") is False
+    assert verify_http_auth(None, auth_token="secret-token") is False
+
+    # HTTP Basic auth (plain & salted sha256)
+    tok = base64.b64encode(b"alice:my-pass").decode("ascii")
+    h = "sha256:" + hashlib.sha256(b"my-pass").hexdigest()
+    assert verify_http_auth(f"Basic {tok}", basic_users={"alice": h}) is True
+    bad_tok = base64.b64encode(b"alice:wrong").decode("ascii")
+    assert verify_http_auth(f"Basic {bad_tok}", basic_users={"alice": h}) is False
+

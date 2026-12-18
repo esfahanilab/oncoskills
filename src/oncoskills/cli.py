@@ -208,9 +208,26 @@ def _cmd_studio(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_mcp(_args: argparse.Namespace) -> int:
-    from .mcp_server import run_stdio_server
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp_server import run_http_server, run_stdio_server
 
+    if args.transport == "http":
+        basic_users = {}
+        if args.basic_auth:
+            if ":" not in args.basic_auth:
+                print("Error: --basic-auth must be formatted as 'username:password'.", file=sys.stderr)
+                return 2
+            u, p = args.basic_auth.split(":", 1)
+            basic_users[u] = p
+        if args.users_file:
+            basic_users.update(json.loads(Path(args.users_file).read_text(encoding="utf-8")))
+        return run_http_server(
+            host=args.host,
+            port=args.port,
+            auth_token=args.auth_token,
+            basic_users=basic_users or None,
+            allow_local_paths=not args.no_local_paths,
+        )
     return run_stdio_server()
 
 
@@ -290,8 +307,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_mcp = sub.add_parser(
         "mcp",
-        help="Run the pure-stdlib Model Context Protocol (MCP) stdio server for AI coding agents.",
+        help="Run the pure-stdlib Model Context Protocol (MCP) server (stdio or Streamable HTTP).",
     )
+    p_mcp.add_argument("--transport", choices=["stdio", "http"], default="stdio", help="MCP transport mode: stdio (local, default) or http (Streamable HTTP).")
+    p_mcp.add_argument("--host", default="127.0.0.1", help="HTTP bind host (default: 127.0.0.1).")
+    p_mcp.add_argument("--port", type=int, default=8766, help="HTTP bind port (default: 8766).")
+    p_mcp.add_argument("--auth-token", default=None, help="Optional Bearer token for HTTP mode (or set ONCOSKILLS_MCP_TOKEN).")
+    p_mcp.add_argument("--basic-auth", default=None, help="Optional HTTP Basic credential 'username:password' for HTTP mode.")
+    p_mcp.add_argument("--users-file", default=None, help="Optional JSON mapping {username: 'sha256:<hex>' or password} for multi-user HTTP Basic auth.")
+    p_mcp.add_argument("--no-local-paths", action="store_true", help="Disable server-side filesystem access (cohort_dir/out_dir/script_path) for public remote HTTP deployments.")
     p_mcp.set_defaults(func=_cmd_mcp)
 
     return parser

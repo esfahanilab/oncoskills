@@ -6,10 +6,15 @@
   "homepage": "https://oncoskills.stanford.edu",
   "repository": "https://github.com/esfahanilab/oncoskills",
   "license": "Apache-2.0",
-  "transport": "stdio",
+  "transports": [
+    "stdio",
+    "streamable-http"
+  ],
   "install": {
     "pip": "pip install git+https://github.com/esfahanilab/oncoskills.git",
     "claude_code": "claude mcp add oncoskills -- oncoskills mcp",
+    "streamable_http": "oncoskills mcp --transport http --host 0.0.0.0 --port 8766 --no-local-paths",
+    "cloudflare_worker": "cd remote_mcp/cloudflare_worker && npx wrangler deploy",
     "mcpServers": {
       "oncoskills": {
         "command": "oncoskills",
