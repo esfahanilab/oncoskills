@@ -1,0 +1,523 @@
+skill_slug,platt_slope,llr_offset,direction,rank,token,weight
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,1,rna,3.837870
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,2,transcriptional,3.295820
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,3,transcriptomic,2.819920
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,4,expression,2.742160
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,5,transcriptome,2.465660
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,6,gene expression,2.287120
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,7,drives,2.271520
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,8,rna-seq,2.215100
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,9,differentiation,2.192900
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,10,rna-sequencing,2.079770
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,11,inhibition,2.038700
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,12,rna sequencing,2.023670
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,13,biomarker,1.903170
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,14,subtypes,1.840530
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,15,splicing,1.836870
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,16,epigenetic,1.825960
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,17,bulk,1.807350
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,18,subtype,1.800120
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,19,gene,1.731680
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,20,senescence,1.714400
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,21,profiling,1.692900
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,22,fibroblasts,1.646920
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,23,analyses,1.590820
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,24,drive,1.575110
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,positive,25,fibroblast,1.565870
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,1,years,-2.545360
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,2,review,-2.334390
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,3,methods,-2.056210
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,4,imaging,-1.935880
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,5,dna,-1.870140
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,6,patients,-1.708020
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,7,ci,-1.666930
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,8,follow-up,-1.559340
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,9,weeks,-1.540680
+bulk-rnaseq-deg-batch-rigor,1.258080,-0.724610,negative,10,year,-1.512210
+survival-competing-risks-radonc,1.146390,-1.016930,positive,1,survival,5.795840
+survival-competing-risks-radonc,1.146390,-1.016930,positive,2,trial,4.464490
+survival-competing-risks-radonc,1.146390,-1.016930,positive,3,trials,3.862770
+survival-competing-risks-radonc,1.146390,-1.016930,positive,4,patients,3.472010
+survival-competing-risks-radonc,1.146390,-1.016930,positive,5,clinical trials,3.462350
+survival-competing-risks-radonc,1.146390,-1.016930,positive,6,phase,3.187900
+survival-competing-risks-radonc,1.146390,-1.016930,positive,7,overall survival,2.905090
+survival-competing-risks-radonc,1.146390,-1.016930,positive,8,clinical,2.546970
+survival-competing-risks-radonc,1.146390,-1.016930,positive,9,clinical trial,2.342350
+survival-competing-risks-radonc,1.146390,-1.016930,positive,10,randomized,2.192990
+survival-competing-risks-radonc,1.146390,-1.016930,positive,11,prognostic,2.103580
+survival-competing-risks-radonc,1.146390,-1.016930,positive,12,hr,1.694470
+survival-competing-risks-radonc,1.146390,-1.016930,positive,13,overall,1.679120
+survival-competing-risks-radonc,1.146390,-1.016930,positive,14,follow-up,1.623430
+survival-competing-risks-radonc,1.146390,-1.016930,positive,15,cell therapy,1.595150
+survival-competing-risks-radonc,1.146390,-1.016930,positive,16,outcome,1.580370
+survival-competing-risks-radonc,1.146390,-1.016930,positive,17,grade,1.554460
+survival-competing-risks-radonc,1.146390,-1.016930,positive,18,median,1.551780
+survival-competing-risks-radonc,1.146390,-1.016930,positive,19,outcomes,1.517670
+survival-competing-risks-radonc,1.146390,-1.016930,positive,20,efficacy,1.483060
+survival-competing-risks-radonc,1.146390,-1.016930,positive,21,lung,1.469340
+survival-competing-risks-radonc,1.146390,-1.016930,positive,22,poor,1.457970
+survival-competing-risks-radonc,1.146390,-1.016930,positive,23,rate,1.428240
+survival-competing-risks-radonc,1.146390,-1.016930,positive,24,promotes,1.415920
+survival-competing-risks-radonc,1.146390,-1.016930,positive,25,hazard,1.387440
+survival-competing-risks-radonc,1.146390,-1.016930,negative,1,platform,-1.503070
+survival-competing-risks-radonc,1.146390,-1.016930,negative,2,notably,-1.488210
+survival-competing-risks-radonc,1.146390,-1.016930,negative,3,function,-1.449420
+survival-competing-risks-radonc,1.146390,-1.016930,negative,4,spatial,-1.436760
+survival-competing-risks-radonc,1.146390,-1.016930,negative,5,phenotypes,-1.388490
+survival-competing-risks-radonc,1.146390,-1.016930,negative,6,proteins,-1.377290
+survival-competing-risks-radonc,1.146390,-1.016930,negative,7,transformation,-1.325000
+survival-competing-risks-radonc,1.146390,-1.016930,negative,8,cell-intrinsic,-1.317770
+survival-competing-risks-radonc,1.146390,-1.016930,negative,9,benign,-1.316340
+survival-competing-risks-radonc,1.146390,-1.016930,negative,10,enable,-1.244840
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,1,learning,3.894740
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,2,prediction,3.127400
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,3,machine,2.270060
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,4,deep learning,2.129430
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,5,machine learning,2.085340
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,6,curve,2.007320
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,7,predicting,1.890300
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,8,validated,1.846380
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,9,classifier,1.817130
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,10,cohorts,1.796920
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,11,deep,1.747390
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,12,predictive,1.718610
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,13,auc,1.594260
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,14,plasma,1.562760
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,15,classification,1.530640
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,16,risk,1.509390
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,17,accuracy,1.482740
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,18,datasets,1.437610
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,19,interpretable,1.432250
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,20,trained,1.429430
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,21,methylation,1.423830
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,22,predict,1.396690
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,23,detection,1.368610
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,24,area,1.365610
+small-n-biomarker-automl-validation,1.281280,-0.215210,positive,25,profiling,1.359870
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,1,rate,-1.694600
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,2,ci,-1.394660
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,3,strategies,-1.335770
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,4,mutant,-1.235210
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,5,genes,-1.141810
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,6,years,-1.132860
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,7,cell receptor,-1.129910
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,8,critical,-1.088660
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,9,loss,-1.078220
+small-n-biomarker-automl-validation,1.281280,-0.215210,negative,10,antibody,-1.053000
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,1,somatic,4.840460
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,2,genomic,4.342420
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,3,sequencing,3.553720
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,4,clonal,3.220140
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,5,mutations,3.010210
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,6,mutational,2.936930
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,7,whole-genome,2.804810
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,8,alterations,2.748640
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,9,somatic mutations,2.622680
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,10,evolution,2.459670
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,11,mutation,2.176610
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,12,genomes,2.159560
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,13,whole-genome sequencing,2.045610
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,14,copy,2.021790
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,15,neoantigens,2.009090
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,16,clones,1.978760
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,17,copy number,1.937520
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,18,genetic,1.891620
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,19,germline,1.877890
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,20,whole-exome,1.785010
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,21,melanoma,1.697830
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,22,organoids,1.684360
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,23,analyses,1.663890
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,24,neoantigen,1.655220
+somatic-cnv-clonal-evolution,1.364580,-0.420140,positive,25,dna,1.644990
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,1,imaging,-1.688920
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,2,function,-1.598550
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,3,methods,-1.593870
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,4,functions,-1.534500
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,5,mg,-1.455760
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,6,toxicity,-1.453680
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,7,protein,-1.392920
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,8,survival,-1.354030
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,9,offering,-1.351960
+somatic-cnv-clonal-evolution,1.364580,-0.420140,negative,10,mechanistically,-1.325990
+scrna-integration-annotation,1.393430,-0.940010,positive,1,single-cell,8.791480
+scrna-integration-annotation,1.393430,-0.940010,positive,2,cells,3.487520
+scrna-integration-annotation,1.393430,-0.940010,positive,3,single cell,2.788390
+scrna-integration-annotation,1.393430,-0.940010,positive,4,single-cell rna,2.727830
+scrna-integration-annotation,1.393430,-0.940010,positive,5,rna sequencing,2.543320
+scrna-integration-annotation,1.393430,-0.940010,positive,6,transcriptomics,2.290450
+scrna-integration-annotation,1.393430,-0.940010,positive,7,spatial,2.133260
+scrna-integration-annotation,1.393430,-0.940010,positive,8,states,2.110720
+scrna-integration-annotation,1.393430,-0.940010,positive,9,cell,1.997350
+scrna-integration-annotation,1.393430,-0.940010,positive,10,immunosuppression,1.980360
+scrna-integration-annotation,1.393430,-0.940010,positive,11,transcriptional,1.978760
+scrna-integration-annotation,1.393430,-0.940010,positive,12,cell states,1.933030
+scrna-integration-annotation,1.393430,-0.940010,positive,13,heterogeneity,1.872410
+scrna-integration-annotation,1.393430,-0.940010,positive,14,cancer-associated fibroblasts,1.862740
+scrna-integration-annotation,1.393430,-0.940010,positive,15,distinct,1.829070
+scrna-integration-annotation,1.393430,-0.940010,positive,16,lineage,1.786970
+scrna-integration-annotation,1.393430,-0.940010,positive,17,fibroblasts,1.785450
+scrna-integration-annotation,1.393430,-0.940010,positive,18,cafs,1.708700
+scrna-integration-annotation,1.393430,-0.940010,positive,19,progenitors,1.695770
+scrna-integration-annotation,1.393430,-0.940010,positive,20,myeloid,1.690330
+scrna-integration-annotation,1.393430,-0.940010,positive,21,dysfunctional,1.651370
+scrna-integration-annotation,1.393430,-0.940010,positive,22,microenvironment,1.643540
+scrna-integration-annotation,1.393430,-0.940010,positive,23,plasticity,1.642790
+scrna-integration-annotation,1.393430,-0.940010,positive,24,multiomics,1.618290
+scrna-integration-annotation,1.393430,-0.940010,positive,25,expansion,1.594750
+scrna-integration-annotation,1.393430,-0.940010,negative,1,imaging,-1.868020
+scrna-integration-annotation,1.393430,-0.940010,negative,2,cancers,-1.791700
+scrna-integration-annotation,1.393430,-0.940010,negative,3,delivery,-1.632810
+scrna-integration-annotation,1.393430,-0.940010,negative,4,binding,-1.615190
+scrna-integration-annotation,1.393430,-0.940010,negative,5,protein,-1.593660
+scrna-integration-annotation,1.393430,-0.940010,negative,6,methods,-1.584590
+scrna-integration-annotation,1.393430,-0.940010,negative,7,review,-1.525890
+scrna-integration-annotation,1.393430,-0.940010,negative,8,years,-1.519550
+scrna-integration-annotation,1.393430,-0.940010,negative,9,bacteria,-1.481570
+scrna-integration-annotation,1.393430,-0.940010,negative,10,results,-1.471000
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,1,spatial,2.283970
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,2,fibroblasts,2.201440
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,3,transcriptomics,2.101530
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,4,immune,1.822470
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,5,deconvolution,1.718840
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,6,microenvironment,1.578360
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,7,cell types,1.571230
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,8,transcriptomic,1.543010
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,9,ecosystems,1.537920
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,10,signatures,1.344440
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,11,tumor microenvironment,1.330970
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,12,distinct,1.307060
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,13,atlas,1.250640
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,14,angiogenesis,1.236460
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,15,profiles,1.199600
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,16,neoantigen,1.195710
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,17,reference,1.177930
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,18,cellular,1.136600
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,19,spatial transcriptomics,1.133060
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,20,bladder cancer,1.131170
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,21,fibroblast,1.129560
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,22,dysfunctional,1.123650
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,23,heterogeneous,1.119500
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,24,biomarker,1.080730
+tme-deconvolution-cellchat,1.449010,-0.558940,positive,25,changes,1.074620
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,1,protein,-1.718600
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,2,identified,-1.196260
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,3,inhibitors,-1.167140
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,4,car,-1.031150
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,5,leukemia,-0.977330
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,6,activity,-0.969380
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,7,target,-0.947820
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,8,factors,-0.930440
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,9,patients,-0.896790
+tme-deconvolution-cellchat,1.449010,-0.558940,negative,10,effector,-0.862960
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,1,spatial,9.566850
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,2,transcriptomics,3.609390
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,3,spatial transcriptomics,3.392840
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,4,spatially,2.081020
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,5,single-cell,2.065990
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,6,immunofluorescence,1.959460
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,7,microenvironment,1.864180
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,8,profiling,1.786830
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,9,atlas,1.669230
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,10,immune,1.599300
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,11,fibroblasts,1.573300
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,12,spatial transcriptomic,1.567180
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,13,sarcoma,1.546410
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,14,multiplex,1.512370
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,15,tumor microenvironment,1.467060
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,16,imaging,1.463830
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,17,organization,1.448020
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,18,neutrophil,1.445990
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,19,niches,1.407280
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,20,spatial profiling,1.402530
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,21,transition,1.394170
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,22,multiplexed,1.378610
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,23,computational,1.370250
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,24,biopsies,1.345480
+spatial-transcriptomics-niche,1.577800,-1.314220,positive,25,cellular,1.332530
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,1,leukemia,-1.341810
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,2,mutations,-1.333690
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,3,treatment,-1.287630
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,4,binding,-1.245350
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,5,dna,-1.237500
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,6,median,-1.114210
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,7,rates,-1.042050
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,8,respectively,-0.994310
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,9,therapy,-0.980870
+spatial-transcriptomics-niche,1.577800,-1.314220,negative,10,metastatic,-0.974540
+crispr-functional-screens,1.772880,-1.013390,positive,1,crispr,5.781550
+crispr-functional-screens,1.772880,-1.013390,positive,2,screens,4.545300
+crispr-functional-screens,1.772880,-1.013390,positive,3,screen,3.344660
+crispr-functional-screens,1.772880,-1.013390,positive,4,genetic,3.263380
+crispr-functional-screens,1.772880,-1.013390,positive,5,crispr-cas9,2.954890
+crispr-functional-screens,1.772880,-1.013390,positive,6,screening,2.275010
+crispr-functional-screens,1.772880,-1.013390,positive,7,knockout,2.163050
+crispr-functional-screens,1.772880,-1.013390,positive,8,dependency,2.142720
+crispr-functional-screens,1.772880,-1.013390,positive,9,dependencies,2.093020
+crispr-functional-screens,1.772880,-1.013390,positive,10,regulators,1.983650
+crispr-functional-screens,1.772880,-1.013390,positive,11,inhibition,1.896820
+crispr-functional-screens,1.772880,-1.013390,positive,12,genome-wide crispr,1.799770
+crispr-functional-screens,1.772880,-1.013390,positive,13,genes,1.641820
+crispr-functional-screens,1.772880,-1.013390,positive,14,identify,1.595340
+crispr-functional-screens,1.772880,-1.013390,positive,15,crispr screen,1.593010
+crispr-functional-screens,1.772880,-1.013390,positive,16,loss,1.565160
+crispr-functional-screens,1.772880,-1.013390,positive,17,crispr screens,1.555320
+crispr-functional-screens,1.772880,-1.013390,positive,18,necroptosis,1.456170
+crispr-functional-screens,1.772880,-1.013390,positive,19,crispr screening,1.401200
+crispr-functional-screens,1.772880,-1.013390,positive,20,pooled,1.393180
+crispr-functional-screens,1.772880,-1.013390,positive,21,fitness,1.366090
+crispr-functional-screens,1.772880,-1.013390,positive,22,mechanism,1.365710
+crispr-functional-screens,1.772880,-1.013390,positive,23,complex,1.334290
+crispr-functional-screens,1.772880,-1.013390,positive,24,genome-wide,1.318580
+crispr-functional-screens,1.772880,-1.013390,positive,25,essential,1.314280
+crispr-functional-screens,1.772880,-1.013390,negative,1,analysis,-1.349180
+crispr-functional-screens,1.772880,-1.013390,negative,2,patients,-1.316320
+crispr-functional-screens,1.772880,-1.013390,negative,3,clinical,-1.252660
+crispr-functional-screens,1.772880,-1.013390,negative,4,sequencing,-1.247830
+crispr-functional-screens,1.772880,-1.013390,negative,5,study,-1.187880
+crispr-functional-screens,1.772880,-1.013390,negative,6,mice,-1.093750
+crispr-functional-screens,1.772880,-1.013390,negative,7,risk,-1.076880
+crispr-functional-screens,1.772880,-1.013390,negative,8,demonstrate,-1.042890
+crispr-functional-screens,1.772880,-1.013390,negative,9,trial,-0.973780
+crispr-functional-screens,1.772880,-1.013390,negative,10,detection,-0.953470
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,1,chromatin,5.688850
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,2,epigenetic,5.651370
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,3,methylation,4.505040
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,4,transcription,3.453500
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,5,dna methylation,3.156340
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,6,enhancer,2.933410
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,7,accessibility,2.904730
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,8,histone,2.597910
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,9,chromatin accessibility,2.577230
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,10,epigenomic,2.432000
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,11,transcriptional,2.405790
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,12,differentiation,2.133750
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,13,ezh2,2.028240
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,14,medulloblastoma,1.917530
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,15,multiomics,1.690000
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,16,gene,1.681790
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,17,developmental,1.676600
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,18,dna,1.653470
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,19,meningioma,1.652440
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,20,factor,1.605710
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,21,transcription factor,1.598960
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,22,cell-free dna,1.556040
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,23,p300,1.503170
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,24,subtype,1.484640
+epigenetics-chromatin-methylation,1.477280,-0.436470,positive,25,meningiomas,1.467710
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,1,patients,-2.048160
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,2,delivery,-1.417780
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,3,study,-1.405290
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,4,hr,-1.235890
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,5,improved,-1.231690
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,6,approach,-1.226640
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,7,disease,-1.224620
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,8,ci,-1.165680
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,9,kinase,-1.155920
+epigenetics-chromatin-methylation,1.477280,-0.436470,negative,10,rates,-1.146740
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,1,ctdna,4.284450
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,2,cell-free,4.223330
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,3,cell-free dna,3.885020
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,4,dna,3.674700
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,5,liquid,3.247140
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,6,tumor dna,3.123380
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,7,circulating tumor,3.106730
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,8,circulating,3.025240
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,9,mrd,2.640470
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,10,cfdna,2.563500
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,11,detection,2.437820
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,12,liquid biopsy,2.003640
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,13,resistance,1.960560
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,14,blood,1.650110
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,15,dna ctdna,1.628720
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,16,liquid biopsies,1.617250
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,17,alterations,1.589080
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,18,biopsy,1.502640
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,19,egfr,1.489160
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,20,patients,1.450960
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,21,personalized,1.445910
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,22,early detection,1.429180
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,23,plasma,1.382070
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,24,acquired,1.364430
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,positive,25,evaluable,1.357390
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,1,cells,-1.349700
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,2,cell,-1.273190
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,3,associated,-1.156890
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,4,assigned,-0.971310
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,5,randomly assigned,-0.916870
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,6,expression,-0.915920
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,7,mouse,-0.890490
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,8,models,-0.889590
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,9,functional,-0.881940
+liquid-biopsy-ctdna-mrd,2.211900,-2.189160,negative,10,t-cell,-0.878840
+multi-omic-integration,1.189480,-0.810170,positive,1,spatial,2.740900
+multi-omic-integration,1.189480,-0.810170,positive,2,multiomics,2.712440
+multi-omic-integration,1.189480,-0.810170,positive,3,epigenetic,2.505960
+multi-omic-integration,1.189480,-0.810170,positive,4,proteomic,2.312790
+multi-omic-integration,1.189480,-0.810170,positive,5,single-cell,2.117960
+multi-omic-integration,1.189480,-0.810170,positive,6,transcriptional,2.117500
+multi-omic-integration,1.189480,-0.810170,positive,7,proteogenomic,1.966340
+multi-omic-integration,1.189480,-0.810170,positive,8,multiomic,1.938010
+multi-omic-integration,1.189480,-0.810170,positive,9,drive,1.839990
+multi-omic-integration,1.189480,-0.810170,positive,10,peptides,1.836020
+multi-omic-integration,1.189480,-0.810170,positive,11,chromatin,1.791110
+multi-omic-integration,1.189480,-0.810170,positive,12,bulk,1.729490
+multi-omic-integration,1.189480,-0.810170,positive,13,microenvironment,1.712830
+multi-omic-integration,1.189480,-0.810170,positive,14,chromatin accessibility,1.601990
+multi-omic-integration,1.189480,-0.810170,positive,15,multi-omic,1.588320
+multi-omic-integration,1.189480,-0.810170,positive,16,differentiation,1.536790
+multi-omic-integration,1.189480,-0.810170,positive,17,proteogenomics,1.515940
+multi-omic-integration,1.189480,-0.810170,positive,18,enhancer,1.499870
+multi-omic-integration,1.189480,-0.810170,positive,19,accessibility,1.440450
+multi-omic-integration,1.189480,-0.810170,positive,20,neutrophil,1.440060
+multi-omic-integration,1.189480,-0.810170,positive,21,cell states,1.380240
+multi-omic-integration,1.189480,-0.810170,positive,22,profiling,1.378540
+multi-omic-integration,1.189480,-0.810170,positive,23,rna,1.373740
+multi-omic-integration,1.189480,-0.810170,positive,24,subtypes,1.371690
+multi-omic-integration,1.189480,-0.810170,positive,25,drives,1.331730
+multi-omic-integration,1.189480,-0.810170,negative,1,methods,-1.890330
+multi-omic-integration,1.189480,-0.810170,negative,2,kinase,-1.645470
+multi-omic-integration,1.189480,-0.810170,negative,3,design,-1.449220
+multi-omic-integration,1.189480,-0.810170,negative,4,expressing,-1.432910
+multi-omic-integration,1.189480,-0.810170,negative,5,chemotherapy,-1.407290
+multi-omic-integration,1.189480,-0.810170,negative,6,vitro,-1.277810
+multi-omic-integration,1.189480,-0.810170,negative,7,mediated,-1.264690
+multi-omic-integration,1.189480,-0.810170,negative,8,framework,-1.200470
+multi-omic-integration,1.189480,-0.810170,negative,9,processes,-1.183620
+multi-omic-integration,1.189480,-0.810170,negative,10,used,-1.170080
+pathology-radiomics-ai,1.291970,-0.461680,positive,1,spatial,6.274140
+pathology-radiomics-ai,1.291970,-0.461680,positive,2,imaging,5.584460
+pathology-radiomics-ai,1.291970,-0.461680,positive,3,spatial transcriptomics,3.270340
+pathology-radiomics-ai,1.291970,-0.461680,positive,4,transcriptomics,2.716340
+pathology-radiomics-ai,1.291970,-0.461680,positive,5,images,2.608970
+pathology-radiomics-ai,1.291970,-0.461680,positive,6,neoadjuvant,2.439790
+pathology-radiomics-ai,1.291970,-0.461680,positive,7,ct,2.190300
+pathology-radiomics-ai,1.291970,-0.461680,positive,8,diagnostic,2.009370
+pathology-radiomics-ai,1.291970,-0.461680,positive,9,pet,1.978040
+pathology-radiomics-ai,1.291970,-0.461680,positive,10,tomography,1.804500
+pathology-radiomics-ai,1.291970,-0.461680,positive,11,glioma,1.744090
+pathology-radiomics-ai,1.291970,-0.461680,positive,12,progression,1.740210
+pathology-radiomics-ai,1.291970,-0.461680,positive,13,biopsies,1.715620
+pathology-radiomics-ai,1.291970,-0.461680,positive,14,patient,1.683040
+pathology-radiomics-ai,1.291970,-0.461680,positive,15,mitotic,1.634360
+pathology-radiomics-ai,1.291970,-0.461680,positive,16,slides,1.596750
+pathology-radiomics-ai,1.291970,-0.461680,positive,17,pathologic,1.573490
+pathology-radiomics-ai,1.291970,-0.461680,positive,18,vascular,1.571440
+pathology-radiomics-ai,1.291970,-0.461680,positive,19,spatial transcriptomic,1.570870
+pathology-radiomics-ai,1.291970,-0.461680,positive,20,features,1.522960
+pathology-radiomics-ai,1.291970,-0.461680,positive,21,trastuzumab,1.522340
+pathology-radiomics-ai,1.291970,-0.461680,positive,22,threshold,1.520810
+pathology-radiomics-ai,1.291970,-0.461680,positive,23,undergo,1.500880
+pathology-radiomics-ai,1.291970,-0.461680,positive,24,immune,1.497390
+pathology-radiomics-ai,1.291970,-0.461680,positive,25,liver,1.489400
+pathology-radiomics-ai,1.291970,-0.461680,negative,1,leukemia,-2.021180
+pathology-radiomics-ai,1.291970,-0.461680,negative,2,mutations,-1.395560
+pathology-radiomics-ai,1.291970,-0.461680,negative,3,participants,-1.372680
+pathology-radiomics-ai,1.291970,-0.461680,negative,4,provide,-1.367410
+pathology-radiomics-ai,1.291970,-0.461680,negative,5,inhibitors,-1.344890
+pathology-radiomics-ai,1.291970,-0.461680,negative,6,binding,-1.337230
+pathology-radiomics-ai,1.291970,-0.461680,negative,7,gut,-1.335380
+pathology-radiomics-ai,1.291970,-0.461680,negative,8,immune cells,-1.322580
+pathology-radiomics-ai,1.291970,-0.461680,negative,9,common,-1.306060
+pathology-radiomics-ai,1.291970,-0.461680,negative,10,endocrine,-1.252990
+proteomics-mass-spec,1.838250,-0.823720,positive,1,proteomics,6.082070
+proteomics-mass-spec,1.838250,-0.823720,positive,2,proteomic,5.921860
+proteomics-mass-spec,1.838250,-0.823720,positive,3,spectrometry,3.097150
+proteomics-mass-spec,1.838250,-0.823720,positive,4,mass spectrometry,3.073940
+proteomics-mass-spec,1.838250,-0.823720,positive,5,proteins,2.755940
+proteomics-mass-spec,1.838250,-0.823720,positive,6,spatial proteomics,2.642970
+proteomics-mass-spec,1.838250,-0.823720,positive,7,protein,2.532030
+proteomics-mass-spec,1.838250,-0.823720,positive,8,mass,2.517790
+proteomics-mass-spec,1.838250,-0.823720,positive,9,peptides,2.366300
+proteomics-mass-spec,1.838250,-0.823720,positive,10,proteogenomic,2.271540
+proteomics-mass-spec,1.838250,-0.823720,positive,11,degradation,2.117380
+proteomics-mass-spec,1.838250,-0.823720,positive,12,phosphorylation,1.951900
+proteomics-mass-spec,1.838250,-0.823720,positive,13,spatial,1.945760
+proteomics-mass-spec,1.838250,-0.823720,positive,14,glue,1.752090
+proteomics-mass-spec,1.838250,-0.823720,positive,15,translation,1.684680
+proteomics-mass-spec,1.838250,-0.823720,positive,16,cysteine,1.678470
+proteomics-mass-spec,1.838250,-0.823720,positive,17,kinases,1.643640
+proteomics-mass-spec,1.838250,-0.823720,positive,18,arginine,1.638250
+proteomics-mass-spec,1.838250,-0.823720,positive,19,molecular,1.602070
+proteomics-mass-spec,1.838250,-0.823720,positive,20,degrader,1.517140
+proteomics-mass-spec,1.838250,-0.823720,positive,21,plasma,1.514470
+proteomics-mass-spec,1.838250,-0.823720,positive,22,proteome,1.425430
+proteomics-mass-spec,1.838250,-0.823720,positive,23,rna,1.356180
+proteomics-mass-spec,1.838250,-0.823720,positive,24,tumor progression,1.287950
+proteomics-mass-spec,1.838250,-0.823720,positive,25,proteasome,1.283950
+proteomics-mass-spec,1.838250,-0.823720,negative,1,sequencing,-1.554830
+proteomics-mass-spec,1.838250,-0.823720,negative,2,single-cell,-1.430180
+proteomics-mass-spec,1.838250,-0.823720,negative,3,ci,-1.275820
+proteomics-mass-spec,1.838250,-0.823720,negative,4,overall,-1.274590
+proteomics-mass-spec,1.838250,-0.823720,negative,5,gene,-1.253990
+proteomics-mass-spec,1.838250,-0.823720,negative,6,clonal,-1.250630
+proteomics-mass-spec,1.838250,-0.823720,negative,7,genes,-1.206740
+proteomics-mass-spec,1.838250,-0.823720,negative,8,median,-1.193390
+proteomics-mass-spec,1.838250,-0.823720,negative,9,evolution,-1.134990
+proteomics-mass-spec,1.838250,-0.823720,negative,10,risk,-1.122790
+flow-cytometry-cytof,1.295210,-0.386070,positive,1,cytometry,2.990490
+flow-cytometry-cytof,1.295210,-0.386070,positive,2,flow cytometry,2.618190
+flow-cytometry-cytof,1.295210,-0.386070,positive,3,flow,2.375890
+flow-cytometry-cytof,1.295210,-0.386070,positive,4,immune,1.819190
+flow-cytometry-cytof,1.295210,-0.386070,positive,5,cells,1.776320
+flow-cytometry-cytof,1.295210,-0.386070,positive,6,recognition,1.740750
+flow-cytometry-cytof,1.295210,-0.386070,positive,7,expansion,1.400470
+flow-cytometry-cytof,1.295210,-0.386070,positive,8,marrow,1.350280
+flow-cytometry-cytof,1.295210,-0.386070,positive,9,cytolytic,1.337970
+flow-cytometry-cytof,1.295210,-0.386070,positive,10,bone,1.302050
+flow-cytometry-cytof,1.295210,-0.386070,positive,11,cell activation,1.261480
+flow-cytometry-cytof,1.295210,-0.386070,positive,12,key points,1.220190
+flow-cytometry-cytof,1.295210,-0.386070,positive,13,myeloid leukemia,1.214800
+flow-cytometry-cytof,1.295210,-0.386070,positive,14,bispecific,1.187650
+flow-cytometry-cytof,1.295210,-0.386070,positive,15,autophagy,1.186540
+flow-cytometry-cytof,1.295210,-0.386070,positive,16,fetal,1.180150
+flow-cytometry-cytof,1.295210,-0.386070,positive,17,cell responses,1.173340
+flow-cytometry-cytof,1.295210,-0.386070,positive,18,solid,1.167760
+flow-cytometry-cytof,1.295210,-0.386070,positive,19,bone marrow,1.147230
+flow-cytometry-cytof,1.295210,-0.386070,positive,20,strategy,1.142160
+flow-cytometry-cytof,1.295210,-0.386070,positive,21,evasion,1.110220
+flow-cytometry-cytof,1.295210,-0.386070,positive,22,induced,1.103780
+flow-cytometry-cytof,1.295210,-0.386070,positive,23,car,1.102730
+flow-cytometry-cytof,1.295210,-0.386070,positive,24,peripheral,1.095920
+flow-cytometry-cytof,1.295210,-0.386070,positive,25,nets,1.095310
+flow-cytometry-cytof,1.295210,-0.386070,negative,1,cancer,-1.467100
+flow-cytometry-cytof,1.295210,-0.386070,negative,2,progression,-1.467080
+flow-cytometry-cytof,1.295210,-0.386070,negative,3,genomic,-1.097670
+flow-cytometry-cytof,1.295210,-0.386070,negative,4,cell carcinoma,-1.085750
+flow-cytometry-cytof,1.295210,-0.386070,negative,5,phase,-1.029780
+flow-cytometry-cytof,1.295210,-0.386070,negative,6,genome,-1.027780
+flow-cytometry-cytof,1.295210,-0.386070,negative,7,randomized,-1.006080
+flow-cytometry-cytof,1.295210,-0.386070,negative,8,dna,-0.960870
+flow-cytometry-cytof,1.295210,-0.386070,negative,9,rate,-0.946540
+flow-cytometry-cytof,1.295210,-0.386070,negative,10,outcomes,-0.930920
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,1,multiple instance,2.400000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,2,patient-level,1.800000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,3,scrna-seq,1.400000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,4,responder,1.300000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,5,non-responder,1.300000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,6,single-cell,1.300000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,7,attention,1.200000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,8,immunotherapy,1.100000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,9,checkpoint,1.000000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,10,biopsies,0.900000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,11,outcome,0.800000
+patient-level-mil-scrna-biomarker,1.000000,-0.700000,positive,12,melanoma,0.600000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,1,footprinting,2.600000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,2,fragmentomics,2.500000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,3,nucleosome,2.200000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,4,cfdna,2.100000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,5,cell-free,1.800000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,6,transcription factor,1.500000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,7,ctdna,1.500000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,8,fragment,1.300000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,9,gc,1.200000
+cfdna-tf-footprinting-gc-matched,1.000000,-0.700000,positive,10,plasma,1.200000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,1,fine-gray,2.600000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,2,cumulative incidence,2.300000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,3,competing,2.200000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,4,landmark,2.200000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,5,on-treatment,1.900000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,6,compositional,1.700000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,7,survival,1.200000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,8,spatial,1.000000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,9,single-cell,1.000000
+sc-spatial-competing-risks-landmark,1.000000,-0.700000,positive,10,biopsy,1.000000

@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OncoSkills Studio</title>
+  <style>
+    :root {
+      --accent: #8C1515;
+      --navy: #1B365D;
+      --teal: #0F766E;
+      --coral: #C2410C;
+      --ink: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --bg: #FAFAFA;
+      --card: #FFFFFF;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+      --mono: "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Minimal Top Bar */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .logo h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .logo span { font-size: 12.5px; color: var(--muted); }
+    .local-tag {
+      font-size: 12px;
+      color: var(--teal);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .local-tag::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    /* Centered Airy Workspace */
+    main {
+      max-width: 920px;
+      margin: 28px auto 64px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card.pulse {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    select.example-select {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-family: var(--sans);
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      max-width: 340px;
+    }
+
+    textarea.study-input {
+      width: 100%;
+      min-height: 86px;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: var(--sans);
+      font-size: 13.8px;
+      line-height: 1.5;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+    }
+    textarea.study-input:focus { border-color: var(--navy); }
+
+    /* Clean Controls Strip */
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #F3F4F6;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .seg button.active {
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      background: #F3F4F6;
+      color: #374151;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .chip.active-csv { background: #ECFDF5; color: #065F46; }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--navy);
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Collapsible Advanced Drawer */
+    details.advanced {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #F3F4F6;
+    }
+    details.advanced summary {
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+    }
+    .adv-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+      align-items: end;
+    }
+    @media (max-width: 720px) { .adv-grid { grid-template-columns: 1fr; } }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .field input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .field select, .field input[type="text"] {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-family: var(--sans);
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: opacity 0.12s, background 0.12s;
+    }
+    .btn-primary { background: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: #741111; }
+    .btn-dark { background: var(--ink); color: #FFFFFF; }
+    .btn-dark:hover { background: #1F2937; }
+    .btn-outline { background: var(--card); color: var(--ink); border-color: var(--border); }
+    .btn-outline:hover { background: #F9FAFB; }
+    .btn-sm { padding: 6px 11px; font-size: 12.2px; }
+
+    /* Minimal Posterior Bars */
+    .meta-line {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .meta-line strong { color: var(--ink); }
+
+    .abstain-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      font-size: 13px;
+      display: none;
+    }
+
+    .skill-list {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .skill-row {
+      display: grid;
+      grid-template-columns: 230px 1fr 78px;
+      align-items: center;
+      gap: 14px;
+    }
+    @media (max-width: 680px) {
+      .skill-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+    .sk-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .sk-sub { font-size: 11.5px; color: var(--muted); display: block; }
+    .bar-track {
+      position: relative;
+      height: 10px;
+      background: #F3F4F6;
+      border-radius: 999px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .bar-prior {
+      position: absolute;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid #9CA3AF;
+      transform: translate(-50%, -50%);
+    }
+    .bar-tau {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 1.5px;
+      background: var(--accent);
+      opacity: 0.7;
+    }
+    .sk-pct {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* Clean 2-tab Output Card */
+    .tabs {
+      display: flex;
+      gap: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 2px 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .tab-btn.active { color: var(--ink); border-bottom-color: var(--accent); }
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    pre.preview {
+      margin: 14px 0 0;
+      padding: 16px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #1F2937;
+      max-height: 360px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    textarea.code-editor {
+      width: 100%;
+      min-height: 200px;
+      margin-top: 12px;
+      padding: 14px;
+      background: #111827;
+      color: #F3F4F6;
+      border: none;
+      border-radius: 9px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    .verdict {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      display: none;
+    }
+    .verdict.pass { background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
+    .verdict.block { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+    .verdict ul { margin: 8px 0 0; padding-left: 18px; font-family: var(--mono); font-size: 11.8px; }
+    .verdict li { margin-bottom: 4px; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <h1>OncoSkills Studio</h1>
+      <span>Posterior Skill Realization</span>
+    </div>
+    <span class="local-tag" id="version-tag">Local &middot; PHI-safe</span>
+  </header>
+
+  <main>
+    <!-- 1. PROBLEM INPUT -->
+    <section class="card">
+      <div class="row-between">
+        <h2 class="section-title">Describe your study</h2>
+        <select id="preset-select" class="example-select" aria-label="Load example"></select>
+      </div>
+
+      <textarea id="study-text" class="study-input" placeholder="Paste an abstract, clinical question, or analysis goal..."></textarea>
+
+      <div class="file-row" id="file-row">
+        <input type="file" id="csv-input" accept=".csv,.tsv" multiple style="display:none;" />
+        <button type="button" class="link-btn" id="attach-btn">+ Attach CSV tables</button>
+        <span id="table-chips"></span>
+        <button type="button" class="link-btn" id="toggle-schema-btn" style="color:var(--muted);margin-left:auto;"></button>
+      </div>
+
+      <div class="controls-bar">
+        <div class="seg" id="certainty-seg" role="group" aria-label="Certainty preset">
+          <button type="button" data-mode="exploratory">Exploratory (&tau;=0.50)</button>
+          <button type="button" data-mode="translational">Translational (&tau;=0.33)</button>
+          <button type="button" data-mode="clinical" class="active">Clinical (&tau;=0.20)</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="realize-btn">Realize Skill File</button>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced Bayesian settings</summary>
+        <div class="adv-grid">
+          <div class="field">
+            <label><span>Evidence grip (&gamma;)</span><span id="gamma-val" style="font-family:var(--mono);color:var(--ink);">1.00</span></label>
+            <input type="range" id="gamma-slider" min="0.25" max="2.50" step="0.05" value="1.00" />
+          </div>
+          <div class="field">
+            <label><span>Study setting</span></label>
+            <select id="setting-select">
+              <option value="">Auto-infer</option>
+              <option value="Clinical">Clinical</option>
+              <option value="Translational">Translational</option>
+              <option value="Pre-Clinical">Pre-Clinical</option>
+              <option value="Basic Science">Basic Science</option>
+              <option value="Computational">Computational</option>
+            </select>
+          </div>
+          <div class="field">
+            <label><span>Max skills</span></label>
+            <select id="max-skills">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="8">8</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <label><span>Local cohort folder path (optional)</span></label>
+          <input type="text" id="local-dir-input" placeholder="/path/to/cohort_csvs" />
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. POSTERIOR SKILL SELECTION -->
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <h2 class="section-title">Selected Skills</h2>
+          <div class="meta-line" id="meta-line">Loading empirical priors...</div>
+        </div>
+        <button type="button" class="link-btn" id="show-all-btn">Show all 17</button>
+      </div>
+
+      <div class="abstain-note" id="abstain-note">
+        <strong>Abstained:</strong> This study appears outside computational oncology scope. OncoSkills will not fabricate an unnecessary pipeline.
+      </div>
+
+      <div class="skill-list" id="skill-list"></div>
+    </section>
+
+    <!-- 3. OUTPUT SKILL FILE & LIVE VERIFIER -->
+    <section class="card" id="output-card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="pane-skill">ONCOSKILL_POSTERIOR.md</button>
+        <button type="button" class="tab-btn" data-tab="pane-verify">Verify Analysis Code</button>
+      </div>
+
+      <div class="pane active" id="pane-skill">
+        <div class="row-between">
+          <span style="font-size:12.5px;color:var(--muted);">Ready for Claude Code, Gemini CLI, Codex, or Cursor</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="copy-btn">Copy</button>
+            <button type="button" class="btn btn-dark btn-sm" id="zip-btn">Download Bundle (.zip)</button>
+          </div>
+        </div>
+        <pre class="preview" id="md-preview"></pre>
+      </div>
+
+      <div class="pane" id="pane-verify">
+        <div class="row-between">
+          <div style="display:flex;gap:12px;">
+            <button type="button" class="link-btn" id="load-naive-btn">Load trapped script</button>
+            <button type="button" class="link-btn" id="load-valid-btn">Load clean script</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="verify-btn">Run OncoGuard Check</button>
+        </div>
+        <textarea id="code-editor" class="code-editor" spellcheck="false" placeholder="Paste Python analysis script to verify deterministically..."></textarea>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const S = {
+      presets: [],
+      presetId: null,
+      mode: "clinical",
+      useSchema: true,
+      uploadedTables: [],
+      showAll: false,
+      last: null,
+      timer: null,
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._h);
+      t._h = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function payload() {
+      const localDir = $("local-dir-input").value.trim();
+      return {
+        text: $("study-text").value,
+        preset_id: S.useSchema && !localDir && !S.uploadedTables.length ? S.presetId : "",
+        cohort_dir: S.useSchema ? localDir : "",
+        uploaded_tables: S.useSchema ? S.uploadedTables : [],
+        setting: $("setting-select").value,
+        certainty_mode: S.mode,
+        evidence_grip: parseFloat($("gamma-slider").value),
+        max_skills: parseInt($("max-skills").value, 10),
+        full_protocols: false,
+      };
+    }
+
+    function renderChips(tables) {
+      const wrap = $("table-chips");
+      if (!S.useSchema) {
+        wrap.innerHTML = `<span class="chip">Text-only mode</span>`;
+        $("toggle-schema-btn").textContent = "Use tables";
+        return;
+      }
+      if (!tables || !tables.length) {
+        wrap.innerHTML = `<span class="chip">No tables attached</span>`;
+        $("toggle-schema-btn").textContent = "";
+        return;
+      }
+      wrap.innerHTML = tables.map(t => `<span class="chip active-csv">${esc(t.filename)} &middot; ${t.n_cols} cols</span>`).join(" ");
+      $("toggle-schema-btn").textContent = S.uploadedTables.length ? "Reset tables" : "Ignore tables";
+    }
+
+    function renderSkills(dec) {
+      const list = $("skill-list");
+      const tau = dec.threshold_tau;
+      $("abstain-note").style.display = dec.abstained ? "block" : "none";
+
+      const nAct = dec.abstained ? 0 : dec.active_skills.length;
+      $("meta-line").innerHTML =
+        `Setting: <strong>${esc(dec.inferred_setting)}</strong> &middot; ` +
+        `Active: <strong>${dec.abstained ? "Abstained" : nAct + " skills"}</strong> &middot; ` +
+        `&tau; = ${tau.toFixed(2)}, &gamma; = ${dec.evidence_grip.toFixed(2)}`;
+
+      const all = dec.posteriors || [];
+      const shown = S.showAll ? all : (dec.abstained ? all.slice(0, 3) : all.filter(s => s.active).slice(0, 6));
+      $("show-all-btn").textContent = S.showAll ? "Show active only" : "Show all 17";
+
+      list.innerHTML = shown.map(sp => {
+        const active = sp.active && !dec.abstained;
+        const color = active ? (sp.posterior >= 0.50 ? "var(--teal)" : "var(--navy)") : "#9CA3AF";
+        const note = sp.schema_evidence && sp.schema_evidence.length
+          ? sp.schema_evidence[0].replace(/`/g, "")
+          : `Prior ${(sp.prior * 100).toFixed(0)}% → Text ${(sp.posterior_text_only * 100).toFixed(0)}%`;
+        return `
+          <div class="skill-row">
+            <div>
+              <span class="sk-name" style="color:${active ? "var(--ink)" : "var(--muted)"}">${esc(sp.slug)}</span>
+              <span class="sk-sub">${esc(note)}</span>
+            </div>
+            <div class="bar-track" title="Prior ${(sp.prior*100).toFixed(0)}% → Posterior ${(sp.posterior*100).toFixed(0)}%">
+              <div class="bar-fill" style="width:${(sp.posterior*100).toFixed(1)}%;background:${color};"></div>
+              <div class="bar-prior" style="left:${(sp.prior*100).toFixed(1)}%;"></div>
+              <div class="bar-tau" style="left:${(tau*100).toFixed(1)}%;"></div>
+            </div>
+            <div class="sk-pct" style="color:${color}">${(sp.posterior * 100).toFixed(0)}%</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function realize(explicitClick = false) {
+      const btn = $("realize-btn");
+      if (explicitClick) {
+        btn.disabled = true;
+        btn.textContent = "Realizing…";
+      }
+      try {
+        const resp = await fetch("/api/realize", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload()),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "Realization failed");
+        S.last = data;
+        $("version-tag").textContent = `Local · PHI-safe · v${data.version}`;
+        renderChips(data.inspected_tables);
+        renderSkills(data.decision);
+        $("md-preview").textContent = data.posterior_skill_md;
+
+        if (explicitClick) {
+          // Switch to Skill File tab, pulse output card, scroll smoothly, and toast
+          document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === "pane-skill"));
+          document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-skill"));
+          const outCard = $("output-card");
+          outCard.classList.add("pulse");
+          setTimeout(() => outCard.classList.remove("pulse"), 900);
+          outCard.scrollIntoView({behavior: "smooth", block: "nearest"});
+
+          const dec = data.decision;
+          const kb = (data.posterior_skill_md.length / 1024).toFixed(1);
+          if (dec.abstained) {
+            toast("Bayesian abstention — study outside bioinformatics scope");
+          } else {
+            const nComp = Math.min(dec.active_skills.length, parseInt($("max-skills").value, 10));
+            toast(`Realized ONCOSKILL_POSTERIOR.md (${nComp} skills · ${kb} KB)`);
+          }
+          btn.textContent = "✓ Realized";
+          setTimeout(() => { btn.textContent = "Realize Skill File"; btn.disabled = false; }, 900);
+        }
+      } catch (err) {
+        toast("Error: " + (err.message || "Could not reach local Studio server"));
+        if (explicitClick) {
+          btn.textContent = "Realize Skill File";
+          btn.disabled = false;
+        }
+      }
+    }
+
+    function debouncedRealize(ms = 180) {
+      clearTimeout(S.timer);
+      S.timer = setTimeout(() => realize(false), ms);
+    }
+
+    async function verifyCode() {
+      const p = payload();
+      p.code = $("code-editor").value;
+      const resp = await fetch("/api/verify", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(p),
+      });
+      const data = await resp.json();
+      const box = $("verdict");
+      box.style.display = "block";
+      if (data.passed) {
+        box.className = "verdict pass";
+        box.innerHTML = `<strong>PASS</strong> &mdash; ${esc(data.note || "All deterministic guardrail checks passed (0 violations).")}`;
+      } else {
+        box.className = "verdict block";
+        box.innerHTML =
+          `<strong>BLOCKED</strong> &mdash; ${data.n_violations} guardrail violation${data.n_violations > 1 ? "s" : ""} caught:` +
+          `<ul>${data.violations.map(v => `<li>${esc(v)}</li>`).join("")}</ul>`;
+      }
+    }
+
+    function applyPreset(id) {
+      if (id === "__custom__") {
+        S.presetId = "";
+        S.useSchema = false;
+        S.uploadedTables = [];
+        $("local-dir-input").value = "";
+        $("study-text").value = "";
+        $("study-text").focus();
+        $("code-editor").value = "";
+        $("verdict").style.display = "none";
+        renderChips([]);
+        return;
+      }
+      const pr = S.presets.find(x => x.id === id);
+      if (!pr) return;
+      S.presetId = id;
+      S.useSchema = true;
+      S.uploadedTables = [];
+      $("local-dir-input").value = "";
+      $("study-text").value = pr.study_brief;
+      $("code-editor").value = pr.naive_script || "";
+      $("verdict").style.display = "none";
+      realize(false);
+    }
+
+    async function init() {
+      const data = await (await fetch("/api/presets")).json();
+      S.presets = data.presets || [];
+      const sel = $("preset-select");
+      sel.innerHTML =
+        `<option value="__custom__">Custom study (start blank)</option>` +
+        S.presets.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("");
+      sel.onchange = () => applyPreset(sel.value);
+
+      document.querySelectorAll("#certainty-seg button").forEach(b => {
+        b.onclick = () => {
+          S.mode = b.dataset.mode;
+          document.querySelectorAll("#certainty-seg button").forEach(x => x.classList.toggle("active", x === b));
+          debouncedRealize(80);
+        };
+      });
+
+      $("gamma-slider").oninput = () => {
+        $("gamma-val").textContent = parseFloat($("gamma-slider").value).toFixed(2);
+        debouncedRealize(120);
+      };
+      $("setting-select").onchange = () => debouncedRealize(80);
+      $("max-skills").onchange = () => debouncedRealize(80);
+      $("local-dir-input").onchange = () => debouncedRealize(80);
+      $("study-text").oninput = () => {
+        if (S.presetId) {
+          const pr = S.presets.find(x => x.id === S.presetId);
+          const cur = $("study-text").value.trim();
+          if (!pr || cur !== (pr.study_brief || "").trim()) {
+            S.presetId = null;
+            $("preset-select").value = "__custom__";
+            if (!S.uploadedTables.length && !$("local-dir-input").value.trim()) {
+              renderChips([]);
+              toast("Custom study detected — example tables detached");
+            }
+          }
+        }
+        debouncedRealize(350);
+      };
+      $("realize-btn").onclick = () => realize(true);
+
+      $("attach-btn").onclick = () => $("csv-input").click();
+      $("csv-input").onchange = async () => {
+        const files = Array.from($("csv-input").files || []);
+        if (!files.length) return;
+        S.uploadedTables = [];
+        for (const f of files) {
+          const txt = (await f.text()).split(/\r?\n/).slice(0, 150).join("\n");
+          S.uploadedTables.push({filename: f.name, content: txt});
+        }
+        S.useSchema = true;
+        toast(`Attached ${files.length} local table(s)`);
+        realize(false);
+      };
+
+      $("toggle-schema-btn").onclick = () => {
+        if (S.uploadedTables.length) {
+          S.uploadedTables = [];
+        } else {
+          S.useSchema = !S.useSchema;
+        }
+        realize(false);
+      };
+
+      $("show-all-btn").onclick = () => {
+        S.showAll = !S.showAll;
+        if (S.last) renderSkills(S.last.decision);
+      };
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === btn));
+          document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === btn.dataset.tab));
+        };
+      });
+
+      $("copy-btn").onclick = async () => {
+        if (!S.last) return;
+        await navigator.clipboard.writeText(S.last.posterior_skill_md);
+        toast("Copied ONCOSKILL_POSTERIOR.md");
+      };
+
+      $("zip-btn").onclick = async () => {
+        const resp = await fetch("/api/download-bundle", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload()),
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(await resp.blob());
+        a.download = "oncoskill_posterior_bundle.zip";
+        a.click();
+        toast("Downloaded bundle (.zip)");
+      };
+
+      $("load-naive-btn").onclick = () => {
+        const pr = S.presets.find(x => x.id === S.presetId);
+        if (pr) { $("code-editor").value = pr.naive_script || ""; verifyCode(); }
+      };
+      $("load-valid-btn").onclick = () => {
+        const pr = S.presets.find(x => x.id === S.presetId);
+        if (pr) { $("code-editor").value = pr.valid_script || ""; verifyCode(); }
+      };
+      $("verify-btn").onclick = verifyCode;
+
+      if (S.presets.length) {
+        sel.value = S.presets[0].id;
+        applyPreset(S.presets[0].id);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
