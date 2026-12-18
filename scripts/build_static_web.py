@@ -550,7 +550,7 @@ def build_bundle() -> None:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OncoSkills — Build oncology skills for AI agents</title>
+  <title>OncoSkills — Build computational oncology skills for AI agents</title>
   <meta name="description" content="Scientific software interface for generating empirically grounded computational oncology skills, statistical guardrails, and MCP tools for AI coding agents. Local browser processing." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1548,7 +1548,7 @@ def build_bundle() -> None:
       <div class="builder-hero">
         <div class="builder-head-row">
           <div class="builder-title">
-            <h1>Build oncology skills for AI agents</h1>
+            <h1>Build computational oncology skills for AI agents</h1>
             <p class="builder-subtitle">Transform your study design into evidence-based statistical protocols and executable safeguards for AI-assisted cancer research.</p>
             <div class="builder-meta-line">12,813 oncology papers · 17 validated skills · 5 emerging skills · Local processing · Open source</div>
           </div>
