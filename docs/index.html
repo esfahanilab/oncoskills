@@ -448,6 +448,53 @@
     .export-item span.sub { font-size: 11.8px; color: var(--muted); }
     .export-sep { height: 1px; background: var(--border); margin: 4px 6px; }
 
+    /* Clean Inline Prior -> Posterior Bayesian Shift Chart */
+    .viz-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      padding: 13px 16px 12px;
+    }
+    .viz-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .viz-title {
+      font-size: 11.8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+    }
+    .viz-leg {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .viz-leg span { display: inline-flex; align-items: center; gap: 5px; }
+    .viz-dot-hollow {
+      width: 8px; height: 8px; border-radius: 50%;
+      border: 1.5px solid var(--muted); background: var(--surface); display: inline-block;
+    }
+    .viz-dot-solid {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); display: inline-block;
+    }
+    .viz-dot-down {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted); display: inline-block;
+    }
+    .viz-svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .viz-row-hit { cursor: pointer; }
+    .viz-row-hit:hover rect.viz-hover-bg { fill: color-mix(in srgb, var(--ink) 4%, transparent); }
+
     /* Calm Empty State for Blank Study */
     .empty-state {
       border: 1px dashed var(--border-strong);
@@ -1114,6 +1161,7 @@
           </div>
           <div class="pane-body">
             <div id="abstain-slot"></div>
+            <div id="builder-viz-slot"></div>
             <div class="skills-stack" id="skill-list"></div>
             <div id="prior-omitted-slot"></div>
           </div>
@@ -2036,6 +2084,108 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       return (text || "").trim().length >= 8 || (tables && tables.length > 0);
     }
 
+    let vizCollapsed = false;
+
+    function renderBuilderShiftViz(dec, primary, priorOnly) {
+      const slot = $("builder-viz-slot");
+      if (!slot) return;
+      const rows = [...primary.slice(0, 5), ...priorOnly.slice(0, 2)];
+      if (!rows.length || dec.abstained) {
+        slot.innerHTML = "";
+        return;
+      }
+
+      const priorOnlySet = new Set(priorOnly.map(p => p.slug));
+      const W = 660, padL = 204, padR = 96, padT = 20, padB = 22, rowH = 28;
+      const pw = W - padL - padR;
+      const H = padT + rows.length * rowH + padB;
+      const tauX = padL + dec.threshold_tau * pw;
+
+      let svgBody = "";
+      // Vertical gridlines (0, 25, 50, 75, 100%)
+      for (const pct of [0, 25, 50, 75, 100]) {
+        const x = padL + (pct / 100) * pw;
+        svgBody += `<line x1="${x.toFixed(1)}" y1="${padT - 4}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="var(--border)" stroke-width="1"/>`;
+        svgBody += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="Geist Mono, monospace">${pct}%</text>`;
+      }
+      // Threshold tau vertical dashed line
+      svgBody += `<line x1="${tauX.toFixed(1)}" y1="${padT - 6}" x2="${tauX.toFixed(1)}" y2="${H - padB}" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7"/>`;
+      svgBody += `<text x="${(tauX + 4).toFixed(1)}" y="${padT - 8}" fill="var(--accent)" font-size="10" font-family="Geist Mono, monospace" font-weight="600">τ=${Math.round(dec.threshold_tau * 100)}%</text>`;
+
+      rows.forEach((sp, i) => {
+        const cy = padT + i * rowH + rowH * 0.5;
+        const sk = SKILLS[sp.slug] || {};
+        const isOmitted = priorOnlySet.has(sp.slug);
+        const rawTitle = sk.title || sp.slug;
+        const label = rawTitle.length > 29 ? rawTitle.slice(0, 28) + "…" : rawTitle;
+        const xPr = padL + sp.prior * pw;
+        const xPo = padL + sp.posterior * pw;
+        const up = sp.posterior >= sp.prior;
+        const col = isOmitted ? "var(--muted)" : "var(--accent)";
+        const prPct = Math.round(sp.prior * 100);
+        const poPct = Math.round(sp.posterior * 100);
+        const delta = poPct - prPct;
+        const deltaStr = `${delta >= 0 ? "+" : ""}${delta}%`;
+
+        // Directional arrowhead near posterior dot
+        const dir = xPo >= xPr ? 1 : -1;
+        const lineEnd = Math.abs(xPo - xPr) > 9 ? xPo - dir * 6 : xPo;
+
+        svgBody += `
+          <g class="viz-row-hit" data-viz-slug="${esc(sp.slug)}" data-viz-omitted="${isOmitted ? "1" : "0"}">
+            <title>${esc(rawTitle)}: Literature prior ${prPct}% → Posterior ${poPct}% (${deltaStr})${isOmitted ? " — down-weighted & omitted by default" : ""}</title>
+            <rect class="viz-hover-bg" x="0" y="${(cy - rowH / 2).toFixed(1)}" width="${W}" height="${rowH}" rx="4" fill="transparent"/>
+            <text x="${padL - 10}" y="${(cy + 3.8).toFixed(1)}" text-anchor="end" fill="${isOmitted ? "var(--muted)" : "var(--ink)"}" font-size="11.5" font-family="Geist, sans-serif" font-weight="${isOmitted ? "400" : "500"}">${esc(label)}</text>
+            <line x1="${xPr.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${lineEnd.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${isOmitted ? "1.6" : "2.4"}" ${isOmitted ? 'stroke-dasharray="3 3"' : ""}/>
+            <circle cx="${xPr.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.6"/>
+            <circle cx="${xPo.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isOmitted ? "4" : "4.8"}" fill="${col}"/>
+            <text x="${(padL + pw + 10).toFixed(1)}" y="${(cy + 3.8).toFixed(1)}" text-anchor="start" fill="${isOmitted ? "var(--muted)" : "var(--ink)"}" font-size="11" font-family="Geist Mono, monospace" font-weight="600">${poPct}% <tspan fill="${up && !isOmitted ? "var(--ok)" : "var(--muted)"}" font-weight="500">(${deltaStr})</tspan></text>
+          </g>
+        `;
+      });
+
+      slot.innerHTML = `
+        <div class="viz-panel">
+          <div class="viz-hdr">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="viz-title">Prior → Posterior shift</span>
+              <span class="viz-leg">
+                <span><i class="viz-dot-hollow"></i>12.8K prior</span>
+                <span><i class="viz-dot-solid"></i>Selected posterior</span>
+                ${priorOnly.length ? `<span><i class="viz-dot-down"></i>Down-weighted (omitted)</span>` : ""}
+              </span>
+            </div>
+            <button type="button" class="btn-sec" id="toggle-viz-btn" style="padding:2px 8px;font-size:11.5px;">${vizCollapsed ? "Show chart" : "Hide chart"}</button>
+          </div>
+          <div style="display:${vizCollapsed ? "none" : "block"};">
+            <svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bayesian prior to posterior probability shift chart">${svgBody}</svg>
+          </div>
+        </div>
+      `;
+
+      $("toggle-viz-btn").onclick = () => {
+        vizCollapsed = !vizCollapsed;
+        renderBuilderShiftViz(dec, primary, priorOnly);
+      };
+      slot.querySelectorAll(".viz-row-hit").forEach(g => {
+        g.onclick = () => {
+          const slug = g.dataset.vizSlug;
+          if (g.dataset.vizOmitted === "1") {
+            includedPriorOnly.add(slug);
+            expandedSkills.add(slug);
+            focusedSkillSlug = slug;
+            updateRouting();
+          } else {
+            expandedSkills.add(slug);
+            focusedSkillSlug = slug;
+            renderGeneratedSkills(lastDecision, lastEmerging);
+            const card = document.querySelector(`[data-skill-card="${CSS.escape(slug)}"]`);
+            if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        };
+      });
+    }
+
     function renderGeneratedSkills(dec, em) {
       const text = $("study-text").value;
       const hasEv = hasStudyEvidence(text, currentTables);
@@ -2049,6 +2199,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
         $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
         $("abstain-slot").innerHTML = "";
+        $("builder-viz-slot").innerHTML = "";
         $("prior-omitted-slot").innerHTML = "";
         $("skill-list").innerHTML = `
           <div class="empty-state">
@@ -2061,6 +2212,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       const { primary, priorOnly } = partitionActiveSkills(dec, text);
       const emActive = em.filter(x => x.active);
+      renderBuilderShiftViz(dec, primary, priorOnly);
 
       // Keep the top skill expanded automatically on first render so users immediately see real rules
       if (expandedSkills.size === 0 && primary.length > 0) {
