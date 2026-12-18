@@ -1577,6 +1577,7 @@ def build_bundle() -> None:
         <button type="button" class="nav-tab" data-view="mcp">MCP</button>
         <button type="button" class="nav-tab" data-view="methods">Methods</button>
         <button type="button" class="nav-tab" data-view="docs">Docs</button>
+        <button type="button" class="nav-tab" data-view="contact">Contact</button>
       </nav>
 
       <div class="nav-right">
@@ -1933,6 +1934,58 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         <p style="margin:0;font-size:13.5px;color:var(--ink-soft);">
           Developed by the <strong>Esfahani Lab</strong>, Department of Radiation Oncology, Stanford University School of Medicine. Released under the <strong>Apache 2.0</strong> license. Source code, v2026.Q4 empirical priors, and SHA-256 manifests are hosted at <a href="https://github.com/esfahanilab/oncoskills" target="_blank" style="color:var(--accent);">github.com/esfahanilab/oncoskills</a>.
         </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 6: CONTACT -->
+  <section class="view" id="view-contact">
+    <div class="page-narrow">
+      <div class="section-head">
+        <h1>Contact</h1>
+        <p>Questions about OncoSkills, clinical or computational oncology collaborations, institutional MCP/HPC deployments, or contributing new domain skills.</p>
+      </div>
+
+      <div class="surface-card" style="padding:22px 24px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);margin-bottom:4px;">Lead Contact</div>
+            <h3 style="margin:0;font-size:18px;">Mohammad Shahrokh Esfahani, PhD</h3>
+            <p style="margin:6px 0 0;font-size:14.4px;color:var(--ink-soft);">
+              Esfahani Lab · Department of Radiation Oncology<br/>
+              Stanford University School of Medicine, Stanford, CA
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <a class="btn-primary" href="mailto:shahrokh@stanford.edu" style="text-decoration:none;">Email shahrokh@stanford.edu</a>
+            <button type="button" class="btn-sec copy-snip-btn" data-copy-target="contact-email-raw">Copy email</button>
+            <span id="contact-email-raw" style="display:none;">shahrokh@stanford.edu</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="surface-card" style="padding:20px 24px;">
+        <h3>Links &amp; Contributions</h3>
+        <table class="ev-table">
+          <tbody>
+            <tr>
+              <td style="width:220px;color:var(--muted);font-weight:500;">Direct Inquiries</td>
+              <td class="mono"><a href="mailto:shahrokh@stanford.edu" style="color:var(--accent);text-decoration:none;">shahrokh@stanford.edu</a></td>
+            </tr>
+            <tr>
+              <td style="color:var(--muted);font-weight:500;">Esfahani Lab Website</td>
+              <td class="mono"><a href="https://esfahanilab.github.io/" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;">https://esfahanilab.github.io/ ↗</a></td>
+            </tr>
+            <tr>
+              <td style="color:var(--muted);font-weight:500;">Source Code &amp; Issues</td>
+              <td class="mono"><a href="https://github.com/esfahanilab/oncoskills" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;">https://github.com/esfahanilab/oncoskills ↗</a></td>
+            </tr>
+            <tr>
+              <td style="color:var(--muted);font-weight:500;">License</td>
+              <td>Apache 2.0 (open source; local processing with zero telemetry)</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
