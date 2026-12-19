@@ -466,6 +466,219 @@ class EmpiricalBayesRouter:
         )
 
 
+NEURAL_ARTIFACT_PATH = Path(__file__).resolve().parent / "neural_router_bge_2026q4.json"
+
+
+class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
+    """Optional local Neural Empirical-Bayes router (BGE-small Dual-Evidence + Symmetric NLI).
+
+    Requires optional dependencies: `pip install 'oncoskills[neural]'` (torch + transformers).
+    Mirrors the browser ONNX Web Worker (`Xenova/bge-small-en-v1.5` + `Xenova/nli-deberta-v3-xsmall`)
+    and uses the exact same 12,813-paper Beta-Binomial priors and local CSV schema likelihoods.
+    """
+
+    def __init__(
+        self,
+        artifact_path: Path | str | None = None,
+        neural_artifact_path: Path | str | None = None,
+        enable_nli: bool = True,
+        device: Optional[str] = None,
+    ) -> None:
+        super().__init__(artifact_path=artifact_path)
+        npath = Path(neural_artifact_path) if neural_artifact_path else NEURAL_ARTIFACT_PATH
+        self.neural = json.loads(npath.read_text(encoding="utf-8"))
+        self.enable_nli = enable_nli
+        self._device_req = device
+        self._emb_tok = None
+        self._emb_model = None
+        self._nli_tok = None
+        self._nli_model = None
+        self._device = None
+
+    def _ensure_models(self) -> None:
+        if self._emb_model is not None:
+            return
+        import torch
+        from transformers import AutoModel, AutoModelForSequenceClassification, AutoTokenizer
+
+        if self._device_req:
+            self._device = torch.device(self._device_req)
+        elif torch.backends.mps.is_available():
+            self._device = torch.device("mps")
+        elif torch.cuda.is_available():
+            self._device = torch.device("cuda")
+        else:
+            self._device = torch.device("cpu")
+        self._emb_tok = AutoTokenizer.from_pretrained(self.neural["embed_model_python"])
+        self._emb_model = AutoModel.from_pretrained(self.neural["embed_model_python"]).to(self._device).eval()
+        if self.enable_nli:
+            self._nli_tok = AutoTokenizer.from_pretrained(self.neural["nli_model_python"])
+            self._nli_model = AutoModelForSequenceClassification.from_pretrained(self.neural["nli_model_python"]).to(self._device).eval()
+
+    def _embed_text(self, text: str) -> List[float]:
+        import torch
+        import torch.nn.functional as F
+
+        self._ensure_models()
+        with torch.no_grad():
+            enc = self._emb_tok([text[:2000]], padding=True, truncation=True, max_length=384, return_tensors="pt")
+            enc = {k: v.to(self._device) for k, v in enc.items()}
+            out = self._emb_model(**enc)
+            emb = F.normalize(out.last_hidden_state[:, 0], p=2, dim=-1)[0].cpu().tolist()
+        return [float(x) for x in emb]
+
+    def _score_symmetric_nli(self, text: str, slugs: List[str]) -> Dict[str, Tuple[float, float]]:
+        import torch
+        import torch.nn.functional as F
+
+        if not self.enable_nli or not slugs:
+            return {}
+        self._ensure_models()
+        ncfg = self.neural.get("nli_config", {})
+        pos_tpl = ncfg.get("pos_template", "This study involves {topic}.")
+        neg_tpl = ncfg.get("neg_template", "This study does not involve {topic}.")
+        prem = text[:700]
+        p_arr, h_arr = [], []
+        for sk in slugs:
+            topic = self.neural["skill_models"][sk]["topic"]
+            p_arr.extend([prem, prem])
+            h_arr.extend([pos_tpl.format(topic=topic), neg_tpl.format(topic=topic)])
+        with torch.no_grad():
+            enc = self._nli_tok(p_arr, h_arr, padding=True, truncation=True, max_length=384, return_tensors="pt")
+            enc = {k: v.to(self._device) for k, v in enc.items()}
+            probs = F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist()
+        out: Dict[str, Tuple[float, float]] = {}
+        for i, sk in enumerate(slugs):
+            out[sk] = (float(probs[2 * i][1]), float(probs[2 * i + 1][1]))
+        return out
+
+    def route(
+        self,
+        text: str = "",
+        cohort_dir: Path | str | None = None,
+        setting: Optional[str] = None,
+        certainty_mode: str = "clinical",
+        evidence_grip: float = 1.0,
+        fn_fp_cost_ratio: Optional[float] = None,
+        abstain_threshold: Optional[float] = None,
+        include_transfer_skills: bool = True,
+        uniform_prior: bool = False,
+    ) -> RoutingDecision:
+        clean_txt = (text or "").strip()
+        if not clean_txt:
+            return super().route(
+                text=text, cohort_dir=cohort_dir, setting=setting, certainty_mode=certainty_mode,
+                evidence_grip=evidence_grip, fn_fp_cost_ratio=fn_fp_cost_ratio,
+                abstain_threshold=abstain_threshold, include_transfer_skills=include_transfer_skills,
+                uniform_prior=uniform_prior,
+            )
+
+        preset_ratio, preset_abstain = CERTAINTY_PRESETS.get(certainty_mode, CERTAINTY_PRESETS["clinical"])
+        cost_ratio = float(preset_ratio if fn_fp_cost_ratio is None else fn_fp_cost_ratio)
+        abstain_thr = float(preset_abstain if abstain_threshold is None else abstain_threshold)
+        grip = max(0.0, float(evidence_grip))
+        tau = 1.0 / (1.0 + max(cost_ratio, 1e-6))
+
+        emb = self._embed_text(clean_txt)
+        dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+
+        if setting:
+            set_post = self.infer_setting_posteriors(clean_txt, explicit_setting=setting)
+        else:
+            sm = self.neural["setting_model"]
+            raw_s = {c: sm["intercepts"][c] + dot(emb, sm["weights"][c]) for c in sm["classes"]}
+            ms = max(raw_s.values())
+            ex = {k: math.exp(v - ms) for k, v in raw_s.items()}
+            tot = sum(ex.values())
+            set_post = {k: ex[k] / tot for k in self.settings}
+        best_setting = max(set_post.items(), key=lambda kv: kv[1])[0]
+
+        schema_llrs, schema_ev = (
+            self.inspect_schema_likelihoods(cohort_dir)
+            if cohort_dir
+            else ({sk: 0.0 for sk in self.all_skills}, {sk: [] for sk in self.all_skills})
+        )
+        has_csv = any(v != 0.0 for v in schema_llrs.values())
+        n_words = len(clean_txt.split())
+        alpha_corpus = min(0.88, max(0.22, (n_words - 20.0) / 140.0))
+
+        ood = self.neural["ood_manifold"]
+        cent_sim = dot(emb, ood["centroid"])
+        sub_e = math.sqrt(sum(dot(emb, row) ** 2 for row in ood["subspace_basis"]))
+        target_skills = self.all_skills if include_transfer_skills else self.core_skills
+
+        s1_info: Dict[str, Tuple[float, Tuple[float, float], float, float]] = {}
+        max_proto_z = -99.0
+        for sk in target_skills:
+            if uniform_prior:
+                prior, ci95 = 0.5, (0.5, 0.5)
+            else:
+                prior = sum(set_post[st] * self.model["priors_by_setting"][st][sk]["mean"] for st in self.settings)
+                mix_var = 0.0
+                for st in self.settings:
+                    e = self.model["priors_by_setting"][st][sk]
+                    a_st, b_st, m_st = float(e["alpha"]), float(e["beta"]), float(e["mean"])
+                    mix_var += set_post[st] * ((a_st * b_st) / (((a_st + b_st) ** 2) * (a_st + b_st + 1.0)) + (m_st - prior) ** 2)
+                sd = math.sqrt(max(mix_var, 1e-12))
+                ci95 = (max(0.0, prior - 1.96 * sd), min(1.0, prior + 1.96 * sd))
+            sdm = self.neural["skill_models"][sk]
+            proto_z = (dot(emb, sdm["prototype"]) - sdm["proto_neg_mean"]) / max(0.025, sdm["proto_neg_std"])
+            max_proto_z = max(max_proto_z, proto_z)
+            llr_proto = sdm["proto_llr_offset"] + sdm["proto_llr_slope"] * proto_z
+            if sdm["weights"] is not None:
+                llr_corpus = sdm["llr_offset"] + sdm["slope"] * dot(emb, sdm["weights"])
+                llr_s1 = alpha_corpus * llr_corpus + (1.0 - alpha_corpus) * llr_proto
+            else:
+                llr_s1 = max(-2.5, min(5.0, llr_proto))
+            s1_info[sk] = (prior, ci95, llr_s1, proto_z)
+
+        is_ood = (not has_csv) and (
+            (max_proto_z < ood.get("ood_max_proto_z_cutoff", 0.35) and cent_sim < 0.72)
+            or (cent_sim < ood.get("ood_centroid_cutoff", 0.66) and sub_e < ood.get("ood_subspace_cutoff", 0.78) and max_proto_z < 0.40)
+        )
+
+        # Stage-2 Symmetric NLI on top candidates
+        nli_scores: Dict[str, Tuple[float, float]] = {}
+        if self.enable_nli and not is_ood:
+            ranked_s1 = sorted(target_skills, key=lambda s: _sigmoid(_logit(s1_info[s][0]) + s1_info[s][2]), reverse=True)
+            cands = list(dict.fromkeys(ranked_s1[:7] + [s for s in target_skills if s1_info[s][3] >= 1.4]))
+            nli_scores = self._score_symmetric_nli(clean_txt, cands)
+
+        ncfg = self.neural.get("nli_config", {})
+        w_pos, w_neg = float(ncfg.get("pos_weight", 3.0)), float(ncfg.get("neg_weight", 5.5))
+        results: List[SkillPosterior] = []
+        for sk in target_skills:
+            prior, ci95, llr_s1, _ = s1_info[sk]
+            llr_nli = 0.0
+            if sk in nli_scores:
+                ep, en = nli_scores[sk]
+                llr_nli = w_pos * max(0.0, ep - 0.15) - w_neg * max(0.0, en - 0.12)
+            text_llr = llr_s1 + llr_nli
+            s_llr = schema_llrs.get(sk, 0.0)
+            lp = _logit(prior)
+            post_text = _sigmoid(lp + grip * text_llr)
+            post_full = _sigmoid(lp + grip * (text_llr + s_llr))
+            results.append(
+                SkillPosterior(
+                    slug=sk, prior=prior, prior_ci95=ci95, text_llr=text_llr, schema_llr=s_llr,
+                    posterior_text_only=post_text, posterior=post_full, active=(post_full >= tau),
+                    schema_evidence=schema_ev.get(sk, []),
+                )
+            )
+        results.sort(key=lambda r: r.posterior, reverse=True)
+        max_post = results[0].posterior if results else 0.0
+        in_scope_prob = max(0.01, min(0.15, (cent_sim - 0.45) * 0.5)) if is_ood else max_post
+        abstained = is_ood or (max_post < abstain_thr) or (not any(r.active for r in results))
+        active_skills = [] if abstained else [r.slug for r in results if r.active]
+        return RoutingDecision(
+            inferred_setting=best_setting, setting_posteriors=set_post,
+            certainty_mode=certainty_mode if fn_fp_cost_ratio is None else "custom",
+            evidence_grip=grip, threshold_tau=tau, fn_fp_cost_ratio=cost_ratio,
+            abstained=abstained, in_scope_probability=in_scope_prob,
+            active_skills=active_skills, posteriors=results,
+        )
+
+
 def route_study(
     text: str = "",
     cohort_dir: Path | str | None = None,

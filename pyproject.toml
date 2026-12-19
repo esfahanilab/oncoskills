@@ -43,6 +43,11 @@ science = [
 dev = [
     "pytest>=7.0",
 ]
+neural = [
+    "torch>=2.1",
+    "transformers>=4.40",
+    "sentencepiece>=0.1.99",
+]
 
 [project.scripts]
 oncoskills = "oncoskills.cli:main"
@@ -57,4 +62,4 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-oncoskills = ["bayes_priors_2026q4.json", "studio_ui.html", "skills/*/*.md", "skills/*/*.py"]
+oncoskills = ["bayes_priors_2026q4.json", "neural_router_bge_2026q4.json", "emerging_quarters.json", "studio_ui.html", "skills/*/*.md", "skills/*/*.py"]

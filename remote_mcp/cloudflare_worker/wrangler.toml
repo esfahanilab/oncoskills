@@ -2,5 +2,8 @@ name = "oncoskills-mcp"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
-# Optional: set an auth token for gated deployments via:
+[ai]
+binding = "AI"
+
+# Optional: set an auth token for gated MCP deployments via:
 #   npx wrangler secret put MCP_AUTH_TOKEN

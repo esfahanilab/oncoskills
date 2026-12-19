@@ -526,6 +526,12 @@ def build_bundle() -> None:
     ]
 
     yearly_counts = _build_yearly_prior_counts(priors)
+    neural_path = PKG_SRC / "oncoskills" / "neural_router_bge_2026q4.json"
+    neural_model = (
+        json.loads(neural_path.read_text(encoding="utf-8"))
+        if neural_path.is_file()
+        else None
+    )
     em_quarters_path = PKG_SRC / "oncoskills" / "emerging_quarters.json"
     emerging_quarters = (
         json.loads(em_quarters_path.read_text(encoding="utf-8"))
@@ -538,6 +544,7 @@ def build_bundle() -> None:
         "version": __version__,
         "release": active_release,
         "priors_model": priors,
+        "neural_model": neural_model,
         "yearly_counts": yearly_counts,
         "skills": skills_payload,
         "emerging_skills": emerging_payload,
@@ -1378,6 +1385,64 @@ def build_bundle() -> None:
       font-weight: 600;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .engine-pill:hover { border-color: var(--border-strong); color: var(--ink); }
+    .engine-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); flex: 0 0 auto;
+    }
+    .engine-dot.ready { background: var(--ok); }
+    .engine-dot.loading { background: #C27803; animation: pulseDot 1.2s ease-in-out infinite; }
+    .engine-dot.llm { background: var(--accent); }
+    @keyframes pulseDot { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+    .llm-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .llm-panel.open { display: flex; }
+    .llm-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-family: var(--mono);
+      font-size: 11.8px;
+      outline: none;
+    }
+    .llm-input:focus { border-color: var(--accent); }
+    .bayes-trace {
+      margin-top: 7px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.4px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+      overflow-x: auto;
+    }
     select.clean-select {
       border: 1px solid var(--border-strong);
       background: var(--surface);
@@ -1995,7 +2060,13 @@ def build_bundle() -> None:
               <h2>Study design</h2>
               <div class="pane-sub" id="study-meta-line">Click any highlighted phrase to inspect its matching skill, or edit directly.</div>
             </div>
-            <button type="button" class="btn-sec" id="toggle-edit-btn">Edit text</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="engine-pill" id="engine-status-pill" title="Click to configure semantic routing engine (Local Neural ONNX vs Offline Fast vs Optional Edge/BYO-LLM)">
+                <span class="engine-dot loading" id="engine-dot"></span>
+                <span id="engine-pill-txt">Local Neural…</span>
+              </button>
+              <button type="button" class="btn-sec" id="toggle-edit-btn">Edit text</button>
+            </div>
           </div>
           <div class="pane-body" id="composer-box">
             <div id="study-highlight-wrap">
@@ -2022,6 +2093,32 @@ def build_bundle() -> None:
                 <span id="adv-chev">▾</span>
               </button>
               <div class="adv-body" id="adv-body">
+                <div class="adv-row">
+                  <label><span>Semantic text → LLR engine</span><span id="engine-detail-lbl" style="font-family:var(--mono);">BGE-small + NLI (local)</span></label>
+                  <div class="seg" id="engine-seg" role="group" aria-label="Semantic routing engine">
+                    <button type="button" data-engine="neural" class="active">Local Neural</button>
+                    <button type="button" data-engine="fast">Local Fast</button>
+                    <button type="button" data-engine="llm">Edge / BYO-LLM</button>
+                  </div>
+                  <div class="llm-panel" id="llm-panel">
+                    <div style="font-size:11.6px;color:var(--muted);line-height:1.45;">
+                      <strong>Zero-PHI guarantee:</strong> Only your study description text is sent to the selected semantic parser; local CSV files stay 100% in browser RAM. API keys remain in session memory only.
+                    </div>
+                    <select id="llm-provider" class="clean-select" aria-label="LLM provider">
+                      <option value="cloudflare">Cloudflare Edge AI (Stateless Worker)</option>
+                      <option value="openai">OpenAI (gpt-4o-mini · BYO key)</option>
+                      <option value="gemini">Google Gemini (gemini-2.0-flash · BYO key)</option>
+                      <option value="ollama">Local Ollama / OpenAI-compatible URL</option>
+                    </select>
+                    <input type="text" id="llm-endpoint" class="llm-input" placeholder="https://oncoskills-mcp.<account>.workers.dev/semantic-llr" />
+                    <input type="password" id="llm-api-key" class="llm-input" style="display:none;" placeholder="API key (kept in session memory only, never saved)" autocomplete="off" />
+                    <input type="text" id="llm-model" class="llm-input" style="display:none;" placeholder="Model ID (e.g., llama3.2, gpt-4o-mini)" />
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span id="llm-status-txt" style="font-size:11.5px;color:var(--muted);">Ready (falls back to Local Neural if unreachable)</span>
+                      <button type="button" class="btn-primary" id="llm-run-btn" style="padding:4px 10px;font-size:11.8px;">Analyze text</button>
+                    </div>
+                  </div>
+                </div>
                 <div class="adv-row">
                   <label><span>Sensitivity preset (Bayes-risk threshold τ)</span><span id="tau-readout" style="font-family:var(--mono);">τ = 0.20</span></label>
                   <div class="seg" role="group" aria-label="Certainty threshold preset">
@@ -2479,6 +2576,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
   (() => {
     const BUNDLE = window.ONCOSKILLS_BUNDLE;
     const MODEL = BUNDLE.priors_model;
+    const NEURAL = BUNDLE.neural_model || null;
     const SKILLS = BUNDLE.skills;
     const ALL_SKILLS = [...MODEL.core_skills, ...MODEL.transfer_skills];
     const CERTAINTY = {
@@ -2486,6 +2584,28 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       translational: [2.0, 0.30],
       clinical: [4.0, 0.25],
     };
+
+    // Hybrid Semantic Routing Engine state:
+    //   "neural" (default): 100% browser-local ONNX BGE-small + Symmetric DeBERTa-v3-xsmall NLI
+    //   "fast"            : instant zero-download offline TF-IDF lexical fallback
+    //   "llm"             : optional stateless Cloudflare Edge AI or BYO-LLM (non-PHI text only; CSVs stay in RAM)
+    let currentEngine = NEURAL ? "neural" : "fast";
+    let neuralState = NEURAL ? "loading" : "unavailable"; // loading | bge_ready | nli_ready | offline
+    let neuralWorker = null;
+    let neuralReqSeq = 0;
+    let neuralDebounceTimer = null;
+    const neuralEmbCache = new Map(); // text -> Float32Array(384)
+    const neuralNliCache = new Map(); // text -> { slug: { ep, en } }
+    const llmResultCache = new Map(); // provider::text -> parsed JSON
+    let llmDebounceTimer = null;
+    let llmInFlight = false;
+
+    function dotVec(a, b) {
+      let s = 0.0;
+      const n = Math.min(a.length, b.length);
+      for (let i = 0; i < n; i++) s += a[i] * b[i];
+      return s;
+    }
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
@@ -2781,17 +2901,29 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
         const tm = MODEL.skill_text_models[sk];
         let rawLin = 0.0;
-        for (const t in vec) { if (t in tm.weights) rawLin += vec[t] * tm.weights[t]; }
-        const textLlr = hasText ? (tm.llr_offset + tm.slope * rawLin + (domAdj[sk] || 0.0)) : 0.0;
+        const contribs = [];
+        for (const t in vec) {
+          if (t in tm.weights) {
+            const c = vec[t] * tm.weights[t];
+            rawLin += c;
+            if (Math.abs(c) >= 0.08) contribs.push([t, c * tm.slope]);
+          }
+        }
+        contribs.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+        const domDelta = domAdj[sk] || 0.0;
+        const textLlr = hasText ? (tm.llr_offset + tm.slope * rawLin + domDelta) : 0.0;
         const schemaLlr = sLlrs[sk] || 0.0;
 
         const lp = logit(prior);
         const postText = sigmoid(lp + grip * textLlr);
         const postFull = sigmoid(lp + grip * (textLlr + schemaLlr));
+        const topTermsStr = contribs.slice(0, 3).map(([w, v]) => `${w} (${v >= 0 ? "+" : ""}${v.toFixed(2)})`).join(", ");
         results.push({
           slug: sk, prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
           posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
           schema_evidence: sEv[sk] || [],
+          engine: "fast",
+          math_trace: `Lexical LLR ${textLlr >= 0 ? "+" : ""}${textLlr.toFixed(2)}${topTermsStr ? ` [${topTermsStr}]` : ""}${domDelta ? ` · rule ${domDelta >= 0 ? "+" : ""}${domDelta.toFixed(1)}` : ""}`,
         });
       }
       results.sort((a, b) => b.posterior - a.posterior);
@@ -2801,6 +2933,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       for (const r of results) r.active = activeSkills.includes(r.slug);
 
       return {
+        engine: "fast",
         inferred_setting: bestSetting,
         setting_posteriors: setPost,
         certainty_mode: mode,
@@ -2811,6 +2944,224 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         prior_window_papers: winInfo.nPapers,
         abstained,
         in_scope_probability: maxPost,
+        active_skills: activeSkills,
+        posteriors: results,
+      };
+    }
+
+    // Exact JS port of Neural Empirical-Bayes Router (BGE-small Dual-Evidence + Symmetric DeBERTa-v3-xsmall NLI)
+    function routeStudyNeural(text, emb, nliMap, tables, mode, grip, winOpts) {
+      if (!NEURAL || !emb) return routeStudy(text, tables, mode, grip, winOpts);
+      const [costRatio, abstainThr] = CERTAINTY[mode] || CERTAINTY.clinical;
+      const tau = 1.0 / (1.0 + costRatio);
+      const yS = winOpts ? winOpts.start : 2010;
+      const yE = winOpts ? winOpts.end : 2026;
+      const useDecay = winOpts ? Boolean(winOpts.decay) : true;
+      const winInfo = computePriorsForWindow(yS, yE, useDecay);
+      const priorsBySetting = winInfo.priorsBySetting;
+
+      const cleanTxt = (text || "").trim();
+      const hasText = Boolean(cleanTxt);
+      const nWords = hasText ? cleanTxt.split(/\s+/).length : 0;
+      // Smooth continuous length-adaptive blend between 12.8K corpus abstract LLR and methodology prototype LLR
+      const alphaCorpus = Math.min(0.88, Math.max(0.22, (nWords - 20.0) / 140.0));
+
+      // Setting posteriors from BGE embedding
+      const sm = NEURAL.setting_model;
+      const rawSet = {};
+      let maxSetS = -Infinity;
+      for (const cls of sm.classes) {
+        const s = sm.intercepts[cls] + dotVec(emb, sm.weights[cls]);
+        rawSet[cls] = s;
+        if (s > maxSetS) maxSetS = s;
+      }
+      const setPost = {};
+      let totSet = 0;
+      for (const st of MODEL.settings) {
+        setPost[st] = Math.exp((rawSet[st] ?? 0) - maxSetS);
+        totSet += setPost[st];
+      }
+      let bestSetting = MODEL.settings[0], bestSetP = -1;
+      for (const st of MODEL.settings) {
+        setPost[st] /= (totSet || 1);
+        if (setPost[st] > bestSetP) { bestSetP = setPost[st]; bestSetting = st; }
+      }
+
+      // Principled Oncology Manifold OOD Gate
+      const ood = NEURAL.ood_manifold;
+      const centSim = dotVec(emb, ood.centroid);
+      let subSq = 0.0;
+      for (const row of ood.subspace_basis) {
+        const p = dotVec(emb, row);
+        subSq += p * p;
+      }
+      const subEnergy = Math.sqrt(subSq);
+
+      const { llrs: sLlrs, ev: sEv } = inspectSchemaLikelihoods(tables);
+      const hasCsv = tables && tables.length > 0;
+      const ncfg = NEURAL.nli_config || { pos_weight: 3.0, neg_weight: 5.5 };
+      const hasNli = Boolean(nliMap && Object.keys(nliMap).length > 0);
+
+      let maxProtoZ = -99.0;
+      const results = [];
+      for (const sk of ALL_SKILLS) {
+        let prior = 0.0;
+        for (const st of MODEL.settings) prior += setPost[st] * priorsBySetting[st][sk].mean;
+        let mixVar = 0.0;
+        for (const st of MODEL.settings) {
+          const e = priorsBySetting[st][sk];
+          const a = e.alpha, b = e.beta, m = e.mean;
+          const v = (a * b) / (((a + b) ** 2) * (a + b + 1.0));
+          mixVar += setPost[st] * (v + (m - prior) ** 2);
+        }
+        const sd = Math.sqrt(Math.max(mixVar, 1e-12));
+        const ci95 = [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
+
+        const sdm = NEURAL.skill_models[sk];
+        const protoSim = dotVec(emb, sdm.prototype);
+        const protoZ = (protoSim - sdm.proto_neg_mean) / Math.max(0.025, sdm.proto_neg_std);
+        if (protoZ > maxProtoZ) maxProtoZ = protoZ;
+
+        const llrProto = sdm.proto_llr_offset + sdm.proto_llr_slope * protoZ;
+        let llrCorpus = 0.0;
+        let llrS1 = 0.0;
+        if (hasText) {
+          if (sdm.weights) {
+            llrCorpus = sdm.llr_offset + sdm.slope * dotVec(emb, sdm.weights);
+            llrS1 = alphaCorpus * llrCorpus + (1.0 - alphaCorpus) * llrProto;
+          } else {
+            llrS1 = Math.max(-2.5, Math.min(5.0, llrProto));
+          }
+        }
+
+        const nliRec = (nliMap && nliMap[sk]) ? nliMap[sk] : null;
+        let llrNli = 0.0;
+        if (nliRec) {
+          llrNli = ncfg.pos_weight * Math.max(0.0, nliRec.ep - 0.15) - ncfg.neg_weight * Math.max(0.0, nliRec.en - 0.12);
+        }
+        const textLlr = llrS1 + llrNli;
+        const schemaLlr = sLlrs[sk] || 0.0;
+
+        const lp = logit(prior);
+        const postText = sigmoid(lp + grip * textLlr);
+        const postFull = sigmoid(lp + grip * (textLlr + schemaLlr));
+
+        const traceParts = [];
+        if (sdm.weights) traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
+        traceParts.push(`proto z=${protoZ >= 0 ? "+" : ""}${protoZ.toFixed(1)}`);
+        if (nliRec) traceParts.push(`NLI E+=${nliRec.ep.toFixed(2)}, E−=${nliRec.en.toFixed(2)}`);
+        results.push({
+          slug: sk, prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
+          schema_evidence: sEv[sk] || [],
+          proto_z: protoZ,
+          llr_s1: llrS1,
+          llr_nli: llrNli,
+          nli_ep: nliRec ? nliRec.ep : null,
+          nli_en: nliRec ? nliRec.en : null,
+          engine: hasNli ? "neural_bge_nli" : "neural_bge",
+          math_trace: `${hasNli ? "BGE+NLI" : "BGE"} LLR ${textLlr >= 0 ? "+" : ""}${textLlr.toFixed(2)} [${traceParts.join(" · ")}]`,
+        });
+      }
+
+      results.sort((a, b) => b.posterior - a.posterior);
+      const maxPost = results.length ? results[0].posterior : 0.0;
+      const isOodText = hasText && !hasCsv && (
+        (maxProtoZ < (ood.ood_max_proto_z_cutoff ?? 0.35) && centSim < 0.72) ||
+        (centSim < (ood.ood_centroid_cutoff ?? 0.66) && subEnergy < (ood.ood_subspace_cutoff ?? 0.78) && maxProtoZ < 0.40)
+      );
+      const abstained = isOodText || (maxPost < abstainThr);
+      const activeSkills = abstained ? [] : results.filter(r => r.active).map(r => r.slug);
+      for (const r of results) r.active = activeSkills.includes(r.slug);
+
+      return {
+        engine: hasNli ? "neural_bge_nli" : "neural_bge",
+        inferred_setting: bestSetting,
+        setting_posteriors: setPost,
+        certainty_mode: mode,
+        evidence_grip: grip,
+        threshold_tau: tau,
+        fn_fp_cost_ratio: costRatio,
+        prior_window: winInfo.label,
+        prior_window_papers: winInfo.nPapers,
+        abstained,
+        ood_reason: isOodText ? `Outside 12.8K oncology embedding manifold (centroid=${centSim.toFixed(2)}, max proto z=${maxProtoZ.toFixed(1)})` : "",
+        in_scope_probability: isOodText ? Math.max(0.01, Math.min(0.15, (centSim - 0.45) * 0.5)) : maxPost,
+        active_skills: activeSkills,
+        posteriors: results,
+      };
+    }
+
+    // Optional Edge / BYO-LLM Semantic Likelihood Fusion into Exact 12.8K Empirical-Bayes Prior + Local CSV Schema
+    function routeStudyLlm(text, llmParsed, tables, mode, grip, winOpts) {
+      const [costRatio, abstainThr] = CERTAINTY[mode] || CERTAINTY.clinical;
+      const tau = 1.0 / (1.0 + costRatio);
+      const yS = winOpts ? winOpts.start : 2010;
+      const yE = winOpts ? winOpts.end : 2026;
+      const useDecay = winOpts ? Boolean(winOpts.decay) : true;
+      const winInfo = computePriorsForWindow(yS, yE, useDecay);
+      const priorsBySetting = winInfo.priorsBySetting;
+
+      const validSet = MODEL.settings.includes(llmParsed.inferred_setting) ? llmParsed.inferred_setting : "Translational";
+      const setPost = Object.fromEntries(MODEL.settings.map(st => [st, st === validSet ? 0.88 : 0.12 / Math.max(1, MODEL.settings.length - 1)]));
+      const { llrs: sLlrs, ev: sEv } = inspectSchemaLikelihoods(tables);
+      const hasCsv = tables && tables.length > 0;
+      const skillMap = llmParsed.skills || {};
+
+      const results = [];
+      for (const sk of ALL_SKILLS) {
+        let prior = 0.0;
+        for (const st of MODEL.settings) prior += setPost[st] * priorsBySetting[st][sk].mean;
+        let mixVar = 0.0;
+        for (const st of MODEL.settings) {
+          const e = priorsBySetting[st][sk];
+          const a = e.alpha, b = e.beta, m = e.mean;
+          const v = (a * b) / (((a + b) ** 2) * (a + b + 1.0));
+          mixVar += setPost[st] * (v + (m - prior) ** 2);
+        }
+        const sd = Math.sqrt(Math.max(mixVar, 1e-12));
+        const ci95 = [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
+
+        const rec = skillMap[sk] || { status: "absent", confidence: 0.5, quote: "" };
+        const st = String(rec.status || "absent").toLowerCase();
+        const conf = Math.max(0.1, Math.min(1.0, Number(rec.confidence ?? 0.8)));
+        let textLlr = -1.1;
+        if (st === "present") textLlr = 4.6 * conf;
+        else if (st === "negated") textLlr = -5.8 * conf;
+        const schemaLlr = sLlrs[sk] || 0.0;
+
+        const lp = logit(prior);
+        const postText = sigmoid(lp + grip * textLlr);
+        const postFull = sigmoid(lp + grip * (textLlr + schemaLlr));
+        const q = rec.quote ? ` — "${String(rec.quote).slice(0, 70)}"` : "";
+        results.push({
+          slug: sk, prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
+          schema_evidence: sEv[sk] || [],
+          engine: "llm",
+          math_trace: `LLM LLR ${textLlr >= 0 ? "+" : ""}${textLlr.toFixed(2)} [${st} (${Math.round(conf * 100)}%)${q}]`,
+        });
+      }
+      results.sort((a, b) => b.posterior - a.posterior);
+      const maxPost = results.length ? results[0].posterior : 0.0;
+      const ood = (llmParsed.in_scope_oncology === false) && !hasCsv;
+      const abstained = ood || (maxPost < abstainThr);
+      const activeSkills = abstained ? [] : results.filter(r => r.active).map(r => r.slug);
+      for (const r of results) r.active = activeSkills.includes(r.slug);
+
+      return {
+        engine: "llm",
+        inferred_setting: validSet,
+        setting_posteriors: setPost,
+        certainty_mode: mode,
+        evidence_grip: grip,
+        threshold_tau: tau,
+        fn_fp_cost_ratio: costRatio,
+        prior_window: winInfo.label,
+        prior_window_papers: winInfo.nPapers,
+        abstained,
+        ood_reason: ood ? (llmParsed.out_of_scope_reason || "LLM semantic parser flagged prompt as outside computational oncology.") : "",
+        in_scope_probability: ood ? 0.05 : maxPost,
         active_skills: activeSkills,
         posteriors: results,
       };
@@ -2848,13 +3199,14 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       return { name, cols, rows };
     }
 
-    function evaluateEmergingSkills(text, tables) {
+    function evaluateEmergingSkills(text, tables, emb) {
       const low = (text || "").toLowerCase();
       const colsLow = new Set();
       for (const tbl of (tables || [])) {
         for (const c of (tbl.cols || [])) colsLow.add(String(c).trim().toLowerCase());
       }
       const list = BUNDLE.emerging_skills || [];
+      const emModels = (NEURAL && NEURAL.emerging_models) || {};
       const out = [];
       for (const sp of list) {
         let kwHits = 0;
@@ -2864,8 +3216,20 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         const schHits = sp.schema_tokens.filter(t => colsLow.has(t));
         let llr = 0.0;
         const ev = [];
+        const emd = emModels[sp.slug];
+        if (emb && emd && emd.prototype) {
+          const sim = dotVec(emb, emd.prototype);
+          const pz = (sim - emd.proto_neg_mean) / Math.max(0.025, emd.proto_neg_std);
+          if (pz >= 2.2) {
+            const semLlr = Math.min(5.0, Math.max(0.0, emd.proto_llr_offset + emd.proto_llr_slope * pz));
+            if (semLlr > 0.6) {
+              llr += semLlr;
+              ev.push(`BGE semantic prototype z=${pz.toFixed(1)}`);
+            }
+          }
+        }
         if (kwHits >= 1) {
-          llr += Math.min(5.2, 2.8 + 1.1 * (kwHits - 1));
+          llr = Math.max(llr, Math.min(5.2, 2.8 + 1.1 * (kwHits - 1)));
           ev.push(`${kwHits} emerging domain cue(s) in study text`);
         }
         if (schHits.length) {
@@ -3151,7 +3515,10 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           try { return new RegExp(pat, "i").test(text || ""); } catch { return false; }
         });
         const hasSchema = (sp.schema_evidence || []).length > 0;
-        const downWeighted = sp.posterior < sp.prior - 0.08 && !hasTextTrigger && !hasSchema;
+        const isSemanticEngine = dec.engine && dec.engine !== "fast";
+        const downWeighted = isSemanticEngine
+          ? (sp.posterior < sp.prior - 0.08 && sp.text_llr <= 0 && !hasSchema)
+          : (sp.posterior < sp.prior - 0.08 && !hasTextTrigger && !hasSchema);
         if (downWeighted && !includedPriorOnly.has(sp.slug)) {
           priorOnly.push(sp);
         } else {
@@ -3362,7 +3729,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
 
       $("abstain-slot").innerHTML = dec.abstained
-        ? `<div class="abstain-box"><strong>Out of computational oncology scope:</strong> Highest posterior (${(100 * dec.in_scope_probability).toFixed(1)}%) is below the abstention floor. Add assay or analysis details, or attach local CSV headers.</div>`
+        ? `<div class="abstain-box"><strong>Out of computational oncology scope:</strong> ${esc(dec.ood_reason || `Highest posterior (${(100 * dec.in_scope_probability).toFixed(1)}%) is below the abstention floor.`)} Add oncology assay or analysis details, or attach local CSV headers.</div>`
         : "";
 
       const list = $("skill-list");
@@ -3419,6 +3786,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
               <div class="detail-block">
                 <h4>Why selected</h4>
                 <p>${esc(whyParts.join(" "))}</p>
+                <div class="bayes-trace">Prior ○ ${prVal.toFixed(1)}% (logit ${logit(sp.prior).toFixed(2)}, ${esc(dec.inferred_setting)}) → ${esc(sp.math_trace || `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}`)}${sp.schema_llr ? ` → CSV +${sp.schema_llr.toFixed(2)}` : ""} → Final ● ${poVal.toFixed(1)}% (γ=${dec.evidence_grip.toFixed(2)}, τ=${(dec.threshold_tau * 100).toFixed(0)}%)</div>
               </div>
               ${scopeNote ? `
                 <div class="scope-callout">
@@ -3675,10 +4043,333 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       });
     }
 
-    function updateRouting() {
+    function syncEnginePill() {
+      const dot = $("engine-dot");
+      const txt = $("engine-pill-txt");
+      const lbl = $("engine-detail-lbl");
+      if (!dot || !txt) return;
+      dot.className = "engine-dot";
+      if (currentEngine === "llm") {
+        dot.classList.add("llm");
+        const prov = ($("llm-provider")?.value) || "cloudflare";
+        const pLbl = prov === "cloudflare" ? "Edge AI" : (prov === "openai" ? "OpenAI" : (prov === "gemini" ? "Gemini" : "Ollama"));
+        txt.textContent = llmInFlight ? `${pLbl} · analyzing…` : `LLM (${pLbl})`;
+        if (lbl) lbl.textContent = `${pLbl} semantic parser (text only)`;
+      } else if (currentEngine === "fast" || !NEURAL) {
+        dot.classList.add("ready");
+        txt.textContent = "Local Fast";
+        if (lbl) lbl.textContent = "1,735-term TF-IDF (offline)";
+      } else {
+        if (neuralState === "nli_ready") {
+          dot.classList.add("ready");
+          txt.textContent = "Local Neural (BGE+NLI)";
+          if (lbl) lbl.textContent = "BGE-small + DeBERTa NLI (local ONNX)";
+        } else if (neuralState === "bge_ready") {
+          dot.classList.add("ready");
+          txt.textContent = "Local Neural (BGE)";
+          if (lbl) lbl.textContent = "BGE-small ready · loading NLI verifier…";
+        } else if (neuralState === "offline") {
+          txt.textContent = "Local Fast (Offline)";
+          if (lbl) lbl.textContent = "Offline fallback (CDN unreachable)";
+        } else {
+          dot.classList.add("loading");
+          txt.textContent = "Local Neural · loading…";
+          if (lbl) lbl.textContent = "Loading local ONNX (~34 MB, cached)";
+        }
+      }
+    }
+
+    function initNeuralWorker() {
+      if (!NEURAL || neuralWorker || typeof Worker === "undefined") return;
+      const embModelId = NEURAL.embed_model_browser || "Xenova/bge-small-en-v1.5";
+      const nliModelId = NEURAL.nli_model_browser || "Xenova/nli-deberta-v3-xsmall";
+      const workerCode = `
+        import { env, pipeline, AutoTokenizer, AutoModelForSequenceClassification } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.2/dist/transformers.min.js";
+        env.allowLocalModels = false;
+        env.useBrowserCache = true;
+        if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+          env.backends.onnx.wasm.numThreads = 1;
+        }
+        let embedder = null;
+        let nliTok = null;
+        let nliModel = null;
+        let entIdx = 1;
+
+        async function boot() {
+          try {
+            embedder = await pipeline("feature-extraction", ${JSON.stringify(embModelId)}, { dtype: "q8" });
+            self.postMessage({ type: "status", stage: "bge_ready" });
+          } catch (err) {
+            self.postMessage({ type: "status", stage: "offline", error: String(err) });
+            return;
+          }
+          try {
+            nliTok = await AutoTokenizer.from_pretrained(${JSON.stringify(nliModelId)});
+            nliModel = await AutoModelForSequenceClassification.from_pretrained(${JSON.stringify(nliModelId)}, { dtype: "q8" });
+            const id2 = (nliModel.config && nliModel.config.id2label) || {};
+            for (const [k, v] of Object.entries(id2)) {
+              if (String(v).toLowerCase().includes("entail")) entIdx = Number(k);
+            }
+            self.postMessage({ type: "status", stage: "nli_ready" });
+          } catch (err) {
+            self.postMessage({ type: "nli_unavailable", error: String(err) });
+          }
+        }
+
+        function softmaxEntail(logitsData, nRows, nCols, eIdx) {
+          const out = new Array(nRows);
+          for (let r = 0; r < nRows; r++) {
+            const off = r * nCols;
+            let mx = -Infinity;
+            for (let c = 0; c < nCols; c++) {
+              const v = logitsData[off + c];
+              if (v > mx) mx = v;
+            }
+            let sum = 0;
+            for (let c = 0; c < nCols; c++) sum += Math.exp(logitsData[off + c] - mx);
+            out[r] = Math.exp(logitsData[off + eIdx] - mx) / (sum || 1);
+          }
+          return out;
+        }
+
+        self.onmessage = async (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === "embed" && embedder) {
+            try {
+              const out = await embedder(msg.text.slice(0, 2000), { pooling: "cls", normalize: true });
+              self.postMessage({ type: "embed", reqId: msg.reqId, text: msg.text, emb: Array.from(out.data) });
+            } catch (err) {
+              self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
+            }
+          } else if (msg.type === "nli" && nliTok && nliModel) {
+            try {
+              const pairs = msg.pairs || [];
+              if (!pairs.length) return;
+              const prem = msg.text.slice(0, 700);
+              const pArr = [];
+              const hArr = [];
+              for (const item of pairs) {
+                pArr.push(prem, prem);
+                hArr.push(item.posHyp, item.negHyp);
+              }
+              const inputs = nliTok(pArr, { text_pair: hArr, padding: true, truncation: true });
+              const res = await nliModel(inputs);
+              const dims = res.logits.dims;
+              const nRows = dims[0], nCols = dims[1];
+              const entProbs = softmaxEntail(res.logits.data, nRows, nCols, entIdx);
+              const scores = {};
+              for (let i = 0; i < pairs.length; i++) {
+                scores[pairs[i].slug] = { ep: entProbs[2 * i], en: entProbs[2 * i + 1] };
+              }
+              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores });
+            } catch (err) {
+              self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
+            }
+          }
+        };
+        boot();
+      `;
+      try {
+        const blob = new Blob([workerCode], { type: "application/javascript" });
+        neuralWorker = new Worker(URL.createObjectURL(blob), { type: "module" });
+        neuralWorker.onerror = () => {
+          neuralState = "offline";
+          syncEnginePill();
+        };
+        neuralWorker.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === "status") {
+            neuralState = msg.stage;
+            syncEnginePill();
+            if ((msg.stage === "bge_ready" || msg.stage === "nli_ready") && currentEngine === "neural") {
+              scheduleNeuralInference($("study-text").value, true);
+            }
+          } else if (msg.type === "embed" && msg.emb) {
+            if (neuralEmbCache.size > 40) neuralEmbCache.delete(neuralEmbCache.keys().next().value);
+            neuralEmbCache.set(msg.text, msg.emb);
+            if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
+              updateRouting(true);
+              dispatchNliForCandidates(msg.text, msg.emb);
+            }
+          } else if (msg.type === "nli" && msg.scores) {
+            if (neuralNliCache.size > 40) neuralNliCache.delete(neuralNliCache.keys().next().value);
+            neuralNliCache.set(msg.text, msg.scores);
+            if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
+              updateRouting(true);
+            }
+          }
+        };
+      } catch {
+        neuralState = "offline";
+        syncEnginePill();
+      }
+    }
+
+    function dispatchNliForCandidates(cleanTxt, emb) {
+      if (!neuralWorker || neuralState !== "nli_ready" || !NEURAL || !emb) return;
+      if (neuralNliCache.has(cleanTxt)) return;
+      // Score Stage-1 first to select the top 7 candidates + any skill with proto_z >= 1.4
+      const dec1 = routeStudyNeural(cleanTxt, emb, null, currentTables, currentMode, currentGrip, currentWindow);
+      if (dec1.abstained && dec1.ood_reason) return;
+      const ncfg = NEURAL.nli_config || { pos_template: "This study involves {topic}.", neg_template: "This study does not involve {topic}." };
+      const candSet = new Set();
+      dec1.posteriors.slice(0, 7).forEach(p => candSet.add(p.slug));
+      dec1.posteriors.forEach(p => { if ((p.proto_z ?? -9) >= 1.4) candSet.add(p.slug); });
+      const pairs = [...candSet].map(slug => {
+        const topic = (NEURAL.skill_models[slug] && NEURAL.skill_models[slug].topic) || slug;
+        return {
+          slug,
+          posHyp: ncfg.pos_template.replace("{topic}", topic),
+          negHyp: ncfg.neg_template.replace("{topic}", topic),
+        };
+      });
+      if (pairs.length) {
+        neuralWorker.postMessage({ type: "nli", reqId: ++neuralReqSeq, text: cleanTxt, pairs });
+      }
+    }
+
+    function scheduleNeuralInference(rawText, immediate = false) {
+      const cleanTxt = (rawText || "").trim();
+      if (!NEURAL || !neuralWorker || currentEngine !== "neural" || cleanTxt.length < 8) return;
+      if (neuralState !== "bge_ready" && neuralState !== "nli_ready") return;
+      if (neuralEmbCache.has(cleanTxt)) {
+        if (neuralState === "nli_ready" && !neuralNliCache.has(cleanTxt)) {
+          dispatchNliForCandidates(cleanTxt, neuralEmbCache.get(cleanTxt));
+        }
+        return;
+      }
+      clearTimeout(neuralDebounceTimer);
+      neuralDebounceTimer = setTimeout(() => {
+        if (!neuralWorker) return;
+        neuralWorker.postMessage({ type: "embed", reqId: ++neuralReqSeq, text: cleanTxt });
+      }, immediate ? 10 : 180);
+    }
+
+    function buildLlmSystemPrompt() {
+      const skillLines = ALL_SKILLS.map(slug => {
+        const sk = SKILLS[slug] || {};
+        const topic = (NEURAL && NEURAL.skill_models[slug] && NEURAL.skill_models[slug].topic) || sk.summary || slug;
+        return `- ${slug}: ${topic}`;
+      }).join("\n");
+      return (
+        "You are a calibrated computational oncology study-design parser. " +
+        "Given a non-PHI research study description, output STRICT JSON (no markdown fences) with schema:\n" +
+        '{"in_scope_oncology": true|false, "out_of_scope_reason": "", "inferred_setting": "Clinical"|"Translational"|"Pre-Clinical"|"Basic Science"|"Computational", ' +
+        '"skills": {"<slug>": {"status": "present"|"negated"|"absent", "confidence": 0.0-1.0, "quote": "short phrase"}}}\n' +
+        "Rules:\n" +
+        "1. Mark status='negated' if the user explicitly excludes or says NOT to perform that analysis (e.g., 'NOT a survival study').\n" +
+        "2. Mark status='present' ONLY for skills genuinely implicated by the study description (including synonyms/platforms like Visium/Xenium/Olink/Cytek/snRNA-seq).\n" +
+        "3. Omit skills that are 'absent' to keep JSON compact; set in_scope_oncology=false for non-oncology topics (sales, agriculture, chess, cooking, etc.).\n" +
+        "Available skill slugs:\n" + skillLines
+      );
+    }
+
+    async function requestLlmSemantic(rawText) {
+      const cleanTxt = (rawText || "").trim();
+      if (cleanTxt.length < 8) return;
+      const prov = $("llm-provider").value;
+      const cacheKey = `${prov}::${cleanTxt}`;
+      if (llmResultCache.has(cacheKey)) { updateRouting(true); return; }
+
+      const ep = ($("llm-endpoint").value || "").trim();
+      const key = ($("llm-api-key").value || "").trim();
+      const mdl = ($("llm-model").value || "").trim();
+      const statusEl = $("llm-status-txt");
+
+      if (prov === "cloudflare" && !ep) {
+        if (statusEl) statusEl.textContent = "Enter your Cloudflare Worker /semantic-llr URL above.";
+        return;
+      }
+      if ((prov === "openai" || prov === "gemini") && !key) {
+        if (statusEl) statusEl.textContent = `Enter a ${prov === "openai" ? "OpenAI" : "Gemini"} API key (session memory only).`;
+        return;
+      }
+
+      llmInFlight = true;
+      syncEnginePill();
+      if (statusEl) statusEl.textContent = "Analyzing non-PHI study text…";
+
+      try {
+        let parsed = null;
+        if (prov === "cloudflare") {
+          const r = await fetch(ep, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: cleanTxt }),
+          });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          parsed = await r.json();
+        } else if (prov === "gemini") {
+          const modelId = mdl || "gemini-2.0-flash";
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(key)}`;
+          const r = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: buildLlmSystemPrompt() + "\n\nStudy description:\n" + cleanTxt }] }],
+              generationConfig: { temperature: 0, responseMimeType: "application/json" },
+            }),
+          });
+          if (!r.ok) throw new Error(`Gemini HTTP ${r.status}`);
+          const d = await r.json();
+          const rawJson = d?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          parsed = JSON.parse(rawJson.replace(/^```json\s*|\s*```$/g, ""));
+        } else {
+          const url = prov === "openai"
+            ? "https://api.openai.com/v1/chat/completions"
+            : (ep || "http://localhost:11434/v1/chat/completions");
+          const modelId = mdl || (prov === "openai" ? "gpt-4o-mini" : "llama3.2");
+          const headers = { "Content-Type": "application/json" };
+          if (key) headers.Authorization = `Bearer ${key}`;
+          const r = await fetch(url, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model: modelId,
+              temperature: 0,
+              response_format: { type: "json_object" },
+              messages: [
+                { role: "system", content: buildLlmSystemPrompt() },
+                { role: "user", content: cleanTxt },
+              ],
+            }),
+          });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = await r.json();
+          const rawJson = d?.choices?.[0]?.message?.content || "{}";
+          parsed = JSON.parse(rawJson.replace(/^```json\s*|\s*```$/g, ""));
+        }
+        if (parsed && typeof parsed === "object") {
+          if (llmResultCache.size > 30) llmResultCache.delete(llmResultCache.keys().next().value);
+          llmResultCache.set(cacheKey, parsed);
+          if (statusEl) statusEl.textContent = "Updated Bayesian posteriors from LLM semantic parser.";
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `LLM unreachable (${err.message}) — using Local Neural fallback.`;
+      } finally {
+        llmInFlight = false;
+        syncEnginePill();
+        updateRouting(true);
+      }
+    }
+
+    function updateRouting(skipAsyncDispatch = false) {
       const text = $("study-text").value;
-      const dec = routeStudy(text, currentTables, currentMode, currentGrip, currentWindow);
-      const em = evaluateEmergingSkills(text, currentTables);
+      const cleanTxt = (text || "").trim();
+      const prov = ($("llm-provider")?.value) || "cloudflare";
+      const llmCached = llmResultCache.get(`${prov}::${cleanTxt}`);
+      const embCached = neuralEmbCache.get(cleanTxt);
+      const nliCached = neuralNliCache.get(cleanTxt);
+
+      let dec;
+      if (currentEngine === "llm" && llmCached) {
+        dec = routeStudyLlm(text, llmCached, currentTables, currentMode, currentGrip, currentWindow);
+      } else if (currentEngine !== "fast" && embCached) {
+        dec = routeStudyNeural(text, embCached, nliCached || null, currentTables, currentMode, currentGrip, currentWindow);
+      } else {
+        dec = routeStudy(text, currentTables, currentMode, currentGrip, currentWindow);
+      }
+      const em = evaluateEmergingSkills(text, currentTables, embCached || null);
       lastDecision = dec;
       lastEmerging = em;
       if (!hasStudyEvidence(text, currentTables)) {
@@ -3697,6 +4388,19 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       renderGeneratedSkills(dec, em);
       renderAtlas();
       drawMethodsCanvas();
+
+      if (!skipAsyncDispatch && cleanTxt.length >= 8) {
+        if (currentEngine === "neural") {
+          scheduleNeuralInference(cleanTxt, false);
+        } else if (currentEngine === "llm" && !llmCached && !llmInFlight) {
+          const ep = ($("llm-endpoint")?.value || "").trim();
+          const key = ($("llm-api-key")?.value || "").trim();
+          if ((prov === "cloudflare" && ep) || (prov === "ollama" && ep) || ((prov === "openai" || prov === "gemini") && key)) {
+            clearTimeout(llmDebounceTimer);
+            llmDebounceTimer = setTimeout(() => requestLlmSemantic(cleanTxt), 700);
+          }
+        }
+      }
     }
 
     function renderAtlas() {
@@ -4369,9 +5073,65 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const open = $("adv-body").classList.toggle("open");
       $("adv-chev").textContent = open ? "▴" : "▾";
     };
-    document.querySelectorAll(".seg button").forEach(b => {
+    $("engine-status-pill").onclick = () => {
+      const body = $("adv-body");
+      if (!body.classList.contains("open")) {
+        body.classList.add("open");
+        $("adv-chev").textContent = "▴";
+      }
+      body.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    function syncLlmInputs() {
+      const prov = $("llm-provider").value;
+      const epEl = $("llm-endpoint");
+      const keyEl = $("llm-api-key");
+      const mdlEl = $("llm-model");
+      if (prov === "cloudflare") {
+        epEl.style.display = "block";
+        epEl.placeholder = "https://oncoskills-mcp.<account>.workers.dev/semantic-llr";
+        keyEl.style.display = "none";
+        mdlEl.style.display = "none";
+      } else if (prov === "openai") {
+        epEl.style.display = "none";
+        keyEl.style.display = "block";
+        keyEl.placeholder = "sk-... (OpenAI API key, volatile session memory only)";
+        mdlEl.style.display = "block";
+        mdlEl.placeholder = "Model (default: gpt-4o-mini)";
+      } else if (prov === "gemini") {
+        epEl.style.display = "none";
+        keyEl.style.display = "block";
+        keyEl.placeholder = "AIza... (Gemini API key, volatile session memory only)";
+        mdlEl.style.display = "block";
+        mdlEl.placeholder = "Model (default: gemini-2.0-flash)";
+      } else {
+        epEl.style.display = "block";
+        epEl.placeholder = "http://localhost:11434/v1/chat/completions";
+        if (!epEl.value) epEl.value = "http://localhost:11434/v1/chat/completions";
+        keyEl.style.display = "block";
+        keyEl.placeholder = "Optional Bearer token (leave blank for local Ollama)";
+        mdlEl.style.display = "block";
+        mdlEl.placeholder = "Model (default: llama3.2)";
+      }
+      syncEnginePill();
+    }
+    document.querySelectorAll("#engine-seg button[data-engine]").forEach(b => {
       b.onclick = () => {
-        document.querySelectorAll(".seg button").forEach(x => x.classList.remove("active"));
+        document.querySelectorAll("#engine-seg button[data-engine]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        currentEngine = b.dataset.engine;
+        $("llm-panel").classList.toggle("open", currentEngine === "llm");
+        if (currentEngine === "neural") initNeuralWorker();
+        syncEnginePill();
+        updateRouting();
+      };
+    });
+    $("llm-provider").onchange = () => { syncLlmInputs(); updateRouting(); };
+    $("llm-run-btn").onclick = () => requestLlmSemantic($("study-text").value);
+    syncLlmInputs();
+
+    document.querySelectorAll(".seg button[data-mode]").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".seg button[data-mode]").forEach(x => x.classList.remove("active"));
         b.classList.add("active");
         currentMode = b.dataset.mode;
         updateRouting();
@@ -4487,6 +5247,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     });
 
     // Initialize directly into the interactive workspace (honoring ?preset= and #hash if deep-linked)
+    syncEnginePill();
+    if (currentEngine === "neural") initNeuralWorker();
     const initPreset = new URLSearchParams(location.search).get("preset");
     sel.value = (initPreset && BUNDLE.presets.some(p => p.id === initPreset)) ? initPreset : "cfdna_emseq";
     sel.onchange();

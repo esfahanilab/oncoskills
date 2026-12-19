@@ -11,55 +11,70 @@
 import BUNDLE from "./bundle_data.js";
 
 const MODEL = BUNDLE.priors_model;
+const NEURAL = BUNDLE.neural_model || null;
 const SKILLS = BUNDLE.skills;
 const ALL_SKILLS = [...MODEL.core_skills, ...MODEL.transfer_skills];
 const EMERGING = BUNDLE.emerging_skills || [];
 
 const CERTAINTY = {
-  exploratory: { fn_fp: 1.0, tau: 0.50, abstain: 0.25 },
-  translational: { fn_fp: 2.0, tau: 1 / 3, abstain: 0.20 },
-  clinical: { fn_fp: 4.0, tau: 0.20, abstain: 0.16 },
-};
-
-const SETTING_CUES = {
-  "Clinical": [/\b(?:clinical|patient|patients|cohort|trial|phase\s+[i1-3]|retrospective|prospective|hospital|radiation|radiotherapy|chemotherapy|immunotherapy|survival|os_months|tcga|msk)\b/i],
-  "Translational": [/\b(?:translational|biopsy|biopsies|ctdna|cfdna|mrd|liquid\s+biopsy|biomarker|pdx|organoid|xenograft|tme|microenvironment|cohort)\b/i],
-  "Pre-Clinical": [/\b(?:pre-?clinical|mouse|mice|murine|xenograft|syngeneic|in\s+vivo|cell\s+line|organoid)\b/i],
-  "Basic Science": [/\b(?:in\s+vitro|hela|hek293|mechanistic|knockout|crispr\s+screen|biochemical|structural\s+biology)\b/i],
-  "Computational": [/\b(?:benchmark|algorithm|software|package|framework|method\s+development|foundation\s+model|simulation)\b/i],
+  exploratory: { fn_fp: 1.0, tau: 0.50, abstain: 0.40 },
+  translational: { fn_fp: 2.0, tau: 1 / 3, abstain: 0.30 },
+  clinical: { fn_fp: 4.0, tau: 0.20, abstain: 0.25 },
 };
 
 function sigmoid(z) {
-  return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+  return 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, z))));
 }
 function logit(p) {
-  const c = Math.max(1e-6, Math.min(1 - 1e-6, p));
+  const c = Math.max(1e-5, Math.min(1 - 1e-5, p));
   return Math.log(c / (1 - c));
 }
 
-function inferSettingProbs(text) {
-  const scores = {};
-  let total = 0;
-  for (const st of MODEL.settings) {
-    const base = (MODEL.setting_priors && MODEL.setting_priors[st]) || (1 / MODEL.settings.length);
-    let boost = 1.0;
-    for (const pat of (SETTING_CUES[st] || [])) {
-      const m = (text || "").match(new RegExp(pat.source, "gi"));
-      if (m) boost += 0.65 * Math.min(5, m.length);
+function featurizeText(text) {
+  const raw = (text || "").match(/[a-zA-Z][a-zA-Z0-9_\-\+]{1,}/g) || [];
+  const toks = raw.map(t => t.toLowerCase());
+  if (!toks.length) return {};
+  const counts = Object.create(null);
+  const idf = MODEL.vocab_idf || {};
+  for (let i = 0; i < toks.length; i++) {
+    if (toks[i] in idf) counts[toks[i]] = (counts[toks[i]] || 0) + 1;
+    if (i + 1 < toks.length) {
+      const bg = `${toks[i]} ${toks[i + 1]}`;
+      if (bg in idf) counts[bg] = (counts[bg] || 0) + 1;
     }
-    scores[st] = base * boost;
-    total += scores[st];
   }
-  const out = {};
-  for (const st of MODEL.settings) out[st] = scores[st] / (total || 1);
-  return out;
+  const vec = Object.create(null);
+  let sq = 0;
+  for (const t in counts) {
+    const v = (1 + Math.log(counts[t])) * idf[t];
+    vec[t] = v;
+    sq += v * v;
+  }
+  const norm = Math.sqrt(sq);
+  if (norm > 0) for (const t in vec) vec[t] /= norm;
+  return vec;
 }
 
-function tokenize(text) {
-  const raw = (text || "").toLowerCase().match(/[a-z0-9][a-z0-9_\-\/+]{1,}/g) || [];
-  const toks = new Set(raw);
-  for (let i = 0; i + 1 < raw.length; i++) toks.add(`${raw[i]} ${raw[i + 1]}`);
-  return toks;
+function inferSettingProbs(text) {
+  const vec = featurizeText(text);
+  const sm = MODEL.setting_model;
+  const scores = {};
+  let maxS = -Infinity;
+  for (const cls of sm.classes) {
+    const w = sm.weights[cls];
+    let s = sm.intercepts[cls];
+    for (const t in vec) if (t in w) s += vec[t] * w[t];
+    scores[cls] = s;
+    if (s > maxS) maxS = s;
+  }
+  let tot = 0;
+  const out = {};
+  for (const st of MODEL.settings) {
+    out[st] = Math.exp(scores[st] - maxS);
+    tot += out[st];
+  }
+  for (const st of MODEL.settings) out[st] /= (tot || 1);
+  return out;
 }
 
 function routeStudy(text, csvColumns = [], mode = "clinical", grip = 1.0, explicitSetting = null) {
@@ -70,27 +85,23 @@ function routeStudy(text, csvColumns = [], mode = "clinical", grip = 1.0, explic
     : inferSettingProbs(text);
   const inferredSetting = Object.entries(settingProbs).sort((a, b) => b[1] - a[1])[0][0];
 
-  const toks = tokenize(text);
+  const vec = featurizeText(text);
+  const hasText = Boolean((text || "").trim());
   const colsLow = new Set((csvColumns || []).map(c => String(c).trim().toLowerCase()));
-  const textLLR = MODEL.text_llr || {};
-  const platt = MODEL.platt_params || {};
 
   const posteriors = ALL_SKILLS.map(slug => {
     let prior = 0;
     for (const st of MODEL.settings) {
-      const stMap = (MODEL.setting_skill_priors && MODEL.setting_skill_priors[st]) || {};
+      const stMap = (MODEL.priors_by_setting && MODEL.priors_by_setting[st]) || {};
       const rec = stMap[slug];
       prior += (settingProbs[st] || 0) * (rec ? rec.mean : 0.05);
     }
     prior = Math.max(0.005, Math.min(0.95, prior));
 
-    let rawLlr = 0;
-    const weights = textLLR[slug] || {};
-    for (const t of toks) {
-      if (Object.prototype.hasOwnProperty.call(weights, t)) rawLlr += weights[t];
-    }
-    const pp = platt[slug] || { a: 0.45, b: 0.0 };
-    const calLlr = Math.max(-6, Math.min(8, (pp.a || 0.45) * rawLlr + (pp.b || 0.0)));
+    const tm = (MODEL.skill_text_models && MODEL.skill_text_models[slug]) || { slope: 1.0, llr_offset: 0.0, weights: {} };
+    let rawLin = 0;
+    for (const t in vec) if (t in tm.weights) rawLin += vec[t] * tm.weights[t];
+    const calLlr = hasText ? (tm.llr_offset + tm.slope * rawLin) : 0;
     const pText = sigmoid(logit(prior) + g * calLlr);
 
     // Lightweight column-header boost if caller supplied csv_columns
@@ -315,6 +326,56 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id",
 };
 
+async function handleSemanticLlr(request, env) {
+  if (!env || !env.AI) {
+    return new Response(
+      JSON.stringify({ error: "Workers AI binding `AI` not configured in wrangler.toml." }),
+      { status: 501, headers: { "Content-Type": "application/json", ...CORS } }
+    );
+  }
+  const body = await request.json();
+  const text = String((body && body.text) || "").trim().slice(0, 3000);
+  if (text.length < 8) {
+    return new Response(
+      JSON.stringify({ in_scope_oncology: false, out_of_scope_reason: "Study description too short.", inferred_setting: "Translational", skills: {} }),
+      { headers: { "Content-Type": "application/json", ...CORS } }
+    );
+  }
+  const skillLines = ALL_SKILLS.map(slug => {
+    const topic = (NEURAL && NEURAL.skill_models[slug] && NEURAL.skill_models[slug].topic) || (SKILLS[slug] && SKILLS[slug].summary) || slug;
+    return `- ${slug}: ${topic}`;
+  }).join("\n");
+  const systemPrompt =
+    "You are a calibrated computational oncology study-design parser. " +
+    "Output STRICT JSON only (no markdown fences) matching:\n" +
+    '{"in_scope_oncology": true|false, "out_of_scope_reason": "", "inferred_setting": "Clinical"|"Translational"|"Pre-Clinical"|"Basic Science"|"Computational", ' +
+    '"skills": {"<slug>": {"status": "present"|"negated"|"absent", "confidence": 0.0-1.0, "quote": "short phrase"}}}\n' +
+    "Mark status='negated' when explicitly excluded (e.g. 'NOT a survival study'). Omit absent skills. Set in_scope_oncology=false for non-oncology topics.\n" +
+    "Skill slugs:\n" + skillLines;
+
+  const aiResp = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: text },
+    ],
+    temperature: 0,
+    max_tokens: 700,
+  });
+  const raw = String((aiResp && (aiResp.response || aiResp.result?.response)) || "{}")
+    .replace(/^```json\s*|\s*```$/g, "")
+    .trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const m = raw.match(/\{[\s\S]*\}/);
+    parsed = m ? JSON.parse(m[0]) : { in_scope_oncology: true, inferred_setting: "Translational", skills: {} };
+  }
+  return new Response(JSON.stringify(parsed), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -322,9 +383,20 @@ export default {
 
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       return new Response(
-        JSON.stringify({ status: "ok", server: "oncoskills-mcp-remote", version: BUNDLE.version, transport: "streamable-http", endpoint: "/mcp" }),
+        JSON.stringify({
+          status: "ok",
+          server: "oncoskills-mcp-remote",
+          version: BUNDLE.version,
+          transport: "streamable-http",
+          endpoints: ["/mcp", "/semantic-llr"],
+          workers_ai_enabled: Boolean(env && env.AI),
+        }),
         { headers: { "Content-Type": "application/json", ...CORS } }
       );
+    }
+
+    if (request.method === "POST" && url.pathname === "/semantic-llr") {
+      return handleSemanticLlr(request, env);
     }
 
     if (request.method === "POST" && (url.pathname === "/mcp" || url.pathname === "/")) {
