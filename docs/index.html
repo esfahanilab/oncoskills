@@ -1590,6 +1590,7 @@
           <label for="em-quarter-select">Quarterly snapshot</label>
           <select id="em-quarter-select" class="clean-select" aria-label="Select quarterly release snapshot"></select>
           <span class="badge" id="em-release-date">2026-12-15</span>
+          <a class="icon-btn" href="https://github.com/esfahanilab/oncoskills/actions/workflows/quarterly-update.yml" target="_blank" rel="noopener" title="Maintainers: trigger 1-click quarterly update &amp; approval PR in GitHub Actions">Update OncoSkills ↗</a>
         </div>
       </div>
 
@@ -1615,8 +1616,8 @@
           <div>Emerging preview skill</div>
           <div class="em-hide-md">2016 → 2026 trend</div>
           <div style="text-align:right;">2024–26 share</div>
-          <div style="text-align:right;">Surge</div>
-          <div class="em-hide-md" style="text-align:right;">Trend test</div>
+          <div style="text-align:right;">Posterior surge</div>
+          <div class="em-hide-md" style="text-align:right;">Bayes factor</div>
         </div>
         <div id="em-table-rows"></div>
       </div>
@@ -1627,7 +1628,7 @@
         <div class="surface-card" style="margin-bottom:0;">
           <h3 style="margin:0 0 4px;">Rolling 5-year quarterly watchlist</h3>
           <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
-            Uncovered candidate domains evaluated every quarter across sliding 2-year windows via Cochran–Armitage trend testing (BH-adjusted).
+            Uncovered candidate domains evaluated every quarter across sliding 2-year windows via conjugate Beta–Binomial Bayes factors (<code>log₁₀ BF₁₀</code>).
           </p>
           <div style="overflow-x:auto;">
             <table class="ev-table" id="em-watchlist-table"></table>
@@ -1637,12 +1638,12 @@
         <div class="surface-card" style="margin-bottom:0;">
           <h3 style="margin:0 0 4px;">Quarterly promotion ladder &amp; backtest</h3>
           <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
-            No blind auto-editing: emerging methods graduate to Core only after passing statistical surge rules, deterministic planted-trap unit suites, and faculty sign-off.
+            No blind auto-editing: emerging methods graduate to Core only after crossing Bayesian surge thresholds, passing deterministic planted-trap unit suites, and receiving faculty PR sign-off.
           </p>
           <div class="em-ladder">
             <div class="em-ladder-step">
               <span class="em-step-num">1</span>
-              <div><strong>Watchlist scan</strong> — Rolling 5-year corpus audit flags fast-rising domains (<code>≥2.0×</code> surge, <code>P_BH &lt; 0.05</code>, <code>≥2/3</code> monotonic 2y steps).</div>
+              <div><strong>Watchlist scan</strong> — Conjugate Beta–Binomial audit flags fast-rising domains (posterior surge <code>≥2.0×</code>, <code>log₁₀ BF₁₀ ≥ 1.0</code>, <code>≥2/3</code> monotonic 2y steps).</div>
             </div>
             <div class="em-ladder-step">
               <span class="em-step-num">2</span>
@@ -1650,16 +1651,16 @@
             </div>
             <div class="em-ladder-step">
               <span class="em-step-num">3</span>
-              <div><strong>Core Promotion</strong> — At <code>≥5.0%</code> 5-year floor (or <code>≥2.0%</code> latest 2y + <code>P_BH &lt; 0.01</code>), graduates with planted-trap CI verification.</div>
+              <div><strong>Core Promotion</strong> — At <code>≥5.0%</code> 5-year floor (or <code>≥2.0%</code> latest 2y + decisive <code>log₁₀ BF₁₀ ≥ 2.0</code>), graduates via PR approval after planted-trap CI passes.</div>
             </div>
           </div>
 
           <h4 style="margin:12px 0 6px;font-size:11.8px;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Historical early-detection backtest</h4>
           <table class="ev-table" id="em-backtest-table"></table>
 
-          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
-            <strong>Quarterly update command:</strong>
-            <code style="font-family:var(--mono);font-size:11.3px;color:var(--ink-soft);">python3 scripts/update_emerging_quarter.py --quarter v2027.Q1</code>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.2px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span><strong>1-click quarterly release PR:</strong> runs PMC fetch + CI gate + portal rebuild before merge.</span>
+            <a href="https://github.com/esfahanilab/oncoskills/actions/workflows/quarterly-update.yml" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">Open GitHub Action ↗</a>
           </div>
         </div>
       </div>
@@ -3448,7 +3449,9 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           svg += `<line x1="${x0.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${isSel ? 3 : 2.2}"/>`;
           svg += `<circle cx="${x0.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${bgSurf}" stroke="${muted}" stroke-width="1.8"><title>2010-2021 baseline: ${s.early_pct.toFixed(2)}% (${s.early_hits} papers)</title></circle>`;
           svg += `<circle cx="${x1.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 5.8 : 5}" fill="${isSel ? accent : col}"><title>2024-2026 recent: ${s.recent_pct.toFixed(2)}% (${s.recent_hits} papers)</title></circle>`;
-          svg += `<text x="${(Math.max(x0, x1) + 10).toFixed(1)}" y="${(cy + 4).toFixed(1)}" font-family="Geist Mono, monospace" font-size="11.2" font-weight="600" fill="${isSel ? accent : ink}">${s.recent_pct.toFixed(2)}% · ${s.fold_vs_baseline.toFixed(1)}×</text>`;
+          const pFold = Number(s.posterior_fold_median || s.fold_vs_baseline || 0);
+          const bf = Number(s.log10_bf10 || 0);
+          svg += `<text x="${(Math.max(x0, x1) + 10).toFixed(1)}" y="${(cy + 4).toFixed(1)}" font-family="Geist Mono, monospace" font-size="11.2" font-weight="600" fill="${isSel ? accent : ink}">${s.recent_pct.toFixed(2)}% · ${pFold.toFixed(1)}× (logBF ${bf >= 0 ? "+" : ""}${bf.toFixed(1)})</text>`;
           svg += `</g>`;
         });
         svg += `</svg>`;
@@ -3485,7 +3488,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       // KPI Strip
       const topShare = skills[0];
-      const topFold = [...skills].sort((a, b) => (b.fold_vs_baseline || 0) - (a.fold_vs_baseline || 0))[0];
+      const topFold = [...skills].sort((a, b) => (b.posterior_fold_median ?? b.fold_vs_baseline ?? 0) - (a.posterior_fold_median ?? a.fold_vs_baseline ?? 0))[0];
       const totalRecentHits = skills.reduce((acc, s) => acc + (s.recent_hits || 0), 0);
       $("em-kpi-strip").innerHTML = `
         <div class="em-kpi">
@@ -3499,8 +3502,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           <div class="em-kpi-sub">${totalRecentHits} recent papers (${esc(topShare?.recent_window || "2024-2026")})</div>
         </div>
         <div class="em-kpi">
-          <div class="em-kpi-lbl">Fastest surge</div>
-          <div class="em-kpi-val">${topFold ? `${topFold.fold_vs_baseline.toFixed(1)}×` : "—"}</div>
+          <div class="em-kpi-lbl">Fastest posterior surge</div>
+          <div class="em-kpi-val">${topFold ? `${Number(topFold.posterior_fold_median ?? topFold.fold_vs_baseline).toFixed(1)}×` : "—"}</div>
           <div class="em-kpi-sub">${esc(topFold ? topFold.title.split("&")[0].trim() : "")}</div>
         </div>
         <div class="em-kpi">
@@ -3526,10 +3529,16 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       // Interactive SVG chart
       renderEmergingChart(snap);
 
-      // Skills table rows
+      // Skills table rows (100% Conjugate Beta-Binomial Bayesian metrics)
       $("em-table-rows").innerHTML = skills.map(s => {
         const isSel = s.slug === emSelectedSlug;
         const isFast = s.stage_code === "FAST_RISING";
+        const pFold = Number(s.posterior_fold_median ?? s.fold_vs_baseline ?? 0);
+        const criLo = s.posterior_fold_cri_lo != null ? Number(s.posterior_fold_cri_lo).toFixed(1) : null;
+        const criHi = s.posterior_fold_cri_hi != null ? Number(s.posterior_fold_cri_hi).toFixed(1) : null;
+        const bf = Number(s.log10_bf10 ?? 0);
+        const p2x = Number(s.posterior_prob_gt_2x ?? 0) * 100;
+        const p2xTxt = p2x >= 99.9 ? ">99.9%" : `${p2x.toFixed(1)}%`;
         return `
           <div class="em-row ${isSel ? "active" : ""}" data-em-row="${esc(s.slug)}">
             <div style="min-width:0;">
@@ -3545,12 +3554,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
               <div class="em-num-sub">${s.recent_hits} papers</div>
             </div>
             <div>
-              <div class="em-num" style="color:${isSel ? "var(--accent)" : "var(--ok)"};">${s.fold_vs_baseline.toFixed(1)}×</div>
-              <div class="em-num-sub">vs ${s.early_pct.toFixed(2)}%</div>
+              <div class="em-num" style="color:${isSel ? "var(--accent)" : "var(--ok)"};">${pFold.toFixed(1)}×</div>
+              <div class="em-num-sub">${criLo && criHi ? `CrI ${criLo}–${criHi}×` : `vs ${s.early_pct.toFixed(2)}%`}</div>
             </div>
             <div class="em-hide-md">
-              <div class="em-num">z = ${s.trend_z_full.toFixed(1)}</div>
-              <div class="em-num-sub">P = ${fmtPval(s.trend_p_full)}</div>
+              <div class="em-num">logBF ${bf >= 0 ? "+" : ""}${bf.toFixed(1)}</div>
+              <div class="em-num-sub">P(≥2×) ${p2xTxt}</div>
             </div>
           </div>
         `;
@@ -3586,8 +3595,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           </div>
           <div style="display:flex;flex-direction:column;gap:13px;">
             <div class="detail-block">
-              <h4>Empirical corpus provenance (${esc(snap.quarter)})</h4>
-              <p>${esc(selSkill.empirical_signal)}. Across ${snap.corpus_papers.toLocaleString()} papers, prevalence rose from <strong>${selSkill.early_pct.toFixed(2)}%</strong> (${selSkill.early_hits} papers, ${esc(selSkill.early_window)}) to <strong>${selSkill.recent_pct.toFixed(2)}%</strong> (${selSkill.recent_hits} papers, ${esc(selSkill.recent_window)}; ${selSkill.latest_year} share <strong>${selSkill.latest_year_pct.toFixed(2)}%</strong>, Cochran–Armitage <code>z = ${selSkill.trend_z_full.toFixed(2)}</code>, <code>P = ${fmtPval(selSkill.trend_p_full)}</code>).</p>
+              <h4>Conjugate Beta–Binomial emergence evidence (${esc(snap.quarter)})</h4>
+              <p>Under a Jeffreys <code>Beta(0.5, 0.5)</code> prior across ${snap.corpus_papers.toLocaleString()} flagship manuscripts, prevalence rose from <strong>${selSkill.early_pct.toFixed(2)}%</strong> (${selSkill.early_hits} papers, ${esc(selSkill.early_window)}) to <strong>${selSkill.recent_pct.toFixed(2)}%</strong> (${selSkill.recent_hits} papers, ${esc(selSkill.recent_window)}; ${selSkill.latest_year} share <strong>${selSkill.latest_year_pct.toFixed(2)}%</strong>). Posterior surge: <strong>${Number(selSkill.posterior_fold_median ?? selSkill.fold_vs_baseline).toFixed(1)}×</strong> (95% CrI <code>${Number(selSkill.posterior_fold_cri_lo ?? 0).toFixed(1)}–${Number(selSkill.posterior_fold_cri_hi ?? 0).toFixed(1)}×</code>), <code>P(≥2× surge | D) = ${Number(selSkill.posterior_prob_gt_2x ?? 0) * 100 >= 99.9 ? ">99.9%" : `${(Number(selSkill.posterior_prob_gt_2x ?? 0) * 100).toFixed(1)}%`}</code>, directed <code>log₁₀ BF₁₀ = ${Number(selSkill.log10_bf10 ?? 0) >= 0 ? "+" : ""}${Number(selSkill.log10_bf10 ?? 0).toFixed(1)}</code> (${esc(selSkill.bayes_evidence_tier || "Decisive")} evidence).</p>
             </div>
             <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
               <div>
@@ -3634,21 +3643,22 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         };
       }
 
-      // Watchlist table
+      // Watchlist table (Conjugate Beta-Binomial log10 BF10)
       const wl = snap.watchlist || [];
       $("em-watchlist-table").innerHTML = `
         <thead>
-          <tr><th>Candidate domain</th><th>Latest 2y</th><th>Surge</th><th>Status</th></tr>
+          <tr><th>Candidate domain</th><th>Latest 2y</th><th>log₁₀ BF₁₀</th><th>Status</th></tr>
         </thead>
         <tbody>
           ${wl.map(w => {
             const fast = w.promotion_status === "WATCHLIST_FAST_RISING";
             const lbl = fast ? "Fast-rising" : (w.promotion_status === "PROMOTE_EMERGING_SURGE" ? "Promote" : "Watchlist");
             const traj = (w.sliding_2y_pcts || []).map(x => `${x.toFixed(1)}%`).join(" → ");
+            const bf = Number(w.log10_bf10 ?? 0);
             return `<tr>
               <td><div style="font-weight:500;color:var(--ink);">${esc(w.candidate_skill)}</div><div style="font-family:var(--mono);font-size:10.8px;color:var(--muted);">${esc(traj)}</div></td>
               <td class="mono">${Number(w.latest_2y_pct || 0).toFixed(2)}%</td>
-              <td class="mono">${Number(w.fold_jump_w4_over_w1 || 0).toFixed(1)}×</td>
+              <td class="mono" style="color:${bf >= 1.0 ? "var(--accent)" : "var(--muted)"};">${bf >= 0 ? "+" : ""}${bf.toFixed(1)}</td>
               <td><span class="badge ${fast ? "fast-rising" : ""}">${esc(lbl)}</span></td>
             </tr>`;
           }).join("")}
