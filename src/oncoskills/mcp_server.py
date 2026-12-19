@@ -23,8 +23,10 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import tempfile
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -37,7 +39,7 @@ from . import (
     load_skill_protocol,
     realize_posterior_skill,
 )
-from .bayes_router import ARTIFACT_PATH, EmpiricalBayesRouter
+from .bayes_router import ARTIFACT_PATH, NEURAL_ARTIFACT_PATH, EmpiricalBayesRouter, NeuralEmpiricalBayesRouter
 from .emerging import EMERGING_PREVIEW_SKILLS, evaluate_emerging_skills
 from oncoguard.preflight import inspect_cohort_hazards
 
@@ -557,6 +559,120 @@ def verify_http_auth(
     return False
 
 
+_CACHED_NEURAL_ROUTER: Optional[NeuralEmpiricalBayesRouter] = None
+
+
+def parse_semantic_llr(text: str) -> Dict[str, Any]:
+    """Parse non-PHI study text into structured semantic skill likelihoods.
+
+    Priority:
+      1. Institutional / OpenAI-compatible LLM if `ONCOSKILLS_LLM_URL` is configured
+         (e.g., Stanford AI Gateway, Sherlock vLLM `openai/gpt-oss-120b`, or local Ollama).
+      2. Local Python `NeuralEmpiricalBayesRouter` (if `oncoskills[neural]` is installed).
+      3. Pure-stdlib `EmpiricalBayesRouter` fallback.
+    """
+    global _CACHED_NEURAL_ROUTER
+    clean = (text or "").strip()[:3000]
+    if len(clean) < 8:
+        return {
+            "in_scope_oncology": False,
+            "out_of_scope_reason": "Study description too short.",
+            "inferred_setting": "Translational",
+            "skills": {},
+            "backend": "validation",
+        }
+
+    llm_url = os.environ.get("ONCOSKILLS_LLM_URL", "").strip()
+    if llm_url:
+        llm_key = os.environ.get("ONCOSKILLS_LLM_API_KEY", "").strip()
+        llm_model = os.environ.get("ONCOSKILLS_LLM_MODEL", "openai/gpt-oss-120b").strip()
+        neural_meta = (
+            json.loads(NEURAL_ARTIFACT_PATH.read_text(encoding="utf-8"))
+            if NEURAL_ARTIFACT_PATH.is_file()
+            else {}
+        )
+        skill_models = neural_meta.get("skill_models", {})
+        router0 = EmpiricalBayesRouter()
+        skill_lines = "\n".join(
+            f"- {slug}: {(skill_models.get(slug) or {}).get('topic', slug)}"
+            for slug in router0.all_skills
+        )
+        system_prompt = (
+            "You are a calibrated computational oncology study-design parser. "
+            "Output STRICT JSON only (no markdown fences) matching:\n"
+            '{"in_scope_oncology": true|false, "out_of_scope_reason": "", '
+            '"inferred_setting": "Clinical"|"Translational"|"Pre-Clinical"|"Basic Science"|"Computational", '
+            '"skills": {"<slug>": {"status": "present"|"negated"|"absent", "confidence": 0.0-1.0, "quote": "short phrase"}}}\n'
+            "Mark status='negated' when explicitly excluded (e.g., 'NOT a survival study'). "
+            "Omit absent skills. Set in_scope_oncology=false for non-oncology topics.\n"
+            "Skill slugs:\n" + skill_lines
+        )
+        payload = json.dumps({
+            "model": llm_model,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": clean},
+            ],
+        }).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if llm_key:
+            headers["Authorization"] = f"Bearer {llm_key}"
+        try:
+            req = urllib.request.Request(llm_url, data=payload, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            raw_content = (
+                body.get("choices", [{}])[0].get("message", {}).get("content", "{}")
+                if isinstance(body, dict)
+                else "{}"
+            )
+            cleaned = re.sub(r"^```json\s*|\s*```$", "", str(raw_content).strip())
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                parsed["backend"] = "llm_upstream"
+                parsed["model"] = llm_model
+                return parsed
+        except Exception:
+            pass  # Fall through cleanly to local router
+
+    # Local fallback: NeuralEmpiricalBayesRouter if torch/transformers available, else pure-stdlib router
+    backend = "python_lexical"
+    try:
+        if NEURAL_ARTIFACT_PATH.is_file():
+            if _CACHED_NEURAL_ROUTER is None:
+                _CACHED_NEURAL_ROUTER = NeuralEmpiricalBayesRouter()
+            dec = _CACHED_NEURAL_ROUTER.route(text=clean, certainty_mode="translational")
+            backend = "python_neural"
+        else:
+            dec = EmpiricalBayesRouter().route(text=clean, certainty_mode="translational")
+    except Exception:
+        dec = EmpiricalBayesRouter().route(text=clean, certainty_mode="translational")
+
+    skills_out: Dict[str, Dict[str, Any]] = {}
+    for sp in dec.posteriors:
+        if sp.text_llr >= 0.4 and sp.posterior >= 0.25:
+            skills_out[sp.slug] = {
+                "status": "present",
+                "confidence": round(min(1.0, max(0.25, sp.posterior)), 3),
+                "quote": "",
+            }
+        elif sp.text_llr <= -2.0:
+            skills_out[sp.slug] = {
+                "status": "negated",
+                "confidence": round(min(1.0, abs(sp.text_llr) / 5.0), 3),
+                "quote": "",
+            }
+    return {
+        "in_scope_oncology": not dec.abstained,
+        "out_of_scope_reason": "Outside computational oncology scope." if dec.abstained else "",
+        "inferred_setting": dec.inferred_setting,
+        "skills": skills_out,
+        "backend": backend,
+    }
+
+
 def create_http_mcp_server(
     host: str = "127.0.0.1",
     port: int = 8766,
@@ -605,6 +721,8 @@ def create_http_mcp_server(
                         "version": SERVER_INFO["version"],
                         "transport": "streamable-http",
                         "mcp_endpoint": "/mcp",
+                        "semantic_llr_endpoint": "/semantic-llr",
+                        "llm_upstream_configured": bool(os.environ.get("ONCOSKILLS_LLM_URL", "").strip()),
                         "auth_required": auth_required,
                         "allow_local_paths": allow_local_paths,
                     },
@@ -621,17 +739,18 @@ def create_http_mcp_server(
                         "version": SERVER_INFO["version"],
                         "transport": "streamable-http",
                         "endpoint": "/mcp",
+                        "semantic_llr_endpoint": "/semantic-llr",
                         "auth_required": auth_required,
                         "tools": [{"name": t["name"], "description": t["description"]} for t in tools],
                     },
                 )
                 return
-            self._send_json(404, {"error": "Not found. Use POST /mcp or GET /health."})
+            self._send_json(404, {"error": "Not found. Use POST /mcp, POST /semantic-llr, or GET /health."})
 
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
-            if path not in ("/mcp", "/"):
-                self._send_json(404, {"error": "Not found. POST JSON-RPC 2.0 payloads to /mcp."})
+            if path not in ("/mcp", "/", "/semantic-llr"):
+                self._send_json(404, {"error": "Not found. POST JSON-RPC 2.0 to /mcp or study text to /semantic-llr."})
                 return
             if not verify_http_auth(self.headers.get("Authorization"), token, users):
                 realm = 'Basic realm="OncoSkills MCP"' if users else 'Bearer realm="OncoSkills MCP"'
@@ -653,6 +772,14 @@ def create_http_mcp_server(
                     400,
                     {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}},
                 )
+                return
+
+            if path == "/semantic-llr":
+                if not isinstance(data, dict):
+                    self._send_json(400, {"error": "Expected JSON object with 'text' field."})
+                    return
+                result = parse_semantic_llr(str(data.get("text") or ""))
+                self._send_json(200, result, {"Cache-Control": "no-store"})
                 return
 
             if isinstance(data, list):

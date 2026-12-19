@@ -1535,21 +1535,21 @@
                   <div class="seg" id="engine-seg" role="group" aria-label="Semantic routing engine">
                     <button type="button" data-engine="neural" class="active">Local Neural</button>
                     <button type="button" data-engine="fast">Local Fast</button>
-                    <button type="button" data-engine="llm">Edge / BYO-LLM</button>
+                    <button type="button" data-engine="llm">Custom / BYO-LLM</button>
                   </div>
                   <div class="llm-panel" id="llm-panel">
                     <div style="font-size:11.6px;color:var(--muted);line-height:1.45;">
                       <strong>Zero-PHI guarantee:</strong> Only your study description text is sent to the selected semantic parser; local CSV files stay 100% in browser RAM. API keys remain in session memory only.
                     </div>
                     <select id="llm-provider" class="clean-select" aria-label="LLM provider">
-                      <option value="cloudflare">Cloudflare Edge AI (Stateless Worker)</option>
+                      <option value="openai_compat">Institutional / OpenAI-Compatible (Stanford AI / vLLM / Ollama)</option>
+                      <option value="oncoskills_http">OncoSkills Python Server (oncoskills mcp --transport http)</option>
                       <option value="openai">OpenAI (gpt-4o-mini · BYO key)</option>
                       <option value="gemini">Google Gemini (gemini-2.0-flash · BYO key)</option>
-                      <option value="ollama">Local Ollama / OpenAI-compatible URL</option>
                     </select>
-                    <input type="text" id="llm-endpoint" class="llm-input" placeholder="https://oncoskills-mcp.<account>.workers.dev/semantic-llr" />
-                    <input type="password" id="llm-api-key" class="llm-input" style="display:none;" placeholder="API key (kept in session memory only, never saved)" autocomplete="off" />
-                    <input type="text" id="llm-model" class="llm-input" style="display:none;" placeholder="Model ID (e.g., llama3.2, gpt-4o-mini)" />
+                    <input type="text" id="llm-endpoint" class="llm-input" placeholder="http://localhost:11434/v1/chat/completions (or Stanford AI / vLLM URL)" />
+                    <input type="password" id="llm-api-key" class="llm-input" placeholder="Optional Bearer / API key (kept in session memory only)" autocomplete="off" />
+                    <input type="text" id="llm-model" class="llm-input" placeholder="Model ID (e.g., openai/gpt-oss-120b, llama3.2, gpt-4o-mini)" />
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                       <span id="llm-status-txt" style="font-size:11.5px;color:var(--muted);">Ready (falls back to Local Neural if unreachable)</span>
                       <button type="button" class="btn-primary" id="llm-run-btn" style="padding:4px 10px;font-size:11.8px;">Analyze text</button>
@@ -3488,8 +3488,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       dot.className = "engine-dot";
       if (currentEngine === "llm") {
         dot.classList.add("llm");
-        const prov = ($("llm-provider")?.value) || "cloudflare";
-        const pLbl = prov === "cloudflare" ? "Edge AI" : (prov === "openai" ? "OpenAI" : (prov === "gemini" ? "Gemini" : "Ollama"));
+        const prov = ($("llm-provider")?.value) || "openai_compat";
+        const pLbl = prov === "oncoskills_http" ? "Python Server" : (prov === "openai" ? "OpenAI" : (prov === "gemini" ? "Gemini" : "Institutional/LLM"));
         txt.textContent = llmInFlight ? `${pLbl} · analyzing…` : `LLM (${pLbl})`;
         if (lbl) lbl.textContent = `${pLbl} semantic parser (text only)`;
       } else if (currentEngine === "fast" || !NEURAL) {
@@ -3713,8 +3713,10 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const mdl = ($("llm-model").value || "").trim();
       const statusEl = $("llm-status-txt");
 
-      if (prov === "cloudflare" && !ep) {
-        if (statusEl) statusEl.textContent = "Enter your Cloudflare Worker /semantic-llr URL above.";
+      if ((prov === "oncoskills_http" || prov === "openai_compat") && !ep) {
+        if (statusEl) statusEl.textContent = prov === "oncoskills_http"
+          ? "Enter your OncoSkills Python server /semantic-llr URL above (e.g., http://127.0.0.1:8766/semantic-llr)."
+          : "Enter your Institutional / OpenAI-compatible chat-completions URL above.";
         return;
       }
       if ((prov === "openai" || prov === "gemini") && !key) {
@@ -3728,10 +3730,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       try {
         let parsed = null;
-        if (prov === "cloudflare") {
+        if (prov === "oncoskills_http") {
+          const headers = { "Content-Type": "application/json" };
+          if (key) headers.Authorization = `Bearer ${key}`;
           const r = await fetch(ep, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({ text: cleanTxt }),
           });
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -3793,7 +3797,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     function updateRouting(skipAsyncDispatch = false) {
       const text = $("study-text").value;
       const cleanTxt = (text || "").trim();
-      const prov = ($("llm-provider")?.value) || "cloudflare";
+      const prov = ($("llm-provider")?.value) || "openai_compat";
       const llmCached = llmResultCache.get(`${prov}::${cleanTxt}`);
       const embCached = neuralEmbCache.get(cleanTxt);
       const nliCached = neuralNliCache.get(cleanTxt);
@@ -3832,7 +3836,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         } else if (currentEngine === "llm" && !llmCached && !llmInFlight) {
           const ep = ($("llm-endpoint")?.value || "").trim();
           const key = ($("llm-api-key")?.value || "").trim();
-          if ((prov === "cloudflare" && ep) || (prov === "ollama" && ep) || ((prov === "openai" || prov === "gemini") && key)) {
+          if (((prov === "oncoskills_http" || prov === "openai_compat") && ep) || ((prov === "openai" || prov === "gemini") && key)) {
             clearTimeout(llmDebounceTimer);
             llmDebounceTimer = setTimeout(() => requestLlmSemantic(cleanTxt), 700);
           }
@@ -4523,10 +4527,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const epEl = $("llm-endpoint");
       const keyEl = $("llm-api-key");
       const mdlEl = $("llm-model");
-      if (prov === "cloudflare") {
+      if (prov === "oncoskills_http") {
         epEl.style.display = "block";
-        epEl.placeholder = "https://oncoskills-mcp.<account>.workers.dev/semantic-llr";
-        keyEl.style.display = "none";
+        epEl.placeholder = "http://127.0.0.1:8766/semantic-llr (or institutional OncoSkills HTTP URL)";
+        if (!epEl.value || epEl.value.includes("11434")) epEl.value = "http://127.0.0.1:8766/semantic-llr";
+        keyEl.style.display = "block";
+        keyEl.placeholder = "Optional Bearer token (if --auth-token is enabled)";
         mdlEl.style.display = "none";
       } else if (prov === "openai") {
         epEl.style.display = "none";
@@ -4542,12 +4548,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         mdlEl.placeholder = "Model (default: gemini-2.0-flash)";
       } else {
         epEl.style.display = "block";
-        epEl.placeholder = "http://localhost:11434/v1/chat/completions";
-        if (!epEl.value) epEl.value = "http://localhost:11434/v1/chat/completions";
+        epEl.placeholder = "http://localhost:11434/v1/chat/completions (Stanford AI / vLLM / Ollama)";
+        if (!epEl.value || epEl.value.includes("8766")) epEl.value = "http://localhost:11434/v1/chat/completions";
         keyEl.style.display = "block";
-        keyEl.placeholder = "Optional Bearer token (leave blank for local Ollama)";
+        keyEl.placeholder = "Optional Bearer / API key (blank for local Ollama)";
         mdlEl.style.display = "block";
-        mdlEl.placeholder = "Model (default: llama3.2)";
+        mdlEl.placeholder = "Model (e.g., openai/gpt-oss-120b, llama3.2)";
       }
       syncEnginePill();
     }

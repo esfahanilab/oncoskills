@@ -223,3 +223,17 @@ def test_mcp_remote_mode_blocks_local_paths_and_verifies_auth() -> None:
     bad_tok = base64.b64encode(b"alice:wrong").decode("ascii")
     assert verify_http_auth(f"Basic {bad_tok}", basic_users={"alice": h}) is False
 
+
+def test_mcp_semantic_llr_parser() -> None:
+    from oncoskills.mcp_server import parse_semantic_llr
+
+    res = parse_semantic_llr(
+        "Bulk RNA-seq differential gene expression across 40 lung tumor biopsies from two hospital centers."
+    )
+    assert res["in_scope_oncology"] is True
+    assert "bulk-rnaseq-deg-batch-rigor" in res["skills"]
+    assert res["skills"]["bulk-rnaseq-deg-batch-rigor"]["status"] == "present"
+
+    short = parse_semantic_llr("hi")
+    assert short["in_scope_oncology"] is False
+
