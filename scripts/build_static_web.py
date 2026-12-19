@@ -525,6 +525,12 @@ def build_bundle() -> None:
     ]
 
     yearly_counts = _build_yearly_prior_counts(priors)
+    em_quarters_path = ROOT / "oncoskills_pkg" / "src" / "oncoskills" / "emerging_quarters.json"
+    emerging_quarters = (
+        json.loads(em_quarters_path.read_text(encoding="utf-8"))
+        if em_quarters_path.is_file()
+        else {"schema_version": "1.0", "latest_quarter": "v2026.Q4", "quarters": []}
+    )
 
     bundle = {
         "version": __version__,
@@ -533,6 +539,7 @@ def build_bundle() -> None:
         "yearly_counts": yearly_counts,
         "skills": skills_payload,
         "emerging_skills": emerging_payload,
+        "emerging_quarters": emerging_quarters,
         "presets": PRESETS,
     }
     js_str = "window.ONCOSKILLS_BUNDLE = " + json.dumps(bundle, separators=(",", ":")) + ";\n"
@@ -1684,6 +1691,204 @@ def build_bundle() -> None:
     }
     #methods-canvas { width: 100%; height: 240px; display: block; }
 
+    /* Emerging Skills Quarterly Horizon Tab */
+    .em-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .em-quarter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .em-quarter-bar label {
+      font-size: 12.2px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .em-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .em-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+    }
+    .em-kpi-lbl {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .em-kpi-val {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+    .em-kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .em-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .em-legend {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .em-leg-pill {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink-soft);
+      font-family: var(--sans);
+      font-size: 12.2px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s;
+    }
+    .em-leg-pill:hover { border-color: var(--border-strong); color: var(--ink); }
+    .em-leg-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .em-leg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .em-svg-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 12px 10px 6px;
+      overflow-x: auto;
+    }
+    .em-svg-wrap svg { width: 100%; height: auto; display: block; }
+
+    .em-row {
+      display: grid;
+      grid-template-columns: minmax(240px, 1.35fr) 128px 115px 102px 118px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .em-row:last-child { border-bottom: none; }
+    .em-row:hover { background: color-mix(in srgb, var(--subtle) 55%, var(--surface)); }
+    .em-row.active {
+      background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .em-row-head {
+      display: grid;
+      grid-template-columns: minmax(240px, 1.35fr) 128px 115px 102px 118px;
+      gap: 12px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.2px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--subtle) 45%, var(--surface));
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+    .em-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .em-num-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 1px;
+    }
+    .em-two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .badge.fast-rising {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .em-ladder {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .em-ladder-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 12.8px;
+      line-height: 1.5;
+    }
+    .em-step-num {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    @media (max-width: 960px) {
+      .em-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .em-two-col { grid-template-columns: 1fr; }
+      .em-row, .em-row-head { grid-template-columns: 1fr 90px 88px; }
+      .em-hide-md { display: none; }
+    }
+
     footer {
       max-width: 1360px;
       margin: 0 auto;
@@ -1748,6 +1953,7 @@ def build_bundle() -> None:
       <nav class="nav-tabs" role="tablist" aria-label="Primary navigation">
         <button type="button" class="nav-tab active" data-view="builder">Builder</button>
         <button type="button" class="nav-tab" data-view="library">Skill library</button>
+        <button type="button" class="nav-tab" data-view="emerging">Emerging</button>
         <button type="button" class="nav-tab" data-view="mcp">MCP</button>
         <button type="button" class="nav-tab" data-view="methods">Methods</button>
         <button type="button" class="nav-tab" data-view="docs">Docs</button>
@@ -1921,6 +2127,95 @@ def build_bundle() -> None:
           </div>
         </div>
         <pre class="code-out" id="lib-ins-code"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2B: EMERGING SKILLS (QUARTERLY HORIZON TRACKER) -->
+  <section class="view" id="view-emerging">
+    <div class="page-narrow">
+      <div class="em-head-row">
+        <div class="section-head" style="margin-bottom:0;max-width:660px;">
+          <h1>Emerging computational oncology skills</h1>
+          <p>Unsupervised quarterly horizon scanning across 21 flagship oncology journals — tracking fast-rising methods from early watchlist signals to validated Core skills.</p>
+          <p class="builder-meta-line" id="em-meta-line">12,813 oncology papers · 21 journals · Updated quarterly · 5 emerging preview skills</p>
+        </div>
+        <div class="em-quarter-bar">
+          <label for="em-quarter-select">Quarterly snapshot</label>
+          <select id="em-quarter-select" class="clean-select" aria-label="Select quarterly release snapshot"></select>
+          <span class="badge" id="em-release-date">2026-12-15</span>
+        </div>
+      </div>
+
+      <div class="em-kpi-strip" id="em-kpi-strip"></div>
+
+      <div class="surface-card">
+        <div class="em-chart-head">
+          <div>
+            <h3 style="margin:0;">Empirical emergence trajectories</h3>
+            <div class="pane-sub" id="em-chart-sub">Click any skill curve or row below to highlight its trajectory and inspect mandatory guardrails.</div>
+          </div>
+          <div class="example-bar" id="em-chart-mode-bar">
+            <button type="button" class="ex-btn active" data-em-chart="timeline">Annual prevalence (2016–2026)</button>
+            <button type="button" class="ex-btn" data-em-chart="surge">Baseline vs. recent surge</button>
+          </div>
+        </div>
+        <div class="em-legend" id="em-legend"></div>
+        <div class="em-svg-wrap" id="em-svg-wrap"></div>
+      </div>
+
+      <div class="surface-card" style="padding:0;overflow:hidden;">
+        <div class="em-row-head">
+          <div>Emerging preview skill</div>
+          <div class="em-hide-md">2016 → 2026 trend</div>
+          <div style="text-align:right;">2024–26 share</div>
+          <div style="text-align:right;">Surge</div>
+          <div class="em-hide-md" style="text-align:right;">Trend test</div>
+        </div>
+        <div id="em-table-rows"></div>
+      </div>
+
+      <div class="surface-card" id="em-inspector"></div>
+
+      <div class="em-two-col">
+        <div class="surface-card" style="margin-bottom:0;">
+          <h3 style="margin:0 0 4px;">Rolling 5-year quarterly watchlist</h3>
+          <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+            Uncovered candidate domains evaluated every quarter across sliding 2-year windows via Cochran–Armitage trend testing (BH-adjusted).
+          </p>
+          <div style="overflow-x:auto;">
+            <table class="ev-table" id="em-watchlist-table"></table>
+          </div>
+        </div>
+
+        <div class="surface-card" style="margin-bottom:0;">
+          <h3 style="margin:0 0 4px;">Quarterly promotion ladder &amp; backtest</h3>
+          <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+            No blind auto-editing: emerging methods graduate to Core only after passing statistical surge rules, deterministic planted-trap unit suites, and faculty sign-off.
+          </p>
+          <div class="em-ladder">
+            <div class="em-ladder-step">
+              <span class="em-step-num">1</span>
+              <div><strong>Watchlist scan</strong> — Rolling 5-year corpus audit flags fast-rising domains (<code>≥2.0×</code> surge, <code>P_BH &lt; 0.05</code>, <code>≥2/3</code> monotonic 2y steps).</div>
+            </div>
+            <div class="em-ladder-step">
+              <span class="em-step-num">2</span>
+              <div><strong>Emerging Preview</strong> — Exploratory guardrails surfaced here and in the <code>Comprehensive</code> bundle without altering Core calibration.</div>
+            </div>
+            <div class="em-ladder-step">
+              <span class="em-step-num">3</span>
+              <div><strong>Core Promotion</strong> — At <code>≥5.0%</code> 5-year floor (or <code>≥2.0%</code> latest 2y + <code>P_BH &lt; 0.01</code>), graduates with planted-trap CI verification.</div>
+            </div>
+          </div>
+
+          <h4 style="margin:12px 0 6px;font-size:11.8px;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Historical early-detection backtest</h4>
+          <table class="ev-table" id="em-backtest-table"></table>
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+            <strong>Quarterly update command:</strong>
+            <code style="font-family:var(--mono);font-size:11.3px;color:var(--ink-soft);">python3 scripts/update_emerging_quarter.py --quarter v2027.Q1</code>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -3535,6 +3830,411 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       });
     }
 
+    // Emerging Skills Quarterly Horizon Renderer
+    const EM_DATA = BUNDLE.emerging_quarters || { latest_quarter: "v2026.Q4", quarters: [] };
+    let emSelectedQuarter = EM_DATA.latest_quarter || (EM_DATA.quarters[0]?.quarter) || "v2026.Q4";
+    let emSelectedSlug = null;
+    let emChartMode = "timeline";
+
+    function getQuarterSnapshot(qId) {
+      return (EM_DATA.quarters || []).find(q => q.quarter === qId) || (EM_DATA.quarters || [])[0] || null;
+    }
+
+    function fmtPval(p) {
+      if (p == null || Number.isNaN(Number(p))) return "—";
+      const n = Number(p);
+      if (n < 1e-4) return n.toExponential(1);
+      if (n < 0.001) return n.toFixed(4);
+      if (n < 0.01) return n.toFixed(3);
+      return n.toFixed(2);
+    }
+
+    function buildMiniSparkline(vals, isSel) {
+      if (!vals || vals.length < 2) return "";
+      const W = 112, H = 26, pad = 3;
+      const maxV = Math.max(2.0, ...vals);
+      const pts = vals.map((v, i) => {
+        const x = pad + (i / (vals.length - 1)) * (W - 2 * pad);
+        const y = H - pad - (v / maxV) * (H - 2 * pad);
+        return [x, y];
+      });
+      const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      const stroke = isSel ? "var(--accent)" : "var(--ink-soft)";
+      const last = pts[pts.length - 1];
+      return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;">
+        <path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isSel ? 2.1 : 1.5}" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${isSel ? 3 : 2.3}" fill="${isSel ? "var(--accent)" : "var(--ink-soft)"}"/>
+      </svg>`;
+    }
+
+    function renderEmergingChart(snap) {
+      const wrap = $("em-svg-wrap");
+      if (!wrap || !snap) return;
+      const skills = snap.skills || [];
+      const years = snap.years || [];
+      if (!skills.length) { wrap.innerHTML = ""; return; }
+
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      const ink = dark ? "#FAFAFA" : "#111113";
+      const inkSoft = dark ? "#D4D4D8" : "#3F3F46";
+      const muted = dark ? "#A1A1AA" : "#71717A";
+      const grid = dark ? "#27272A" : "#E4E4E7";
+      const accent = dark ? "#DC4A4A" : "#8C1515";
+      const bgSurf = dark ? "#111113" : "#FFFFFF";
+      const peerPalette = dark
+        ? ["#71717A", "#94A3B8", "#A1A1AA", "#D97706", "#64748B"]
+        : ["#52525B", "#71717A", "#94A3B8", "#B45309", "#64748B"];
+
+      if (emChartMode === "timeline") {
+        $("em-chart-sub").textContent = `Annual share (% of flagship oncology papers) from ${years[0]} to ${years[years.length - 1]} — click any curve or skill row to focus.`;
+        const W = 940, H = 310;
+        const padL = 52, padR = 195, padT = 22, padB = 34;
+        const pw = W - padL - padR, ph = H - padT - padB;
+        const allVals = skills.flatMap(s => s.annual_pct || []);
+        const maxY = Math.max(6.0, Math.ceil(Math.max(...allVals, 5.2)));
+
+        const xAt = i => padL + (i / Math.max(1, years.length - 1)) * pw;
+        const yAt = v => padT + ph - (v / maxY) * ph;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Emerging skills annual prevalence trajectories">`;
+        // Horizontal gridlines
+        for (let yv = 0; yv <= maxY; yv += 1) {
+          if (maxY > 7 && yv % 2 !== 0) continue;
+          const y = yAt(yv);
+          svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + pw}" y2="${y.toFixed(1)}" stroke="${grid}" stroke-width="1"/>`;
+          svg += `<text x="${padL - 9}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="Geist Mono, monospace" font-size="10.5" fill="${muted}">${yv}%</text>`;
+        }
+        // X-axis labels
+        years.forEach((yr, i) => {
+          const x = xAt(i);
+          svg += `<line x1="${x.toFixed(1)}" y1="${padT + ph}" x2="${x.toFixed(1)}" y2="${padT + ph + 4}" stroke="${grid}" stroke-width="1"/>`;
+          svg += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="${muted}">${yr}</text>`;
+        });
+
+        // Reference thresholds: 2.0% emergence surge floor & 5.0% core floor
+        const y2 = yAt(2.0), y5 = yAt(5.0);
+        svg += `<line x1="${padL}" y1="${y2.toFixed(1)}" x2="${padL + pw}" y2="${y2.toFixed(1)}" stroke="${muted}" stroke-width="1.1" stroke-dasharray="4 4"/>`;
+        svg += `<text x="${padL + 6}" y="${(y2 - 5).toFixed(1)}" font-family="Geist Mono, monospace" font-size="10" fill="${muted}">2.0% surge floor</text>`;
+        if (maxY >= 5.0) {
+          svg += `<line x1="${padL}" y1="${y5.toFixed(1)}" x2="${padL + pw}" y2="${y5.toFixed(1)}" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+          svg += `<text x="${padL + 6}" y="${(y5 - 5).toFixed(1)}" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="${accent}">5.0% Core promotion floor</text>`;
+        }
+
+        // Draw non-selected curves first, then selected curve on top
+        const ordered = [...skills].sort((a, b) => (a.slug === emSelectedSlug ? 1 : 0) - (b.slug === emSelectedSlug ? 1 : 0));
+        // Compute non-overlapping right-edge label Y positions
+        const labelTargets = skills.map((s, idx) => ({
+          slug: s.slug,
+          shortTitle: s.title.split("&")[0].trim(),
+          lastVal: (s.annual_pct || [0]).slice(-1)[0],
+          y: yAt((s.annual_pct || [0]).slice(-1)[0]),
+          idx,
+        })).sort((a, b) => a.y - b.y);
+        for (let i = 1; i < labelTargets.length; i++) {
+          if (labelTargets[i].y - labelTargets[i - 1].y < 16) {
+            labelTargets[i].y = labelTargets[i - 1].y + 16;
+          }
+        }
+        const labelYMap = Object.fromEntries(labelTargets.map(x => [x.slug, x.y]));
+
+        ordered.forEach((s) => {
+          const origIdx = skills.findIndex(x => x.slug === s.slug);
+          const isSel = s.slug === emSelectedSlug;
+          const color = isSel ? accent : peerPalette[origIdx % peerPalette.length];
+          const opacity = isSel ? 1.0 : 0.48;
+          const vals = s.annual_pct || [];
+          const pts = vals.map((v, i) => [xAt(i), yAt(v)]);
+          const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+
+          svg += `<g data-em-pick="${esc(s.slug)}" style="cursor:pointer;">`;
+          if (isSel) {
+            const areaD = `${d} L${pts[pts.length - 1][0].toFixed(1)},${(padT + ph).toFixed(1)} L${pts[0][0].toFixed(1)},${(padT + ph).toFixed(1)} Z`;
+            svg += `<path d="${areaD}" fill="${accent}" fill-opacity="0.08"/>`;
+          }
+          svg += `<path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`;
+          svg += `<path d="${d}" fill="none" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${isSel ? 2.7 : 1.7}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          pts.forEach((p, i) => {
+            if (isSel || i === pts.length - 1) {
+              const r = isSel ? (i === pts.length - 1 ? 4.5 : 3.2) : 3.0;
+              svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${isSel ? accent : bgSurf}" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${isSel ? 1.4 : 1.6}"><title>${esc(s.title)} (${years[i]}): ${vals[i].toFixed(2)}% (${(s.annual_hits || [])[i] || 0} papers)</title></circle>`;
+            }
+          });
+          const ly = labelYMap[s.slug];
+          const lastP = pts[pts.length - 1];
+          const baseLbl = s.title.split("&")[0].replace(/\s*\([^)]*\)/g, "").trim();
+          const shortLbl = baseLbl.replace(/^Biomedical Foundation Models$/, "Foundation Models").replace(/^Single-Cell Immune Repertoire$/, "Immune Repertoire");
+          svg += `<line x1="${(lastP[0] + 6).toFixed(1)}" y1="${lastP[1].toFixed(1)}" x2="${(padL + pw + 12).toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${color}" stroke-opacity="${isSel ? 0.7 : 0.3}" stroke-width="1"/>`;
+          svg += `<text x="${(padL + pw + 16).toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" font-family="Geist, sans-serif" font-size="${isSel ? 11.5 : 10.8}" font-weight="${isSel ? 600 : 500}" fill="${isSel ? accent : muted}">${esc(shortLbl)} (${vals[vals.length - 1].toFixed(1)}%)</text>`;
+          svg += `</g>`;
+        });
+
+        svg += `</svg>`;
+        wrap.innerHTML = svg;
+      } else {
+        $("em-chart-sub").textContent = "Baseline prevalence (2010–2021, hollow circle ○) → Recent prevalence (2024–2026, filled circle ●) with fold-change surge.";
+        const W = 940, rowH = 44, padL = 255, padR = 165, padT = 26, padB = 30;
+        const H = padT + padB + skills.length * rowH;
+        const pw = W - padL - padR;
+        const maxX = Math.max(5.0, Math.ceil(Math.max(...skills.map(s => s.recent_pct || 0), 4.5)));
+        const xAt = v => padL + (v / maxX) * pw;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Baseline vs recent surge lollipop chart">`;
+        for (let xv = 0; xv <= maxX; xv += 1) {
+          const x = xAt(xv);
+          svg += `<line x1="${x.toFixed(1)}" y1="${padT - 4}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="${grid}" stroke-width="1"/>`;
+          svg += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="${muted}">${xv}%</text>`;
+        }
+        const x2 = xAt(2.0);
+        svg += `<line x1="${x2.toFixed(1)}" y1="${padT - 8}" x2="${x2.toFixed(1)}" y2="${H - padB}" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+        svg += `<text x="${(x2 + 4).toFixed(1)}" y="${padT - 10}" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="${accent}">2.0% floor</text>`;
+
+        skills.forEach((s, i) => {
+          const cy = padT + i * rowH + rowH * 0.5;
+          const isSel = s.slug === emSelectedSlug;
+          const x0 = xAt(s.early_pct || 0);
+          const x1 = xAt(s.recent_pct || 0);
+          const col = isSel ? accent : inkSoft;
+          svg += `<g data-em-pick="${esc(s.slug)}" style="cursor:pointer;">`;
+          if (isSel) {
+            svg += `<rect x="4" y="${(cy - rowH * 0.44).toFixed(1)}" width="${W - 8}" height="${(rowH * 0.88).toFixed(1)}" rx="6" fill="${accent}" fill-opacity="0.08"/>`;
+          }
+          svg += `<text x="${padL - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" font-family="Geist, sans-serif" font-size="12.2" font-weight="${isSel ? 600 : 500}" fill="${isSel ? ink : inkSoft}">${esc(s.title)}</text>`;
+          svg += `<line x1="${x0.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${isSel ? 3 : 2.2}"/>`;
+          svg += `<circle cx="${x0.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${bgSurf}" stroke="${muted}" stroke-width="1.8"><title>2010-2021 baseline: ${s.early_pct.toFixed(2)}% (${s.early_hits} papers)</title></circle>`;
+          svg += `<circle cx="${x1.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 5.8 : 5}" fill="${isSel ? accent : col}"><title>2024-2026 recent: ${s.recent_pct.toFixed(2)}% (${s.recent_hits} papers)</title></circle>`;
+          svg += `<text x="${(Math.max(x0, x1) + 10).toFixed(1)}" y="${(cy + 4).toFixed(1)}" font-family="Geist Mono, monospace" font-size="11.2" font-weight="600" fill="${isSel ? accent : ink}">${s.recent_pct.toFixed(2)}% · ${s.fold_vs_baseline.toFixed(1)}×</text>`;
+          svg += `</g>`;
+        });
+        svg += `</svg>`;
+        wrap.innerHTML = svg;
+      }
+
+      wrap.querySelectorAll("[data-em-pick]").forEach(el => {
+        el.onclick = () => {
+          emSelectedSlug = el.dataset.emPick;
+          renderEmergingView();
+        };
+      });
+    }
+
+    function renderEmergingView() {
+      const snap = getQuarterSnapshot(emSelectedQuarter);
+      if (!snap) return;
+      const skills = snap.skills || [];
+      if (!emSelectedSlug || !skills.some(s => s.slug === emSelectedSlug)) {
+        emSelectedSlug = skills[0]?.slug || null;
+      }
+
+      // Populate quarter selector
+      const qSel = $("em-quarter-select");
+      if (qSel && qSel.options.length !== (EM_DATA.quarters || []).length) {
+        qSel.innerHTML = (EM_DATA.quarters || []).map((q, idx) =>
+          `<option value="${esc(q.quarter)}">${esc(q.quarter)}${idx === 0 ? " (Latest)" : ""}</option>`
+        ).join("");
+        qSel.onchange = () => { emSelectedQuarter = qSel.value; renderEmergingView(); };
+      }
+      if (qSel) qSel.value = snap.quarter;
+      $("em-release-date").textContent = `Released ${snap.release_date}`;
+      $("em-meta-line").textContent = `${snap.corpus_papers.toLocaleString()} oncology papers · ${snap.journals} flagship journals · ${snap.canonical_skills_count} validated Core + Transfer · ${snap.emerging_skills_count} emerging previews`;
+
+      // KPI Strip
+      const topShare = skills[0];
+      const topFold = [...skills].sort((a, b) => (b.fold_vs_baseline || 0) - (a.fold_vs_baseline || 0))[0];
+      const totalRecentHits = skills.reduce((acc, s) => acc + (s.recent_hits || 0), 0);
+      $("em-kpi-strip").innerHTML = `
+        <div class="em-kpi">
+          <div class="em-kpi-lbl">Active quarter</div>
+          <div class="em-kpi-val">${esc(snap.quarter)}</div>
+          <div class="em-kpi-sub">${snap.corpus_papers.toLocaleString()} papers · ${snap.journals} journals</div>
+        </div>
+        <div class="em-kpi">
+          <div class="em-kpi-lbl">Emerging previews</div>
+          <div class="em-kpi-val">${skills.length} skills</div>
+          <div class="em-kpi-sub">${totalRecentHits} recent papers (${esc(topShare?.recent_window || "2024-2026")})</div>
+        </div>
+        <div class="em-kpi">
+          <div class="em-kpi-lbl">Fastest surge</div>
+          <div class="em-kpi-val">${topFold ? `${topFold.fold_vs_baseline.toFixed(1)}×` : "—"}</div>
+          <div class="em-kpi-sub">${esc(topFold ? topFold.title.split("&")[0].trim() : "")}</div>
+        </div>
+        <div class="em-kpi">
+          <div class="em-kpi-lbl">Highest 2026 share</div>
+          <div class="em-kpi-val">${topShare ? `${topShare.latest_year_pct.toFixed(1)}%` : "—"}</div>
+          <div class="em-kpi-sub">${esc(topShare ? topShare.title.split("&")[0].trim() : "")}</div>
+        </div>
+      `;
+
+      // Legend pills
+      const peerCols = ["#52525B", "#71717A", "#94A3B8", "#B45309", "#64748B"];
+      $("em-legend").innerHTML = skills.map((s, idx) => {
+        const isSel = s.slug === emSelectedSlug;
+        const dotCol = isSel ? "var(--accent)" : peerCols[idx % peerCols.length];
+        return `<button type="button" class="em-leg-pill ${isSel ? "active" : ""}" data-em-leg="${esc(s.slug)}">
+          <span class="em-leg-dot" style="background:${dotCol};"></span>${esc(s.title.split("&")[0].trim())}
+        </button>`;
+      }).join("");
+      $("em-legend").querySelectorAll("[data-em-leg]").forEach(b => {
+        b.onclick = () => { emSelectedSlug = b.dataset.emLeg; renderEmergingView(); };
+      });
+
+      // Interactive SVG chart
+      renderEmergingChart(snap);
+
+      // Skills table rows
+      $("em-table-rows").innerHTML = skills.map(s => {
+        const isSel = s.slug === emSelectedSlug;
+        const isFast = s.stage_code === "FAST_RISING";
+        return `
+          <div class="em-row ${isSel ? "active" : ""}" data-em-row="${esc(s.slug)}">
+            <div style="min-width:0;">
+              <div class="skill-title-row">
+                <span class="skill-title" style="font-size:14px;">${esc(s.title)}</span>
+                <span class="badge ${isFast ? "fast-rising" : "emerging"}">${esc(s.stage)}</span>
+              </div>
+              <div class="skill-slug-line">${esc(s.slug)}</div>
+            </div>
+            <div class="em-hide-md">${buildMiniSparkline(s.annual_pct, isSel)}</div>
+            <div>
+              <div class="em-num">${s.recent_pct.toFixed(2)}%</div>
+              <div class="em-num-sub">${s.recent_hits} papers</div>
+            </div>
+            <div>
+              <div class="em-num" style="color:${isSel ? "var(--accent)" : "var(--ok)"};">${s.fold_vs_baseline.toFixed(1)}×</div>
+              <div class="em-num-sub">vs ${s.early_pct.toFixed(2)}%</div>
+            </div>
+            <div class="em-hide-md">
+              <div class="em-num">z = ${s.trend_z_full.toFixed(1)}</div>
+              <div class="em-num-sub">P = ${fmtPval(s.trend_p_full)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      $("em-table-rows").querySelectorAll("[data-em-row]").forEach(r => {
+        r.onclick = () => { emSelectedSlug = r.dataset.emRow; renderEmergingView(); };
+      });
+
+      // Selected skill inspector
+      const selSkill = skills.find(s => s.slug === emSelectedSlug) || skills[0];
+      const emBundleSpec = (BUNDLE.emerging_skills || []).find(e => e.slug === selSkill?.slug);
+      if (selSkill) {
+        const guardHtml = (selSkill.guardrails || []).map(g => {
+          const clean = esc(g).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+          return `<li>${clean}</li>`;
+        }).join("");
+        const toolsHtml = (selSkill.key_tools || []).map(t => `<span class="badge">${esc(t)}</span>`).join(" ");
+        const journalsTxt = (selSkill.top_journals_recent || []).join(" · ");
+        $("em-inspector").innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+            <div>
+              <div class="skill-title-row">
+                <h3 style="margin:0;font-size:16.5px;">${esc(selSkill.title)}</h3>
+                <span class="badge ${selSkill.stage_code === "FAST_RISING" ? "fast-rising" : "emerging"}">${esc(selSkill.stage)}</span>
+              </div>
+              <div class="skill-slug-line" style="margin-top:3px;">${esc(selSkill.slug)} · ${esc(snap.quarter)} snapshot · Prior ${(selSkill.prior_mean * 100).toFixed(0)}%</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="em-try-builder">Try in Builder →</button>
+              <button type="button" class="btn-sec" id="em-copy-md">Copy SKILL.md</button>
+              <button type="button" class="btn-sec" id="em-dl-md">Download .md</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:13px;">
+            <div class="detail-block">
+              <h4>Empirical corpus provenance (${esc(snap.quarter)})</h4>
+              <p>${esc(selSkill.empirical_signal)}. Across ${snap.corpus_papers.toLocaleString()} papers, prevalence rose from <strong>${selSkill.early_pct.toFixed(2)}%</strong> (${selSkill.early_hits} papers, ${esc(selSkill.early_window)}) to <strong>${selSkill.recent_pct.toFixed(2)}%</strong> (${selSkill.recent_hits} papers, ${esc(selSkill.recent_window)}; ${selSkill.latest_year} share <strong>${selSkill.latest_year_pct.toFixed(2)}%</strong>, Cochran–Armitage <code>z = ${selSkill.trend_z_full.toFixed(2)}</code>, <code>P = ${fmtPval(selSkill.trend_p_full)}</code>).</p>
+            </div>
+            <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+              <div>
+                <div style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:5px;">Key software &amp; assays</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">${toolsHtml}</div>
+              </div>
+              ${journalsTxt ? `<div>
+                <div style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:5px;">Leading recent journals (${esc(selSkill.recent_window)})</div>
+                <div style="font-size:13px;color:var(--ink-soft);">${esc(journalsTxt)}</div>
+              </div>` : ""}
+            </div>
+            <div class="detail-block">
+              <h4>Mandatory preview guardrails</h4>
+              <ul class="detail-list">${guardHtml}</ul>
+            </div>
+          </div>
+        `;
+        $("em-try-builder").onclick = () => {
+          if (selSkill.preset_id && BUNDLE.presets.some(p => p.id === selSkill.preset_id)) {
+            sel.value = selSkill.preset_id;
+            sel.onchange();
+          } else {
+            sel.value = "custom";
+            currentTables = [];
+            $("study-text").value = selSkill.sample_prompt || selSkill.domain;
+            expandedSkills = new Set([selSkill.slug]);
+            includedPriorOnly = new Set();
+            excludedSkills = new Set();
+            syncPresetPills();
+            renderChips();
+            setEditMode(false);
+            updateRouting();
+          }
+          switchView("builder");
+          toast(`Loaded ${selSkill.title} example in Builder`);
+        };
+        $("em-copy-md").onclick = () => {
+          navigator.clipboard.writeText(emBundleSpec?.concise_protocol || "");
+          toast(`Copied ${selSkill.slug} preview protocol`);
+        };
+        $("em-dl-md").onclick = () => {
+          downloadText(`${selSkill.slug}_PREVIEW.md`, emBundleSpec?.concise_protocol || "");
+          toast(`Downloaded ${selSkill.slug}_PREVIEW.md`);
+        };
+      }
+
+      // Watchlist table
+      const wl = snap.watchlist || [];
+      $("em-watchlist-table").innerHTML = `
+        <thead>
+          <tr><th>Candidate domain</th><th>Latest 2y</th><th>Surge</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          ${wl.map(w => {
+            const fast = w.promotion_status === "WATCHLIST_FAST_RISING";
+            const lbl = fast ? "Fast-rising" : (w.promotion_status === "PROMOTE_EMERGING_SURGE" ? "Promote" : "Watchlist");
+            const traj = (w.sliding_2y_pcts || []).map(x => `${x.toFixed(1)}%`).join(" → ");
+            return `<tr>
+              <td><div style="font-weight:500;color:var(--ink);">${esc(w.candidate_skill)}</div><div style="font-family:var(--mono);font-size:10.8px;color:var(--muted);">${esc(traj)}</div></td>
+              <td class="mono">${Number(w.latest_2y_pct || 0).toFixed(2)}%</td>
+              <td class="mono">${Number(w.fold_jump_w4_over_w1 || 0).toFixed(1)}×</td>
+              <td><span class="badge ${fast ? "fast-rising" : ""}">${esc(lbl)}</span></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      `;
+
+      // Historical backtest table
+      const bt = snap.backtest || [];
+      $("em-backtest-table").innerHTML = `
+        <thead>
+          <tr><th>Benchmark</th><th>Flagged</th><th>Fold</th><th>Lead time</th></tr>
+        </thead>
+        <tbody>
+          ${bt.map(b => `<tr>
+            <td style="font-weight:500;color:var(--ink);">${esc(b.domain)}</td>
+            <td class="mono">${esc(b.first_emergence_year || "—")}</td>
+            <td class="mono">${b.first_emergence_fold ? `${Number(b.first_emergence_fold).toFixed(1)}×` : "—"}</td>
+            <td class="mono">${b.lead_time_years != null ? `${b.lead_time_years} yrs early` : "Early"}</td>
+          </tr>`).join("")}
+        </tbody>
+      `;
+    }
+
+    document.querySelectorAll("[data-em-chart]").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("[data-em-chart]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        emChartMode = b.dataset.emChart;
+        renderEmergingView();
+      };
+    });
+
     function downloadText(filename, content) {
       const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
       const a = document.createElement("a");
@@ -3552,6 +4252,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       $(`view-${name}`).classList.add("active");
       if (pushHash && location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
       if (name === "methods") setTimeout(drawMethodsCanvas, 20);
+      if (name === "emerging") renderEmergingView();
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     document.querySelectorAll(".nav-tab").forEach(b => { b.onclick = () => switchView(b.dataset.view); });
@@ -3569,6 +4270,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       document.documentElement.setAttribute("data-theme", nxt);
       themeBtn.textContent = nxt === "light" ? "Dark" : "Light";
       drawMethodsCanvas();
+      if ($("view-emerging").classList.contains("active")) renderEmergingView();
     };
 
     // Example presets bar
