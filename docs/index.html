@@ -448,52 +448,254 @@
     .export-item span.sub { font-size: 11.8px; color: var(--muted); }
     .export-sep { height: 1px; background: var(--border); margin: 4px 6px; }
 
-    /* Clean Inline Prior -> Posterior Bayesian Shift Chart */
-    .viz-panel {
+    /* Integrated 3-Stage Bayesian Trajectory Track inside Every Skill Row */
+    .traj-header {
+      display: grid;
+      grid-template-columns: minmax(195px, 1fr) minmax(185px, 235px) 88px 66px;
+      gap: 12px;
+      align-items: center;
+      padding: 7px 16px 8px;
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--bg);
-      padding: 13px 16px 12px;
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--subtle) 45%, var(--surface));
     }
-    .viz-hdr {
+    .traj-leg {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .traj-leg span { display: inline-flex; align-items: center; gap: 5px; }
+    .sym-prior {
+      width: 8px; height: 8px; border-radius: 50%;
+      border: 1.6px solid var(--muted); background: var(--surface); display: inline-block;
+    }
+    .sym-text {
+      width: 7px; height: 7px;
+      background: var(--ink-soft); transform: rotate(45deg); display: inline-block;
+    }
+    .sym-post {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); display: inline-block;
+    }
+    .sym-omit {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted); display: inline-block;
+    }
+    .traj-axis {
+      position: relative;
+      height: 16px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .traj-axis span {
+      position: absolute;
+      top: 1px;
+      transform: translateX(-50%);
+    }
+    .traj-axis span.a0 { left: 0%; transform: none; }
+    .traj-axis span.a50 { left: 50%; }
+    .traj-axis span.a100 { left: 100%; transform: translateX(-100%); }
+    .traj-axis-tau {
+      position: absolute;
+      top: 0;
+      font-weight: 600;
+      color: var(--accent);
+      transform: translateX(-50%);
+    }
+
+    .skill-card-hdr {
+      padding: 13px 16px;
+      display: grid;
+      grid-template-columns: minmax(195px, 1fr) minmax(185px, 235px) 88px 66px;
+      gap: 12px;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .skill-card-hdr:hover { background: color-mix(in srgb, var(--subtle) 55%, var(--surface)); }
+    .skill-card-left { min-width: 0; }
+    .skill-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .skill-title {
+      font-size: 14.8px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-soft);
+    }
+    .badge.scope {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.emerging {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .skill-slug-line {
+      font-family: var(--mono);
+      font-size: 11.8px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Per-Row Animated 3-Stage Probability Trajectory */
+    .traj-plot {
+      position: relative;
+      height: 26px;
+      display: flex;
+      align-items: center;
+    }
+    .traj-rail {
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 1.5px;
+      background: var(--border);
+      transform: translateY(-50%);
+    }
+    .traj-tau {
+      position: absolute;
+      top: 3px; bottom: 3px;
+      width: 0;
+      border-left: 1.2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+      transition: left 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .traj-seg {
+      position: absolute;
+      top: 50%;
+      height: 2.5px;
+      transform: translateY(-50%);
+      border-radius: 2px;
+      transition: left 0.30s cubic-bezier(0.22, 1, 0.36, 1), width 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .traj-seg.text-seg { background: color-mix(in srgb, var(--ink-soft) 45%, transparent); }
+    .traj-seg.csv-seg { background: var(--accent); height: 3px; }
+    .traj-seg.main-seg { background: var(--accent); }
+    .traj-seg.omit-seg {
+      height: 0;
+      border-top: 1.8px dashed var(--muted);
+      background: transparent;
+    }
+    .traj-pt {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 0.30s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .traj-pt.prior {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--surface);
+      border: 1.8px solid var(--muted);
+      z-index: 2;
+    }
+    .traj-pt.text-mid {
+      width: 8px; height: 8px;
+      background: var(--ink-soft);
+      border: 1px solid var(--surface);
+      transform: translate(-50%, -50%) rotate(45deg);
+      z-index: 3;
+    }
+    .traj-pt.post {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      border: 1.5px solid var(--surface);
+      z-index: 4;
+    }
+    .traj-pt.post.omit { background: var(--muted); width: 9px; height: 9px; }
+    .traj-pt.post.emerging { background: var(--warn); }
+    .skill-card.focused .traj-pt.post {
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      transform: translate(-50%, -50%) scale(1.22);
+    }
+    .skill-card.focused .traj-seg.main-seg,
+    .skill-card.focused .traj-seg.csv-seg {
+      height: 3.5px;
+    }
+
+    .prob-readout {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .prob-main {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .prob-shift {
+      font-size: 11.2px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .prob-shift.pos { color: var(--ok); }
+    .chev {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+      transition: transform 0.16s;
+    }
+    .skill-card.open .chev { transform: rotate(180deg); }
+
+    /* Omitted / Excluded Rows Aligned on the Same Probability Axis */
+    .omit-section-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 8px 0 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
     }
-    .viz-title {
-      font-size: 11.8px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--ink-soft);
-    }
-    .viz-leg {
-      display: inline-flex;
+    .omit-row {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 10px 16px;
+      display: grid;
+      grid-template-columns: minmax(195px, 1fr) minmax(185px, 235px) 88px 66px;
+      gap: 12px;
       align-items: center;
-      gap: 9px;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--muted);
     }
-    .viz-leg span { display: inline-flex; align-items: center; gap: 5px; }
-    .viz-dot-hollow {
-      width: 8px; height: 8px; border-radius: 50%;
-      border: 1.5px solid var(--muted); background: var(--surface); display: inline-block;
+    .omit-row .skill-title { font-size: 13.8px; color: var(--ink-soft); font-weight: 500; }
+    .omit-row .prob-main { color: var(--muted); font-size: 13.2px; }
+    .omit-row .omit-action-btn { width: 66px; justify-content: center; padding: 4px 6px; font-size: 11.8px; }
+
+    @media (max-width: 1160px) {
+      .traj-header, .skill-card-hdr, .omit-row {
+        grid-template-columns: 1fr 145px 82px 62px;
+        gap: 8px;
+      }
+      .omit-row .omit-action-btn { width: 62px; }
     }
-    .viz-dot-solid {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--accent); display: inline-block;
+    @media (max-width: 680px) {
+      .traj-header { display: none; }
+      .skill-card-hdr, .omit-row { grid-template-columns: 1fr auto; }
+      .traj-plot { grid-column: 1 / -1; order: 3; }
     }
-    .viz-dot-down {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--muted); display: inline-block;
-    }
-    .viz-svg { width: 100%; height: auto; display: block; overflow: visible; }
-    .viz-row-hit { cursor: pointer; }
-    .viz-row-hit:hover rect.viz-hover-bg { fill: color-mix(in srgb, var(--ink) 4%, transparent); }
 
     /* Calm Empty State for Blank Study */
     .empty-state {
@@ -682,81 +884,6 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
-    .skill-card-hdr {
-      padding: 15px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .skill-card-hdr:hover { background: color-mix(in srgb, var(--subtle) 55%, var(--surface)); }
-    .skill-card-left { min-width: 0; flex: 1; }
-    .skill-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .skill-title {
-      font-size: 15.5px;
-      font-weight: 600;
-      color: var(--ink);
-      letter-spacing: -0.015em;
-    }
-    .badge {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 500;
-      padding: 2px 7px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: var(--subtle);
-      color: var(--ink-soft);
-    }
-    .badge.scope {
-      border-color: var(--accent-border);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    .badge.emerging {
-      border-color: var(--warn-border);
-      background: var(--warn-bg);
-      color: var(--warn);
-    }
-    .skill-slug-line {
-      font-family: var(--mono);
-      font-size: 12.2px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-    .skill-card-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-    .prob-readout {
-      text-align: right;
-      font-family: var(--mono);
-    }
-    .prob-main {
-      font-size: 14.5px;
-      font-weight: 600;
-      color: var(--ink);
-    }
-    .prob-shift {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    .chev {
-      font-size: 13px;
-      color: var(--muted);
-      transition: transform 0.16s;
-    }
-    .skill-card.open .chev { transform: rotate(180deg); }
-
     .skill-card-body {
       display: none;
       padding: 18px 20px 20px;
@@ -1379,7 +1506,7 @@ cd remote_mcp/cloudflare_worker &amp;&amp; npx wrangler deploy</pre>
       <div class="surface-card">
         <h3>Live Empirical-Bayes posterior model (synced to your current Builder study)</h3>
         <p style="margin-top:0;font-size:13.2px;color:var(--ink-soft);">
-          For each skill <em>k</em>, recency-weighted conjugate Beta–Binomial priors (<code>w(y) = exp[-0.32 · (2026 − y)]</code>) are marginalized over inferred study setting and sequentially updated with Platt-calibrated study-text log-likelihood ratios and local CSV schema likelihoods under evidence grip <code>γ</code>. Dashed ticks show literature priors; solid bars show updated posteriors against the Bayes-risk cutoff <code>τ</code>.
+          For each skill <em>k</em>, recency-weighted conjugate Beta–Binomial priors (<code>w(y) = exp[-0.32 · (2026 − y)]</code>) are marginalized over inferred study setting and sequentially updated with Platt-calibrated study-text log-likelihood ratios and local CSV schema likelihoods under evidence grip <code>γ</code>. Open circles (<code>○</code>) show literature priors, diamonds (<code>◆</code>) show intermediate posteriors after study text (before CSV headers), and solid cardinal circles (<code>●</code>) show final posteriors against the Bayes-risk cutoff <code>τ</code>.
         </p>
         <div class="canvas-box">
           <canvas id="methods-canvas"></canvas>
@@ -1922,7 +2049,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     function compileRealization(dec, emList, studyText) {
       const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
       const activeSet = new Set(dec.active_skills || []);
-      const activeSps = dec.posteriors.filter(p => activeSet.has(p.slug)).slice(0, 6);
+      // Strictly synchronize with UI & JSON manifest — zero silent truncation
+      const activeSps = dec.posteriors.filter(p => activeSet.has(p.slug));
       const emActive = (emList || []).filter(e => e.active);
       const md = [
         "# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Validated Core + Transfer OncoSkills",
@@ -2216,106 +2344,127 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       return (text || "").trim().length >= 8 || (tables && tables.length > 0);
     }
 
-    let vizCollapsed = false;
+    const prevTrajPos = new Map();
 
-    function renderBuilderShiftViz(dec, primary, priorOnly) {
-      const slot = $("builder-viz-slot");
-      if (!slot) return;
-      const rows = [...primary.slice(0, 5), ...priorOnly.slice(0, 2)];
-      if (!rows.length || dec.abstained) {
-        slot.innerHTML = "";
-        return;
+    function buildTrajectoryHtml(slug, prior, textPost, fullPost, tau, opts = {}) {
+      const pr = Math.max(0, Math.min(100, prior * 100));
+      const tx = Math.max(0, Math.min(100, textPost * 100));
+      const po = Math.max(0, Math.min(100, fullPost * 100));
+      const tPct = Math.max(0, Math.min(100, tau * 100));
+      const isOmit = Boolean(opts.omitted);
+      const isEm = Boolean(opts.emerging);
+      const hasCsvStep = !isOmit && !isEm && Math.abs(po - tx) >= 1.5;
+
+      const prev = prevTrajPos.get(slug);
+      const shouldAnim = Boolean(
+        prev && (
+          Math.abs(prev.pr - pr) >= 0.25 ||
+          Math.abs(prev.tx - tx) >= 0.25 ||
+          Math.abs(prev.po - po) >= 0.25 ||
+          Math.abs(prev.tPct - tPct) >= 0.25
+        )
+      );
+      const iPr = shouldAnim ? prev.pr : pr;
+      const iTx = shouldAnim ? prev.tx : tx;
+      const iPo = shouldAnim ? prev.po : po;
+      const iTau = shouldAnim ? prev.tPct : tPct;
+
+      const tip = hasCsvStep
+        ? `Prior ${pr.toFixed(1)}% → Text ${tx.toFixed(1)}% → Final (+CSV) ${po.toFixed(1)}% (Threshold τ=${tPct.toFixed(0)}%)`
+        : `Prior ${pr.toFixed(1)}% → Posterior ${po.toFixed(1)}% (Threshold τ=${tPct.toFixed(0)}%)`;
+
+      let segs = "";
+      if (isOmit) {
+        segs = `<div class="traj-seg omit-seg" data-seg="omit" style="left:${Math.min(iPr, iPo).toFixed(2)}%;width:${Math.abs(iPo - iPr).toFixed(2)}%;"></div>`;
+      } else if (hasCsvStep) {
+        segs =
+          `<div class="traj-seg text-seg" data-seg="text" style="left:${Math.min(iPr, iTx).toFixed(2)}%;width:${Math.abs(iTx - iPr).toFixed(2)}%;"></div>` +
+          `<div class="traj-seg csv-seg" data-seg="csv" style="left:${Math.min(iTx, iPo).toFixed(2)}%;width:${Math.abs(iPo - iTx).toFixed(2)}%;"></div>`;
+      } else {
+        segs = `<div class="traj-seg main-seg" data-seg="main" style="left:${Math.min(iPr, iPo).toFixed(2)}%;width:${Math.abs(iPo - iPr).toFixed(2)}%;"></div>`;
       }
 
-      const priorOnlySet = new Set(priorOnly.map(p => p.slug));
-      const W = 660, padL = 204, padR = 96, padT = 20, padB = 22, rowH = 28;
-      const pw = W - padL - padR;
-      const H = padT + rows.length * rowH + padB;
-      const tauX = padL + dec.threshold_tau * pw;
+      const midDiamond = hasCsvStep
+        ? `<div class="traj-pt text-mid" style="left:${iTx.toFixed(2)}%;" title="After study text (before CSV): ${tx.toFixed(1)}%"></div>`
+        : "";
 
-      let svgBody = "";
-      // Vertical gridlines (0, 25, 50, 75, 100%)
-      for (const pct of [0, 25, 50, 75, 100]) {
-        const x = padL + (pct / 100) * pw;
-        svgBody += `<line x1="${x.toFixed(1)}" y1="${padT - 4}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="var(--border)" stroke-width="1"/>`;
-        svgBody += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="Geist Mono, monospace">${pct}%</text>`;
-      }
-      // Threshold tau vertical dashed line
-      svgBody += `<line x1="${tauX.toFixed(1)}" y1="${padT - 6}" x2="${tauX.toFixed(1)}" y2="${H - padB}" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7"/>`;
-      svgBody += `<text x="${(tauX + 4).toFixed(1)}" y="${padT - 8}" fill="var(--accent)" font-size="10" font-family="Geist Mono, monospace" font-weight="600">τ=${Math.round(dec.threshold_tau * 100)}%</text>`;
+      const animAttrs = shouldAnim
+        ? ` data-anim="1" data-pr="${pr.toFixed(2)}" data-tx="${tx.toFixed(2)}" data-po="${po.toFixed(2)}" data-tau="${tPct.toFixed(2)}"`
+        : "";
 
-      rows.forEach((sp, i) => {
-        const cy = padT + i * rowH + rowH * 0.5;
-        const sk = SKILLS[sp.slug] || {};
-        const isOmitted = priorOnlySet.has(sp.slug);
-        const rawTitle = sk.title || sp.slug;
-        const label = rawTitle.length > 29 ? rawTitle.slice(0, 28) + "…" : rawTitle;
-        const xPr = padL + sp.prior * pw;
-        const xPo = padL + sp.posterior * pw;
-        const up = sp.posterior >= sp.prior;
-        const col = isOmitted ? "var(--muted)" : "var(--accent)";
-        const prPct = Math.round(sp.prior * 100);
-        const poPct = Math.round(sp.posterior * 100);
-        const delta = poPct - prPct;
-        const deltaStr = `${delta >= 0 ? "+" : ""}${delta}%`;
-
-        // Directional arrowhead near posterior dot
-        const dir = xPo >= xPr ? 1 : -1;
-        const lineEnd = Math.abs(xPo - xPr) > 9 ? xPo - dir * 6 : xPo;
-
-        svgBody += `
-          <g class="viz-row-hit" data-viz-slug="${esc(sp.slug)}" data-viz-omitted="${isOmitted ? "1" : "0"}">
-            <title>${esc(rawTitle)}: Literature prior ${prPct}% → Posterior ${poPct}% (${deltaStr})${isOmitted ? " — down-weighted & omitted by default" : ""}</title>
-            <rect class="viz-hover-bg" x="0" y="${(cy - rowH / 2).toFixed(1)}" width="${W}" height="${rowH}" rx="4" fill="transparent"/>
-            <text x="${padL - 10}" y="${(cy + 3.8).toFixed(1)}" text-anchor="end" fill="${isOmitted ? "var(--muted)" : "var(--ink)"}" font-size="11.5" font-family="Geist, sans-serif" font-weight="${isOmitted ? "400" : "500"}">${esc(label)}</text>
-            <line x1="${xPr.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${lineEnd.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${isOmitted ? "1.6" : "2.4"}" ${isOmitted ? 'stroke-dasharray="3 3"' : ""}/>
-            <circle cx="${xPr.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.6"/>
-            <circle cx="${xPo.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isOmitted ? "4" : "4.8"}" fill="${col}"/>
-            <text x="${(padL + pw + 10).toFixed(1)}" y="${(cy + 3.8).toFixed(1)}" text-anchor="start" fill="${isOmitted ? "var(--muted)" : "var(--ink)"}" font-size="11" font-family="Geist Mono, monospace" font-weight="600">${poPct}% <tspan fill="${up && !isOmitted ? "var(--ok)" : "var(--muted)"}" font-weight="500">(${deltaStr})</tspan></text>
-          </g>
-        `;
-      });
-
-      slot.innerHTML = `
-        <div class="viz-panel">
-          <div class="viz-hdr">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span class="viz-title">Prior → Posterior shift</span>
-              <span class="viz-leg">
-                <span><i class="viz-dot-hollow"></i>12.8K prior</span>
-                <span><i class="viz-dot-solid"></i>Selected posterior</span>
-                ${priorOnly.length ? `<span><i class="viz-dot-down"></i>Down-weighted (omitted)</span>` : ""}
-              </span>
-            </div>
-            <button type="button" class="btn-sec" id="toggle-viz-btn" style="padding:2px 8px;font-size:11.5px;">${vizCollapsed ? "Show chart" : "Hide chart"}</button>
-          </div>
-          <div style="display:${vizCollapsed ? "none" : "block"};">
-            <svg class="viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bayesian prior to posterior probability shift chart">${svgBody}</svg>
-          </div>
+      return `
+        <div class="traj-plot" title="${esc(tip)}"${animAttrs}>
+          <div class="traj-rail"></div>
+          <div class="traj-tau" style="left:${iTau.toFixed(2)}%;"></div>
+          ${segs}
+          <div class="traj-pt prior" style="left:${iPr.toFixed(2)}%;"></div>
+          ${midDiamond}
+          <div class="traj-pt post ${isOmit ? "omit" : (isEm ? "emerging" : "")}" style="left:${iPo.toFixed(2)}%;"></div>
         </div>
       `;
+    }
 
-      $("toggle-viz-btn").onclick = () => {
-        vizCollapsed = !vizCollapsed;
-        renderBuilderShiftViz(dec, primary, priorOnly);
-      };
-      slot.querySelectorAll(".viz-row-hit").forEach(g => {
-        g.onclick = () => {
-          const slug = g.dataset.vizSlug;
-          if (g.dataset.vizOmitted === "1") {
-            includedPriorOnly.add(slug);
-            expandedSkills.add(slug);
-            focusedSkillSlug = slug;
-            updateRouting();
-          } else {
-            expandedSkills.add(slug);
-            focusedSkillSlug = slug;
-            renderGeneratedSkills(lastDecision, lastEmerging);
-            const card = document.querySelector(`[data-skill-card="${CSS.escape(slug)}"]`);
-            if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }
-        };
+    function animatePendingTrajectories(rootEl) {
+      if (!rootEl) return;
+      const plots = rootEl.querySelectorAll('.traj-plot[data-anim="1"]');
+      if (!plots.length) return;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          plots.forEach(plot => {
+            const pr = Number(plot.dataset.pr);
+            const tx = Number(plot.dataset.tx);
+            const po = Number(plot.dataset.po);
+            const tau = Number(plot.dataset.tau);
+            const tauEl = plot.querySelector(".traj-tau");
+            if (tauEl) tauEl.style.left = `${tau.toFixed(2)}%`;
+            const prEl = plot.querySelector(".traj-pt.prior");
+            if (prEl) prEl.style.left = `${pr.toFixed(2)}%`;
+            const txEl = plot.querySelector(".traj-pt.text-mid");
+            if (txEl) txEl.style.left = `${tx.toFixed(2)}%`;
+            const poEl = plot.querySelector(".traj-pt.post");
+            if (poEl) poEl.style.left = `${po.toFixed(2)}%`;
+            const sMain = plot.querySelector('[data-seg="main"], [data-seg="omit"]');
+            if (sMain) {
+              sMain.style.left = `${Math.min(pr, po).toFixed(2)}%`;
+              sMain.style.width = `${Math.abs(po - pr).toFixed(2)}%`;
+            }
+            const sText = plot.querySelector('[data-seg="text"]');
+            if (sText) {
+              sText.style.left = `${Math.min(pr, tx).toFixed(2)}%`;
+              sText.style.width = `${Math.abs(tx - pr).toFixed(2)}%`;
+            }
+            const sCsv = plot.querySelector('[data-seg="csv"]');
+            if (sCsv) {
+              sCsv.style.left = `${Math.min(tx, po).toFixed(2)}%`;
+              sCsv.style.width = `${Math.abs(po - tx).toFixed(2)}%`;
+            }
+          });
+        });
       });
+    }
+
+    function renderTrajectoryHeader(dec, hasCsvEvidence, hasOmitted) {
+      const slot = $("builder-viz-slot");
+      if (!slot) return;
+      const tPct = Math.round(dec.threshold_tau * 100);
+      slot.innerHTML = `
+        <div class="traj-header">
+          <div class="traj-leg">
+            <span><i class="sym-prior"></i>Prior</span>
+            ${hasCsvEvidence ? `<span><i class="sym-text"></i>Text</span>` : ""}
+            <span><i class="sym-post"></i>Posterior</span>
+            ${hasOmitted ? `<span><i class="sym-omit"></i>Omitted</span>` : ""}
+          </div>
+          <div class="traj-axis">
+            <span class="a0">0%</span>
+            <span class="traj-axis-tau" style="left:${tPct}%;">τ=${tPct}%</span>
+            <span class="a50">50%</span>
+            <span class="a100">100%</span>
+          </div>
+          <div style="text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--muted);">POST · Δpp</div>
+          <div></div>
+        </div>
+      `;
     }
 
     function renderGeneratedSkills(dec, em) {
@@ -2336,7 +2485,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         $("skill-list").innerHTML = `
           <div class="empty-state">
             <h3>No study description yet</h3>
-            <p>Describe your assay, cohort, endpoint, or validation design on the left — or attach local CSV files — to generate tailored oncology skills and statistical safeguards.</p>
+            <p>Describe your assay, cohort, endpoint, or validation design on the left — or attach local CSV files — to generate tailored computational oncology skills and statistical safeguards.</p>
           </div>
         `;
         return;
@@ -2344,7 +2493,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       const { primary, priorOnly, manuallyExcluded } = partitionActiveSkills(dec, text);
       const emActive = em.filter(x => x.active);
-      renderBuilderShiftViz(dec, primary, priorOnly);
+      const hasCsvStepAny = primary.some(sp => Math.abs((sp.posterior - sp.posterior_text_only) * 100) >= 1.5);
+      if (!dec.abstained && (primary.length || priorOnly.length)) {
+        renderTrajectoryHeader(dec, hasCsvStepAny, priorOnly.length > 0 || manuallyExcluded.length > 0);
+      } else {
+        $("builder-viz-slot").innerHTML = "";
+      }
 
       // Keep the top skill expanded automatically on first render so users immediately see real rules
       if (expandedSkills.size === 0 && primary.length > 0) {
@@ -2355,7 +2509,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       renderStudyHighlights(text, activeNames);
 
       $("meta-strip").textContent = dec.abstained
-        ? `Abstained (${(100 * dec.in_scope_probability).toFixed(0)}% max posterior) · ${dec.inferred_setting}`
+        ? `Abstained (${(100 * dec.in_scope_probability).toFixed(1)}% max posterior) · ${dec.inferred_setting}`
         : `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`;
 
       $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · ${dec.prior_window})`;
@@ -2375,19 +2529,27 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         const scopeNote = evaluateScopeNote(sp.slug, text);
         const matchedSpans = extractMatchedPhrases(text, [sp.slug]).map(x => `"${x.phrase}"`);
         const uniqMatched = [...new Set(matchedSpans)].slice(0, 4);
-        const prPct = Math.round(sp.prior * 100);
-        const poPct = Math.round(sp.posterior * 100);
-        const delta = poPct - prPct;
-        const shiftStr = delta >= 0 ? `↑ from ${prPct}% prior` : `↓ from ${prPct}% prior`;
+
+        const prVal = sp.prior * 100;
+        const txVal = sp.posterior_text_only * 100;
+        const poVal = sp.posterior * 100;
+        const deltaPp = poVal - prVal;
+        const ppStr = `${deltaPp >= 0 ? "+" : ""}${deltaPp.toFixed(1)} pp`;
+        const hasCsvJump = Math.abs(poVal - txVal) >= 1.5;
+
         const whyParts = [];
+        if (hasCsvJump) {
+          whyParts.push(`Sequential Bayesian update: ${prVal.toFixed(1)}% literature prior → ${txVal.toFixed(1)}% after study text → ${poVal.toFixed(1)}% after inspecting local CSV schema (+${(poVal - txVal).toFixed(1)} pp from data headers).`);
+        }
         if (uniqMatched.length) whyParts.push(`Matched study cues: ${uniqMatched.join(", ")}.`);
         if (sp.schema_evidence.length) whyParts.push(`Observed CSV schema: ${sp.schema_evidence.join("; ")}.`);
         if (!whyParts.length) whyParts.push(isOptedIn
-          ? `Manually included from clinical literature prior (${prPct}% base rate, down-weighted to ${poPct}% by study text).`
-          : `Activated by setting prior (${prPct}%) + text likelihood (${Math.round(sp.posterior_text_only*100)}%).`);
+          ? `Manually included from clinical literature prior (${prVal.toFixed(1)}% base rate, down-weighted to ${poVal.toFixed(1)}% by study text).`
+          : `Activated by setting prior (${prVal.toFixed(1)}%) + study text likelihood (${txVal.toFixed(1)}%).`);
 
         const instrHtml = (sk.instructions || []).map(x => `<li>${esc(x)}</li>`).join("");
         const errHtml = (sk.errors_prevented || []).map(x => `<li>${esc(x)}</li>`).join("");
+        const trajHtml = buildTrajectoryHtml(sp.slug, sp.prior, sp.posterior_text_only, sp.posterior, dec.threshold_tau);
 
         return `
           <article class="skill-card ${isOpen ? "open" : ""} ${isFocus ? "focused" : ""}" data-skill-card="${esc(sp.slug)}">
@@ -2396,18 +2558,17 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
                 <div class="skill-title-row">
                   <span class="skill-title">${esc(sk.title || sp.slug)}</span>
                   <span class="badge">${sk.tier === "transfer" ? "Transfer" : "Core"}</span>
-                  ${scopeNote ? `<span class="badge scope">Sub-protocol applies</span>` : ""}
+                  ${scopeNote ? `<span class="badge scope">Sub-protocol</span>` : ""}
                   ${isOptedIn ? `<span class="badge">Prior opt-in</span>` : ""}
                 </div>
                 <div class="skill-slug-line">${esc(sp.slug)}</div>
               </div>
-              <div class="skill-card-right">
-                <div class="prob-readout">
-                  <div class="prob-main">${poPct}%</div>
-                  <div class="prob-shift">${shiftStr}</div>
-                </div>
-                <span class="chev">▾</span>
+              ${trajHtml}
+              <div class="prob-readout">
+                <div class="prob-main">${poVal.toFixed(1)}%</div>
+                <div class="prob-shift ${deltaPp >= 0 ? "pos" : ""}">${ppStr}</div>
               </div>
+              <span class="chev">▾</span>
             </div>
             <div class="skill-card-body">
               <div class="detail-block">
@@ -2469,23 +2630,25 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const emHtml = emActive.map(e => {
         const isOpen = expandedSkills.has(e.slug);
         const isFocus = focusedSkillSlug === e.slug;
+        const pr = e.prior || 0.04;
+        const deltaPp = (e.posterior - pr) * 100;
+        const trajHtml = buildTrajectoryHtml(e.slug, pr, e.posterior, e.posterior, 0.25, { emerging: true });
         return `
           <article class="skill-card ${isOpen ? "open" : ""} ${isFocus ? "focused" : ""}" data-skill-card="${esc(e.slug)}">
             <div class="skill-card-hdr" data-toggle-card="${esc(e.slug)}">
               <div class="skill-card-left">
                 <div class="skill-title-row">
                   <span class="skill-title">${esc(e.domain)}</span>
-                  <span class="badge emerging">Emerging preview</span>
+                  <span class="badge emerging">Emerging</span>
                 </div>
                 <div class="skill-slug-line">${esc(e.slug)}</div>
               </div>
-              <div class="skill-card-right">
-                <div class="prob-readout">
-                  <div class="prob-main">${Math.round(e.posterior * 100)}%</div>
-                  <div class="prob-shift">Optional add-on</div>
-                </div>
-                <span class="chev">▾</span>
+              ${trajHtml}
+              <div class="prob-readout">
+                <div class="prob-main">${(e.posterior * 100).toFixed(1)}%</div>
+                <div class="prob-shift">+${deltaPp.toFixed(1)} pp</div>
               </div>
+              <span class="chev">▾</span>
             </div>
             <div class="skill-card-body">
               <div class="detail-block"><h4>Empirical provenance</h4><p>${esc(e.empirical_signal)}</p></div>
@@ -2583,42 +2746,73 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         };
       });
 
-      // Render transparent Prior-Only Omitted + Manually Excluded strips
+      // Render Omitted Prior-Only + Manually Excluded rows aligned on the exact same 0-100% probability axis!
       const omitSlot = $("prior-omitted-slot");
       const blocks = [];
       if (manuallyExcluded.length) {
-        blocks.push(`
-          <div class="prior-omitted">
-            <strong style="color:var(--ink-soft);">Excluded by you (${manuallyExcluded.length}):</strong>
-            ${manuallyExcluded.map(sp => {
-              const title = SKILLS[sp.slug]?.title || sp.slug;
-              return `
-                <div class="prior-omitted-row">
-                  <span><strong>${esc(title)}</strong> (<code>${esc(sp.slug)}</code>) — excluded from this bundle and export.</span>
-                  <button type="button" class="btn-sec" data-restore-excluded="${esc(sp.slug)}" style="padding:3px 9px;font-size:11.5px;">Restore</button>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `);
+        blocks.push(`<div class="omit-section-lbl"><span>Excluded by you (${manuallyExcluded.length})</span></div>`);
+        blocks.push(...manuallyExcluded.map(sp => {
+          const title = SKILLS[sp.slug]?.title || sp.slug;
+          const deltaPp = (sp.posterior - sp.prior) * 100;
+          const traj = buildTrajectoryHtml(sp.slug, sp.prior, sp.posterior_text_only, sp.posterior, dec.threshold_tau, { omitted: true });
+          return `
+            <div class="omit-row">
+              <div class="skill-card-left">
+                <div class="skill-title">${esc(title)}</div>
+                <div class="skill-slug-line">${esc(sp.slug)} · excluded</div>
+              </div>
+              ${traj}
+              <div class="prob-readout">
+                <div class="prob-main">${(sp.posterior * 100).toFixed(1)}%</div>
+                <div class="prob-shift">${deltaPp >= 0 ? "+" : ""}${deltaPp.toFixed(1)} pp</div>
+              </div>
+              <button type="button" class="btn-sec omit-action-btn" data-restore-excluded="${esc(sp.slug)}">Restore</button>
+            </div>
+          `;
+        }));
       }
       if (priorOnly.length) {
-        blocks.push(`
-          <div class="prior-omitted">
-            <strong style="color:var(--ink-soft);">${priorOnly.length} prior-driven skill${priorOnly.length === 1 ? "" : "s"} omitted by default (down-weighted by your study text):</strong>
-            ${priorOnly.map(sp => {
-              const title = SKILLS[sp.slug]?.title || sp.slug;
-              return `
-                <div class="prior-omitted-row">
-                  <span><strong>${esc(title)}</strong> (<code>${esc(sp.slug)}</code>) — clinical base rate ${Math.round(sp.prior*100)}% → down-weighted to ${Math.round(sp.posterior*100)}%; no direct cues detected in study text.</span>
-                  <button type="button" class="btn-sec" data-include-prior="${esc(sp.slug)}" style="padding:3px 9px;font-size:11.5px;">Include anyway</button>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `);
+        blocks.push(`<div class="omit-section-lbl"><span>Down-weighted from literature prior — omitted by default (${priorOnly.length})</span></div>`);
+        blocks.push(...priorOnly.map(sp => {
+          const title = SKILLS[sp.slug]?.title || sp.slug;
+          const deltaPp = (sp.posterior - sp.prior) * 100;
+          const traj = buildTrajectoryHtml(sp.slug, sp.prior, sp.posterior_text_only, sp.posterior, dec.threshold_tau, { omitted: true });
+          return `
+            <div class="omit-row">
+              <div class="skill-card-left">
+                <div class="skill-title">${esc(title)}</div>
+                <div class="skill-slug-line">${esc(sp.slug)} · prior ${(sp.prior*100).toFixed(1)}% → ${(sp.posterior*100).toFixed(1)}%</div>
+              </div>
+              ${traj}
+              <div class="prob-readout">
+                <div class="prob-main">${(sp.posterior * 100).toFixed(1)}%</div>
+                <div class="prob-shift">${deltaPp >= 0 ? "+" : ""}${deltaPp.toFixed(1)} pp</div>
+              </div>
+              <button type="button" class="btn-sec omit-action-btn" data-include-prior="${esc(sp.slug)}">Include</button>
+            </div>
+          `;
+        }));
       }
-      omitSlot.innerHTML = blocks.join("");
+      omitSlot.innerHTML = blocks.length ? `<div style="display:flex;flex-direction:column;gap:8px;">${blocks.join("")}</div>` : "";
+      animatePendingTrajectories(list);
+      animatePendingTrajectories(omitSlot);
+      const tPctNow = Math.max(0, Math.min(100, dec.threshold_tau * 100));
+      [...primary, ...priorOnly, ...manuallyExcluded].forEach(sp => {
+        prevTrajPos.set(sp.slug, {
+          pr: Math.max(0, Math.min(100, sp.prior * 100)),
+          tx: Math.max(0, Math.min(100, sp.posterior_text_only * 100)),
+          po: Math.max(0, Math.min(100, sp.posterior * 100)),
+          tPct: tPctNow,
+        });
+      });
+      emActive.forEach(e => {
+        prevTrajPos.set(e.slug, {
+          pr: Math.max(0, Math.min(100, (e.prior || 0.04) * 100)),
+          tx: Math.max(0, Math.min(100, e.posterior * 100)),
+          po: Math.max(0, Math.min(100, e.posterior * 100)),
+          tPct: 25,
+        });
+      });
       omitSlot.querySelectorAll("[data-include-prior]").forEach(b => {
         b.onclick = () => {
           includedPriorOnly.add(b.dataset.includePrior);
@@ -2709,7 +2903,9 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       if (!cv || !lastDecision) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = Math.max(320, Math.round(cv.parentElement.clientWidth - 24));
-      const H = 240;
+      const top = lastDecision.posteriors.slice(0, 10);
+      const H = Math.max(240, 44 + top.length * 28);
+      cv.style.height = `${H}px`;
       cv.width = W * dpr; cv.height = H * dpr;
       const ctx = cv.getContext("2d");
       ctx.scale(dpr, dpr);
@@ -2721,8 +2917,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const accent = dark ? "#DC4A4A" : "#8C1515";
 
       ctx.clearRect(0, 0, W, H);
-      const top = lastDecision.posteriors.slice(0, 7);
-      const padL = 210, padR = 38, padT = 18, padB = 26;
+      const padL = 250, padR = 118, padT = 20, padB = 26;
       const pw = Math.max(120, W - padL - padR);
       const rowH = (H - padT - padB) / Math.max(1, top.length);
 
@@ -2745,27 +2940,51 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       top.forEach((sp, i) => {
         const cy = padT + i * rowH + rowH * 0.5;
-        const title = (SKILLS[sp.slug]?.title || sp.slug).slice(0, 28);
+        const rawTitle = SKILLS[sp.slug]?.title || sp.slug;
+        const title = rawTitle.length > 36 ? `${rawTitle.slice(0, 35)}…` : rawTitle;
         ctx.fillStyle = ink; ctx.font = "500 11.5px 'Geist', sans-serif"; ctx.textAlign = "right";
         ctx.fillText(title, padL - 10, cy + 4);
 
         const xPr = padL + sp.prior * pw;
+        const xTx = padL + sp.posterior_text_only * pw;
         const xPo = padL + sp.posterior * pw;
-        ctx.strokeStyle = sp.posterior >= lastDecision.threshold_tau ? accent : muted;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(xPr, cy); ctx.lineTo(xPo, cy); ctx.stroke();
+        const hasCsvStep = Math.abs(sp.posterior - sp.posterior_text_only) >= 0.015;
+
+        if (hasCsvStep) {
+          ctx.strokeStyle = dark ? "#A1A1AA" : "#71717A";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(xPr, cy); ctx.lineTo(xTx, cy); ctx.stroke();
+          ctx.strokeStyle = sp.posterior >= lastDecision.threshold_tau ? accent : muted;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(xTx, cy); ctx.lineTo(xPo, cy); ctx.stroke();
+        } else {
+          ctx.strokeStyle = sp.posterior >= lastDecision.threshold_tau ? accent : muted;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(xPr, cy); ctx.lineTo(xPo, cy); ctx.stroke();
+        }
 
         // Hollow prior circle
         ctx.fillStyle = dark ? "#111113" : "#FFFFFF";
         ctx.strokeStyle = muted; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(xPr, cy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
+        // Intermediate text-only diamond when CSV shifts posterior
+        if (hasCsvStep) {
+          ctx.save();
+          ctx.translate(xTx, cy);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = ink;
+          ctx.fillRect(-3.4, -3.4, 6.8, 6.8);
+          ctx.restore();
+        }
+
         // Solid posterior dot
         ctx.fillStyle = sp.posterior >= lastDecision.threshold_tau ? accent : muted;
         ctx.beginPath(); ctx.arc(xPo, cy, 4.5, 0, Math.PI * 2); ctx.fill();
 
-        ctx.fillStyle = ink; ctx.font = "600 11px 'Geist Mono', monospace"; ctx.textAlign = "left";
-        ctx.fillText(`${Math.round(sp.posterior * 100)}%`, Math.max(xPo, xPr) + 8, cy + 4);
+        const deltaPp = (sp.posterior - sp.prior) * 100;
+        ctx.fillStyle = ink; ctx.font = "600 10.5px 'Geist Mono', monospace"; ctx.textAlign = "left";
+        ctx.fillText(`${(sp.posterior * 100).toFixed(1)}% (${deltaPp >= 0 ? "+" : ""}${deltaPp.toFixed(0)}pp)`, Math.max(xPo, xPr, xTx) + 8, cy + 4);
       });
     }
 
@@ -3006,8 +3225,9 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       if ($("view-methods").classList.contains("active")) drawMethodsCanvas();
     });
 
-    // Initialize directly into the interactive cfDNA EM-seq workspace (honoring URL hash if deep-linked)
-    sel.value = "cfdna_emseq";
+    // Initialize directly into the interactive workspace (honoring ?preset= and #hash if deep-linked)
+    const initPreset = new URLSearchParams(location.search).get("preset");
+    sel.value = (initPreset && BUNDLE.presets.some(p => p.id === initPreset)) ? initPreset : "cfdna_emseq";
     sel.onchange();
     const initHash = (location.hash || "").replace(/^#/, "");
     if (initHash && $(`view-${initHash}`)) switchView(initHash, false);
