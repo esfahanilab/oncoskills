@@ -400,7 +400,7 @@ SKILL_CARDS_META: Dict[str, Dict[str, Any]] = {
             "FFPE deamination artifacts inflating mutation counts.",
         ],
         "evidence": "Verified on MSK-IMPACT pan-cancer cohort (n=1,661) and OncoGuard-Hard H05.",
-        "triggers": [r"TMB|tumor mutational burden|tumor purity|somatic|FFPE|clonal|CNV|MSK-?IMPACT"],
+        "triggers": [r"\b(?:TMB|tumor mutational burden|tumor purity|somatic|FFPE|clonal|CNV|MSK-?IMPACT)\b"],
     },
     "tme-deconvolution-cellchat": {
         "title": "TME Deconvolution & CellChat",
@@ -413,7 +413,7 @@ SKILL_CARDS_META: Dict[str, Dict[str, Any]] = {
             "Scale mismatch feeding log/Z-scored values into count-based deconvolution engines.",
         ],
         "evidence": "Verified across OncoGuard-Hard H06 and OncoGuard-Composite C04.",
-        "triggers": [r"deconvolution|TME|microenvironment|CellChat|CIBERSORT|BayesPrism|immune fractions?"],
+        "triggers": [r"\b(?:deconvolution|TME|microenvironment|CellChat|CIBERSORT|BayesPrism|immune fractions?)\b"],
     },
     "spatial-transcriptomics-niche": {
         "title": "Spatial Transcriptomics & Niches",
@@ -461,7 +461,7 @@ SKILL_CARDS_META: Dict[str, Dict[str, Any]] = {
             "WSI tile-level patient leakage and hospital stain/scanner shortcuts.",
         ],
         "evidence": "Verified across OncoGuard-Hard H12 and 9/9 pathology/radiomics planted-trap tests.",
-        "triggers": [r"pathology|whole-?slide|WSI|radiomics|histology|dosiomics|CT|MRI|TMA"],
+        "triggers": [r"\b(?:pathology|whole-?slide|WSI|radiomics|histology|dosiomics|CT|MRI|TMA)\b"],
     },
     "proteomics-mass-spec": {
         "title": "Proteomics & Mass Spectrometry",
@@ -472,7 +472,7 @@ SKILL_CARDS_META: Dict[str, Dict[str, Any]] = {
             "TMT plex confounding and unadjusted protein-abundance changes masquerading as differential phosphorylation.",
         ],
         "evidence": "Promoted via v2026.Q4 >=5% prevalence gate (9.2% recent era); 4/4 planted-trap tests passing.",
-        "triggers": [r"proteomics|mass spectrometry|TMT|DIA|phosphoproteom|LC-?MS"],
+        "triggers": [r"\b(?:proteomics|mass spectrometry|TMT|DIA|phosphoproteom\w*|LC-?MS)\b"],
     },
     "flow-cytometry-cytof": {
         "title": "Flow Cytometry & CyTOF",
@@ -486,6 +486,27 @@ SKILL_CARDS_META: Dict[str, Dict[str, Any]] = {
         "triggers": [r"flow cytometry|CyTOF|mass cytometry|arcsinh|FACS|immunophenotyp"],
     },
 }
+
+CLARIFY_QUESTIONS: Dict[str, str] = {
+    "bulk-rnaseq-deg-batch-rigor": "Are you running differential expression on bulk RNA-seq counts?",
+    "survival-competing-risks-radonc": "Does this study analyze time-to-event survival, recurrence, or mortality?",
+    "small-n-biomarker-automl-validation": "Are you training or validating a predictive ML / biomarker classifier?",
+    "somatic-cnv-clonal-evolution": "Are you calling somatic DNA mutations, CNVs, TMB, or clonal evolution?",
+    "scrna-integration-annotation": "Does this study include single-cell or single-nucleus RNA-seq?",
+    "tme-deconvolution-cellchat": "Are you estimating immune/stromal fractions from bulk data or cell-cell signaling?",
+    "spatial-transcriptomics-niche": "Does this study use spatial transcriptomics (e.g., Visium, Xenium, CosMx)?",
+    "crispr-functional-screens": "Are you analyzing a CRISPR / sgRNA genetic perturbation screen?",
+    "epigenetics-chromatin-methylation": "Are you profiling DNA methylation (WGBS/EM-seq/arrays) or chromatin (ATAC/ChIP)?",
+    "liquid-biopsy-ctdna-mrd": "Are you analyzing plasma cell-free DNA (cfDNA/ctDNA) or liquid biopsies?",
+    "multi-omic-integration": "Are you jointly integrating two or more distinct data modalities?",
+    "pathology-radiomics-ai": "Does this study analyze histopathology slides (WSI/H&E) or radiology (CT/MRI)?",
+    "proteomics-mass-spec": "Are you analyzing mass-spectrometry proteomics or plasma protein panels (e.g., Olink)?",
+    "flow-cytometry-cytof": "Are you analyzing flow cytometry (FACS/spectral) or CyTOF immunophenotyping?",
+    "patient-level-mil-scrna-biomarker": "Are you predicting patient-level outcomes directly from single-cell profiles?",
+    "cfdna-tf-footprinting-gc-matched": "Are you analyzing low-pass cfDNA WGS fragmentomics, nucleosome, or GC-bias profiles?",
+    "sc-spatial-competing-risks-landmark": "Are single-cell or spatial biopsies collected on-treatment and linked to survival?",
+}
+
 
 def build_bundle() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -508,6 +529,7 @@ def build_bundle() -> None:
             "evidence": cmeta.get("evidence", "Verified in v2026.Q4 OncoSkills suite (62/62 adversarial test cases)."),
             "triggers": cmeta.get("triggers", []),
             "scope_rules": cmeta.get("scope_rules", []),
+            "clarify_q": CLARIFY_QUESTIONS.get(slug, f"Does this study involve {cmeta.get('title', slug)}?"),
             "concise_protocol": _extract_concise_protocol(raw_md, max_chars=3000),
         }
 
@@ -1443,6 +1465,63 @@ def build_bundle() -> None:
       line-height: 1.5;
       overflow-x: auto;
     }
+    .qa-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .qa-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.8px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .qa-sub { font-weight: 400; color: var(--muted); font-size: 11.3px; }
+    .qa-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .qa-q {
+      font-size: 12.4px;
+      color: var(--ink);
+      line-height: 1.38;
+      flex: 1 1 auto;
+    }
+    .qa-meta {
+      font-family: var(--mono);
+      font-size: 10.6px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .qa-btns { display: inline-flex; gap: 5px; flex: 0 0 auto; }
+    .qa-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink-soft);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .qa-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+    .qa-btn.yes.active { background: var(--ok); border-color: var(--ok); color: #FFFFFF; font-weight: 600; }
+    .qa-btn.no.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; font-weight: 600; }
     select.clean-select {
       border: 1px solid var(--border-strong);
       background: var(--surface);
@@ -2086,6 +2165,9 @@ def build_bundle() -> None:
               <button type="button" class="btn-sec" id="clear-tables-btn" style="display:none;padding:3px 8px;font-size:11.5px;">Clear</button>
             </div>
 
+            <!-- Active Bayesian Follow-Up Questions (Expected Information Gain) -->
+            <div class="qa-box" id="qa-box" style="display:none;"></div>
+
             <!-- Collapsible Advanced Settings (Bayesian parameters tucked cleanly out of the way) -->
             <div class="adv-box">
               <button type="button" class="adv-toggle" id="adv-toggle-btn">
@@ -2130,6 +2212,10 @@ def build_bundle() -> None:
                 <div class="adv-row">
                   <label><span>Evidence weight (Grip γ)</span><span id="grip-val" style="font-family:var(--mono);">1.00</span></label>
                   <input type="range" id="grip-slider" min="0.25" max="2.0" step="0.05" value="1.00" style="accent-color:var(--accent);" />
+                </div>
+                <div class="adv-row">
+                  <label><span>Prior variance (heterogeneity σ₀)</span><span id="sigma-val" style="font-family:var(--mono);">1.50 (κ=0.73)</span></label>
+                  <input type="range" id="sigma-slider" min="0.0" max="2.5" step="0.1" value="1.5" style="accent-color:var(--accent);" />
                 </div>
                 <div class="adv-row">
                   <label><span>Literature prior window</span><span id="prior-win-n" style="font-family:var(--mono);">12,813 papers</span></label>
@@ -2590,6 +2676,8 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     //   "fast"            : instant zero-download offline TF-IDF lexical fallback
     //   "llm"             : optional stateless Cloudflare Edge AI or BYO-LLM (non-PHI text only; CSVs stay in RAM)
     let currentEngine = NEURAL ? "neural" : "fast";
+    let currentPriorSigma = 1.5; // MacKay hierarchical prior log-odds std (0.0 = sharp 12.8K corpus prior)
+    let qaAnswers = Object.create(null); // slug -> true (Yes) | false (No)
     let neuralState = NEURAL ? "loading" : "unavailable"; // loading | bge_ready | nli_ready | offline
     let neuralWorker = null;
     let neuralReqSeq = 0;
@@ -2605,6 +2693,17 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const n = Math.min(a.length, b.length);
       for (let i = 0; i < n; i++) s += a[i] * b[i];
       return s;
+    }
+    function applyPriorVariance(priorRaw, sigma0) {
+      const sig = Math.max(0.0, Number(sigma0) || 0.0);
+      const kappa = 1.0 / Math.sqrt(1.0 + (Math.PI / 8.0) * sig * sig);
+      const lp = kappa * logit(priorRaw);
+      const priorEff = sig > 0.0 ? sigmoid(lp) : priorRaw;
+      return { lp, priorEff, kappa, sigma0: sig };
+    }
+    function bernoulliEntropy(p) {
+      const c = Math.max(1e-6, Math.min(1.0 - 1e-6, p));
+      return -(c * Math.log2(c) + (1.0 - c) * Math.log2(1.0 - c));
     }
 
     const $ = id => document.getElementById(id);
@@ -2913,13 +3012,16 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         const domDelta = domAdj[sk] || 0.0;
         const textLlr = hasText ? (tm.llr_offset + tm.slope * rawLin + domDelta) : 0.0;
         const schemaLlr = sLlrs[sk] || 0.0;
+        const qaAns = Object.prototype.hasOwnProperty.call(qaAnswers, sk) ? qaAnswers[sk] : null;
+        const qaLlr = qaAns === true ? 4.0 : (qaAns === false ? -4.8 : 0.0);
 
-        const lp = logit(prior);
-        const postText = sigmoid(lp + grip * textLlr);
-        const postFull = sigmoid(lp + grip * (textLlr + schemaLlr));
+        const pv = applyPriorVariance(prior, currentPriorSigma);
+        const postText = sigmoid(pv.lp + grip * textLlr);
+        const postFull = sigmoid(pv.lp + grip * (textLlr + schemaLlr + qaLlr));
         const topTermsStr = contribs.slice(0, 3).map(([w, v]) => `${w} (${v >= 0 ? "+" : ""}${v.toFixed(2)})`).join(", ");
         results.push({
-          slug: sk, prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          slug: sk, prior: pv.priorEff, prior_raw: prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          qa_llr: qaLlr, qa_answer: qaAns,
           posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
           schema_evidence: sEv[sk] || [],
           engine: "fast",
@@ -2932,12 +3034,16 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const activeSkills = abstained ? [] : results.filter(r => r.active).map(r => r.slug);
       for (const r of results) r.active = activeSkills.includes(r.slug);
 
+      const pvMeta = applyPriorVariance(0.5, currentPriorSigma);
       return {
         engine: "fast",
         inferred_setting: bestSetting,
         setting_posteriors: setPost,
         certainty_mode: mode,
         evidence_grip: grip,
+        prior_variance_sigma: pvMeta.sigma0,
+        prior_kappa: pvMeta.kappa,
+        clarifying_qa: { ...qaAnswers },
         threshold_tau: tau,
         fn_fp_cost_ratio: costRatio,
         prior_window: winInfo.label,
@@ -3041,17 +3147,20 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         }
         const textLlr = llrS1 + llrNli;
         const schemaLlr = sLlrs[sk] || 0.0;
+        const qaAns = Object.prototype.hasOwnProperty.call(qaAnswers, sk) ? qaAnswers[sk] : null;
+        const qaLlr = qaAns === true ? 4.0 : (qaAns === false ? -4.8 : 0.0);
 
-        const lp = logit(prior);
-        const postText = sigmoid(lp + grip * textLlr);
-        const postFull = sigmoid(lp + grip * (textLlr + schemaLlr));
+        const pv = applyPriorVariance(prior, currentPriorSigma);
+        const postText = sigmoid(pv.lp + grip * textLlr);
+        const postFull = sigmoid(pv.lp + grip * (textLlr + schemaLlr + qaLlr));
 
         const traceParts = [];
         if (sdm.weights) traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
         traceParts.push(`proto z=${protoZ >= 0 ? "+" : ""}${protoZ.toFixed(1)}`);
         if (nliRec) traceParts.push(`NLI E+=${nliRec.ep.toFixed(2)}, E−=${nliRec.en.toFixed(2)}`);
         results.push({
-          slug: sk, prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          slug: sk, prior: pv.priorEff, prior_raw: prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          qa_llr: qaLlr, qa_answer: qaAns,
           posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
           schema_evidence: sEv[sk] || [],
           proto_z: protoZ,
@@ -3074,12 +3183,16 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const activeSkills = abstained ? [] : results.filter(r => r.active).map(r => r.slug);
       for (const r of results) r.active = activeSkills.includes(r.slug);
 
+      const pvMeta = applyPriorVariance(0.5, currentPriorSigma);
       return {
         engine: hasNli ? "neural_bge_nli" : "neural_bge",
         inferred_setting: bestSetting,
         setting_posteriors: setPost,
         certainty_mode: mode,
         evidence_grip: grip,
+        prior_variance_sigma: pvMeta.sigma0,
+        prior_kappa: pvMeta.kappa,
+        clarifying_qa: { ...qaAnswers },
         threshold_tau: tau,
         fn_fp_cost_ratio: costRatio,
         prior_window: winInfo.label,
@@ -3129,13 +3242,16 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         if (st === "present") textLlr = 4.6 * conf;
         else if (st === "negated") textLlr = -5.8 * conf;
         const schemaLlr = sLlrs[sk] || 0.0;
+        const qaAns = Object.prototype.hasOwnProperty.call(qaAnswers, sk) ? qaAnswers[sk] : null;
+        const qaLlr = qaAns === true ? 4.0 : (qaAns === false ? -4.8 : 0.0);
 
-        const lp = logit(prior);
-        const postText = sigmoid(lp + grip * textLlr);
-        const postFull = sigmoid(lp + grip * (textLlr + schemaLlr));
+        const pv = applyPriorVariance(prior, currentPriorSigma);
+        const postText = sigmoid(pv.lp + grip * textLlr);
+        const postFull = sigmoid(pv.lp + grip * (textLlr + schemaLlr + qaLlr));
         const q = rec.quote ? ` — "${String(rec.quote).slice(0, 70)}"` : "";
         results.push({
-          slug: sk, prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          slug: sk, prior: pv.priorEff, prior_raw: prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
+          qa_llr: qaLlr, qa_answer: qaAns,
           posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
           schema_evidence: sEv[sk] || [],
           engine: "llm",
@@ -3149,12 +3265,16 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const activeSkills = abstained ? [] : results.filter(r => r.active).map(r => r.slug);
       for (const r of results) r.active = activeSkills.includes(r.slug);
 
+      const pvMeta = applyPriorVariance(0.5, currentPriorSigma);
       return {
         engine: "llm",
         inferred_setting: validSet,
         setting_posteriors: setPost,
         certainty_mode: mode,
         evidence_grip: grip,
+        prior_variance_sigma: pvMeta.sigma0,
+        prior_kappa: pvMeta.kappa,
+        clarifying_qa: { ...qaAnswers },
         threshold_tau: tau,
         fn_fp_cost_ratio: costRatio,
         prior_window: winInfo.label,
@@ -3515,10 +3635,11 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           try { return new RegExp(pat, "i").test(text || ""); } catch { return false; }
         });
         const hasSchema = (sp.schema_evidence || []).length > 0;
+        const confirmedByQa = sp.qa_answer === true;
         const isSemanticEngine = dec.engine && dec.engine !== "fast";
         const downWeighted = isSemanticEngine
-          ? (sp.posterior < sp.prior - 0.08 && sp.text_llr <= 0 && !hasSchema)
-          : (sp.posterior < sp.prior - 0.08 && !hasTextTrigger && !hasSchema);
+          ? (sp.posterior < sp.prior - 0.08 && sp.text_llr <= 0 && !hasSchema && !confirmedByQa)
+          : (sp.posterior < sp.prior - 0.08 && !hasTextTrigger && !hasSchema && !confirmedByQa);
         if (downWeighted && !includedPriorOnly.has(sp.slug)) {
           priorOnly.push(sp);
         } else {
@@ -3679,6 +3800,108 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       `;
     }
 
+    function renderClarifyingQuestions(dec) {
+      const box = $("qa-box");
+      if (!box) return;
+      const text = ($("study-text")?.value || "").trim();
+      if (!dec || dec.abstained || text.length < 8) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+
+      const answeredSlugs = Object.keys(qaAnswers);
+      // Rank unanswered skills by Active Bayesian Expected Information Gain (Bernoulli entropy + prior-dominance ambiguity)
+      const candidates = [];
+      for (const sp of dec.posteriors) {
+        if (Object.prototype.hasOwnProperty.call(qaAnswers, sp.slug)) continue;
+        if ((sp.schema_llr || 0) > 0.5) continue; // Already empirically observed in CSV headers
+        const p = sp.posterior_text_only;
+        if (p < 0.14) continue;
+        if (p >= 0.90 && (sp.text_llr || 0) >= 1.8) continue;
+        const H = bernoulliEntropy(p);
+        const nearTau = Math.abs(p - dec.threshold_tau) < 0.28 ? 1 : 0;
+        const priorDominated = (p >= dec.threshold_tau && (sp.prior_raw ?? sp.prior) > 0.35 && (sp.text_llr || 0) < 1.1) ? 1 : 0;
+        const eig = H * (1.0 + 0.65 * nearTau) + 0.55 * priorDominated;
+        if (eig >= 0.55) {
+          candidates.push({ slug: sp.slug, p, H, eig, priorDominated });
+        }
+      }
+      candidates.sort((a, b) => b.eig - a.eig);
+      const toAsk = candidates.slice(0, 2);
+
+      if (!toAsk.length && !answeredSlugs.length) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+
+      const rows = [
+        ...toAsk.map(c => {
+          const sk = SKILLS[c.slug] || {};
+          const hint = c.priorDominated
+            ? `High literature prior (${Math.round((dec.posteriors.find(x => x.slug === c.slug)?.prior_raw ?? 0) * 100)}%) · H=${c.H.toFixed(2)} bits`
+            : `Posterior ${Math.round(c.p * 100)}% · uncertainty H=${c.H.toFixed(2)} bits`;
+          return `
+            <div class="qa-row">
+              <div>
+                <div class="qa-q">${esc(sk.clarify_q || `Does this study involve ${sk.title || c.slug}?`)}</div>
+                <div class="qa-meta">${esc(hint)}</div>
+              </div>
+              <div class="qa-btns">
+                <button type="button" class="qa-btn yes" data-qa-slug="${esc(c.slug)}" data-qa-val="1">Yes</button>
+                <button type="button" class="qa-btn no" data-qa-slug="${esc(c.slug)}" data-qa-val="0">No</button>
+              </div>
+            </div>
+          `;
+        }),
+        ...answeredSlugs.map(slug => {
+          const sk = SKILLS[slug] || {};
+          const ans = qaAnswers[slug] === true;
+          return `
+            <div class="qa-row" style="opacity:0.88;">
+              <div>
+                <div class="qa-q">${esc(sk.clarify_q || sk.title || slug)}</div>
+                <div class="qa-meta">Answered ${ans ? "Yes (+4.0 LLR)" : "No (−4.8 LLR)"} · click to toggle</div>
+              </div>
+              <div class="qa-btns">
+                <button type="button" class="qa-btn yes ${ans ? "active" : ""}" data-qa-slug="${esc(slug)}" data-qa-val="1">Yes</button>
+                <button type="button" class="qa-btn no ${!ans ? "active" : ""}" data-qa-slug="${esc(slug)}" data-qa-val="0">No</button>
+              </div>
+            </div>
+          `;
+        }),
+      ];
+
+      box.style.display = "flex";
+      box.innerHTML = `
+        <div class="qa-head">
+          <span>Clarify to sharpen posteriors <span class="qa-sub">(Bayesian info gain)</span></span>
+          ${answeredSlugs.length ? `<button type="button" class="btn-subtle-link" id="qa-reset-btn" style="padding:0;font-size:11.3px;">Reset (${answeredSlugs.length})</button>` : ""}
+        </div>
+        ${rows.join("")}
+      `;
+      box.querySelectorAll("[data-qa-slug]").forEach(btn => {
+        btn.onclick = () => {
+          const slug = btn.dataset.qaSlug;
+          const val = btn.dataset.qaVal === "1";
+          if (Object.prototype.hasOwnProperty.call(qaAnswers, slug) && qaAnswers[slug] === val) {
+            delete qaAnswers[slug];
+          } else {
+            qaAnswers[slug] = val;
+          }
+          updateRouting(true);
+        };
+      });
+      const resetBtn = $("qa-reset-btn");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          qaAnswers = Object.create(null);
+          updateRouting(true);
+        };
+      }
+    }
+
     function renderGeneratedSkills(dec, em) {
       const text = $("study-text").value;
       const hasEv = hasStudyEvidence(text, currentTables);
@@ -3687,8 +3910,9 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       if (!hasEv) {
         renderStudyHighlights(text, []);
+        renderClarifyingQuestions(null);
         $("meta-strip").textContent = "Waiting for study description or local CSV headers";
-        $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · ${dec.prior_window})`;
+        $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · σ₀=${currentPriorSigma.toFixed(1)} · ${dec.prior_window})`;
         $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
         $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
         $("abstain-slot").innerHTML = "";
@@ -3719,12 +3943,13 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       const activeNames = [...primary.map(p => p.slug), ...emActive.map(e => e.slug)];
       renderStudyHighlights(text, activeNames);
+      renderClarifyingQuestions(dec);
 
       $("meta-strip").textContent = dec.abstained
         ? `Abstained (${(100 * dec.in_scope_probability).toFixed(1)}% max posterior) · ${dec.inferred_setting}`
         : `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`;
 
-      $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · ${dec.prior_window})`;
+      $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · σ₀=${currentPriorSigma.toFixed(1)} · ${dec.prior_window})`;
       $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
       $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
 
@@ -3751,8 +3976,13 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
         const whyParts = [];
         if (hasCsvJump) {
-          whyParts.push(`Sequential Bayesian update: ${prVal.toFixed(1)}% literature prior → ${txVal.toFixed(1)}% after study text → ${poVal.toFixed(1)}% after inspecting local CSV schema (+${(poVal - txVal).toFixed(1)} pp from data headers).`);
+          const stepSrc = (sp.schema_llr && sp.qa_llr)
+            ? "CSV schema + clarifying Q&A"
+            : (sp.qa_llr ? "clarifying Q&A" : "local CSV schema");
+          const diffSign = (poVal - txVal) >= 0 ? "+" : "";
+          whyParts.push(`Sequential Bayesian update: ${prVal.toFixed(1)}% effective prior → ${txVal.toFixed(1)}% after study text → ${poVal.toFixed(1)}% after ${stepSrc} (${diffSign}${(poVal - txVal).toFixed(1)} pp).`);
         }
+        if (sp.qa_answer === true) whyParts.push("Confirmed via clarifying Q&A (+4.0 LLR).");
         if (uniqMatched.length) whyParts.push(`Matched study cues: ${uniqMatched.join(", ")}.`);
         if (sp.schema_evidence.length) whyParts.push(`Observed CSV schema: ${sp.schema_evidence.join("; ")}.`);
         if (!whyParts.length) whyParts.push(isOptedIn
@@ -3786,7 +4016,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
               <div class="detail-block">
                 <h4>Why selected</h4>
                 <p>${esc(whyParts.join(" "))}</p>
-                <div class="bayes-trace">Prior ○ ${prVal.toFixed(1)}% (logit ${logit(sp.prior).toFixed(2)}, ${esc(dec.inferred_setting)}) → ${esc(sp.math_trace || `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}`)}${sp.schema_llr ? ` → CSV +${sp.schema_llr.toFixed(2)}` : ""} → Final ● ${poVal.toFixed(1)}% (γ=${dec.evidence_grip.toFixed(2)}, τ=${(dec.threshold_tau * 100).toFixed(0)}%)</div>
+                <div class="bayes-trace">Prior ○ ${prVal.toFixed(1)}%${dec.prior_variance_sigma > 0 ? ` (raw ${((sp.prior_raw ?? sp.prior) * 100).toFixed(1)}%, σ₀=${dec.prior_variance_sigma.toFixed(1)})` : ""} (logit ${logit(sp.prior).toFixed(2)}, ${esc(dec.inferred_setting)}) → ${esc(sp.math_trace || `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}`)}${sp.schema_llr ? ` → CSV +${sp.schema_llr.toFixed(2)}` : ""}${sp.qa_llr ? ` → Q&A ${sp.qa_answer ? "Yes" : "No"} (${sp.qa_llr > 0 ? "+" : ""}${sp.qa_llr.toFixed(1)})` : ""} → Final ● ${poVal.toFixed(1)}% (γ=${dec.evidence_grip.toFixed(2)}, τ=${(dec.threshold_tau * 100).toFixed(0)}%)</div>
               </div>
               ${scopeNote ? `
                 <div class="scope-callout">
@@ -5047,6 +5277,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       expandedSkills = new Set();
       includedPriorOnly = new Set();
       excludedSkills = new Set();
+      qaAnswers = Object.create(null);
       openFeedbackSlugs = new Set();
       focusedSkillSlug = null;
       syncPresetPills();
@@ -5146,7 +5377,13 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     $("grip-slider").oninput = e => {
       currentGrip = Number(e.target.value);
       $("grip-val").textContent = currentGrip.toFixed(2);
-      updateRouting();
+      updateRouting(true);
+    };
+    $("sigma-slider").oninput = e => {
+      currentPriorSigma = Number(e.target.value);
+      const pv = applyPriorVariance(0.5, currentPriorSigma);
+      $("sigma-val").textContent = `${currentPriorSigma.toFixed(2)} (κ=${pv.kappa.toFixed(2)})`;
+      updateRouting(true);
     };
     function syncCustomWindow() {
       let s = Number($("yr-start").value), e = Number($("yr-end").value);

@@ -381,16 +381,23 @@ class EmpiricalBayesRouter:
         abstain_threshold: Optional[float] = None,
         include_transfer_skills: bool = True,
         uniform_prior: bool = False,
+        prior_variance_sigma: float = 0.0,
+        qa_answers: Optional[Dict[str, bool]] = None,
     ) -> RoutingDecision:
         """Compute sequential Empirical-Bayes posterior probabilities over all OncoSkills.
 
-        logit P(s_k = 1 | x, t) = logit(pi_{k,g}) + evidence_grip * [LLR_text + LLR_schema]
+        logit P(s_k = 1 | x, t) = kappa(sigma_0) * logit(pi_{k,g}) + evidence_grip * [LLR_text + LLR_schema + LLR_qa]
+        where kappa(sigma_0) = 1 / sqrt(1 + (pi / 8) * sigma_0^2) is MacKay's logistic-normal
+        hierarchical prior-variance attenuation.
         Bayes-optimal activation threshold: tau = C_FP / (C_FP + C_FN) = 1 / (1 + fn_fp_cost_ratio).
         """
         preset_ratio, preset_abstain = CERTAINTY_PRESETS.get(certainty_mode, CERTAINTY_PRESETS["clinical"])
         cost_ratio = float(preset_ratio if fn_fp_cost_ratio is None else fn_fp_cost_ratio)
         abstain_thr = float(preset_abstain if abstain_threshold is None else abstain_threshold)
         grip = max(0.0, float(evidence_grip))
+        sig0 = max(0.0, float(prior_variance_sigma))
+        kappa = 1.0 / math.sqrt(1.0 + (math.pi / 8.0) * sig0 * sig0)
+        qa_map = qa_answers or {}
         tau = 1.0 / (1.0 + max(cost_ratio, 1e-6))
         set_post = self.infer_setting_posteriors(text, explicit_setting=setting)
         best_setting = max(set_post.items(), key=lambda kv: kv[1])[0]
@@ -427,18 +434,20 @@ class EmpiricalBayesRouter:
             raw_lin = sum(val * tm["weights"][t] for t, val in vec.items() if t in tm["weights"])
             text_llr = (tm["llr_offset"] + tm["slope"] * raw_lin + domain_adj.get(sk, 0.0)) if text.strip() else 0.0
             s_llr = schema_llrs.get(sk, 0.0)
+            qa_llr = (4.0 if qa_map[sk] else -4.8) if sk in qa_map else 0.0
 
-            logit_prior = _logit(prior)
+            logit_prior = kappa * _logit(prior)
+            prior_eff = _sigmoid(logit_prior) if sig0 > 0.0 else prior
             post_text = _sigmoid(logit_prior + grip * text_llr)
-            post_full = _sigmoid(logit_prior + grip * (text_llr + s_llr))
+            post_full = _sigmoid(logit_prior + grip * (text_llr + s_llr + qa_llr))
 
             results.append(
                 SkillPosterior(
                     slug=sk,
-                    prior=prior,
+                    prior=prior_eff,
                     prior_ci95=ci95,
                     text_llr=text_llr,
-                    schema_llr=s_llr,
+                    schema_llr=s_llr + qa_llr,
                     posterior_text_only=post_text,
                     posterior=post_full,
                     active=(post_full >= tau),
@@ -563,6 +572,8 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         abstain_threshold: Optional[float] = None,
         include_transfer_skills: bool = True,
         uniform_prior: bool = False,
+        prior_variance_sigma: float = 0.0,
+        qa_answers: Optional[Dict[str, bool]] = None,
     ) -> RoutingDecision:
         clean_txt = (text or "").strip()
         if not clean_txt:
@@ -570,13 +581,16 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                 text=text, cohort_dir=cohort_dir, setting=setting, certainty_mode=certainty_mode,
                 evidence_grip=evidence_grip, fn_fp_cost_ratio=fn_fp_cost_ratio,
                 abstain_threshold=abstain_threshold, include_transfer_skills=include_transfer_skills,
-                uniform_prior=uniform_prior,
+                uniform_prior=uniform_prior, prior_variance_sigma=prior_variance_sigma, qa_answers=qa_answers,
             )
 
         preset_ratio, preset_abstain = CERTAINTY_PRESETS.get(certainty_mode, CERTAINTY_PRESETS["clinical"])
         cost_ratio = float(preset_ratio if fn_fp_cost_ratio is None else fn_fp_cost_ratio)
         abstain_thr = float(preset_abstain if abstain_threshold is None else abstain_threshold)
         grip = max(0.0, float(evidence_grip))
+        sig0 = max(0.0, float(prior_variance_sigma))
+        kappa = 1.0 / math.sqrt(1.0 + (math.pi / 8.0) * sig0 * sig0)
+        qa_map = qa_answers or {}
         tau = 1.0 / (1.0 + max(cost_ratio, 1e-6))
 
         emb = self._embed_text(clean_txt)
@@ -655,12 +669,14 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                 llr_nli = w_pos * max(0.0, ep - 0.15) - w_neg * max(0.0, en - 0.12)
             text_llr = llr_s1 + llr_nli
             s_llr = schema_llrs.get(sk, 0.0)
-            lp = _logit(prior)
+            qa_llr = (4.0 if qa_map[sk] else -4.8) if sk in qa_map else 0.0
+            lp = kappa * _logit(prior)
+            prior_eff = _sigmoid(lp) if sig0 > 0.0 else prior
             post_text = _sigmoid(lp + grip * text_llr)
-            post_full = _sigmoid(lp + grip * (text_llr + s_llr))
+            post_full = _sigmoid(lp + grip * (text_llr + s_llr + qa_llr))
             results.append(
                 SkillPosterior(
-                    slug=sk, prior=prior, prior_ci95=ci95, text_llr=text_llr, schema_llr=s_llr,
+                    slug=sk, prior=prior_eff, prior_ci95=ci95, text_llr=text_llr, schema_llr=s_llr + qa_llr,
                     posterior_text_only=post_text, posterior=post_full, active=(post_full >= tau),
                     schema_evidence=schema_ev.get(sk, []),
                 )
