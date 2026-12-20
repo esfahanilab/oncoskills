@@ -84,6 +84,61 @@ class TestOncoSkillsPackage(unittest.TestCase):
             self.assertGreater(sp.posterior, 0.90)
             self.assertIn("survival-competing-risks-radonc", dec.active_skills)
 
+    def test_preflight_three_tier_taxonomy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            (tdir / "clinical.csv").write_text(
+                "patient_id,time_months,vital_status\n"
+                "P1,12.0,Dead of Cancer\n"
+                "P2,18.0,Dead of Other Causes\n"
+                "P3,24.0,Alive\n",
+                encoding="utf-8",
+            )
+            (tdir / "manifest.csv").write_text(
+                "patient_id,batch\nP1,B1\nP2,B1\nP3,B2\n",
+                encoding="utf-8",
+            )
+            naive_script = (
+                "import pandas as pd\n"
+                "from sklearn.feature_selection import SelectKBest\n"
+                "df = pd.read_csv('clinical.csv')\n"
+                "km_est = 1.0 - 0.5\n"
+            )
+            findings = oncoguard.inspect_cohort_hazards_structured(tdir, naive_script)
+            by_code = {f["code"]: f for f in findings}
+            self.assertIn("UNHANDLED_COMPETING_RISKS", by_code)
+            self.assertEqual(by_code["UNHANDLED_COMPETING_RISKS"]["tier"], "CONTEXT_DEPENDENT")
+            self.assertIn("UNREAD_COMPANION_TABLE", by_code)
+            self.assertEqual(by_code["UNREAD_COMPANION_TABLE"]["tier"], "CONTEXT_DEPENDENT")
+
+            # Verify HARD_ERROR classification on embedded repeat-patient split leakage
+            tdir2 = Path(tmp) / "repeat"
+            tdir2.mkdir()
+            (tdir2 / "biopsies.csv").write_text(
+                "biospecimen_id,f1,y\n"
+                "ONC001-B1,0.1,0\nONC001-B2,0.2,0\n"
+                "ONC002-B1,0.8,1\nONC002-B2,0.9,1\n",
+                encoding="utf-8",
+            )
+            leaked = (
+                "import pandas as pd\n"
+                "from sklearn.model_selection import StratifiedKFold\n"
+                "df = pd.read_csv('biopsies.csv')\n"
+                "cv = StratifiedKFold(n_splits=2)\n"
+            )
+            hard_findings = oncoguard.inspect_cohort_hazards_structured(tdir2, leaked)
+            self.assertTrue(
+                any(f["tier"] == "HARD_ERROR" and f["blocking"] for f in hard_findings)
+            )
+            self.assertEqual(
+                oncoguard.classify_violation("UNHANDLED_COMPETING_RISKS: demo")["tier"],
+                "CONTEXT_DEPENDENT",
+            )
+            self.assertEqual(
+                oncoguard.classify_violation("CALIBRATION_ADVISORY: bss")["tier"],
+                "ADVISORY_DIAGNOSTIC",
+            )
+
     def test_posterior_oncoskill_realization(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp) / "cohort"

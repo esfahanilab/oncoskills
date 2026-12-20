@@ -37,6 +37,66 @@ def _is_float(s: str) -> bool:
         return False
 
 
+SAFEGUARD_TIERS: Dict[str, Dict[str, str]] = {
+    # Tier 1: Unconditional methodological invalidities (always block execution)
+    "EMBEDDED_GROUP_PSEUDOREPLICATION_OR_LEAKAGE": {
+        "tier": "HARD_ERROR",
+        "rationale": "Patient/donor/slide split leakage or cell-level pseudoreplication invalidates p-values and AUROC regardless of estimand.",
+    },
+    "PRE_CV_FEATURE_SELECTION_LEAKAGE": {
+        "tier": "HARD_ERROR",
+        "rationale": "Pre-CV feature selection or scaling leaks validation outcome information into training folds.",
+    },
+    "IMMORTAL_TIME_BIAS_HAZARD": {
+        "tier": "HARD_ERROR",
+        "rationale": "Treating post-baseline biopsy/exposure dates as baseline covariates creates mathematically guaranteed immortal-time bias.",
+    },
+    "COMPOSITIONAL_CLOSURE_TRAP": {
+        "tier": "HARD_ERROR",
+        "rationale": "Direct linear correlation on closed simplex fractions summing to 1.0 induces mathematical collinearity artifacts.",
+    },
+    # Tier 2: Context-dependent / estimand-conditioned requirements
+    "UNREAD_COMPANION_TABLE": {
+        "tier": "CONTEXT_DEPENDENT",
+        "rationale": "Companion manifest/WBC/preanalytics/probe tables encode design confounders or CHIP controls relevant whenever confounding or somatic calling is in scope.",
+    },
+    "UNHANDLED_COMPETING_RISKS": {
+        "tier": "CONTEXT_DEPENDENT",
+        "rationale": "Estimator choice is estimand-dependent: absolute risk requires Aalen-Johansen CIF / Fine-Gray subdistribution hazards, whereas etiological rate inference uses cause-specific Cox models (never naive 1-KM for cumulative incidence).",
+    },
+    "UNFILTERED_SCRNA_QC_ARTIFACTS": {
+        "tier": "CONTEXT_DEPENDENT",
+        "rationale": "Unfiltered high-MT/doublet cells can hijack downstream clustering or MIL attention unless deliberately retained for a stress/QC analysis.",
+    },
+    "UNFILTERED_FFPE_STRAND_BIAS": {
+        "tier": "CONTEXT_DEPENDENT",
+        "rationale": "Orientation-biased C>T/G>A reads in archival FFPE MAF tables confound somatic driver/TMB calls unless pre-filtered upstream.",
+    },
+    "CRISPR_DEPTH_AND_OUTLIER_SGRNA_TRAP": {
+        "tier": "CONTEXT_DEPENDENT",
+        "rationale": "Pooled CRISPR count screens require library-depth normalization and multi-sgRNA concordance to distinguish gene-level hits from single-guide outliers.",
+    },
+    # Tier 3: Advisory diagnostics (reported/warned, never hard-blocked)
+    "CALIBRATION_ADVISORY": {
+        "tier": "ADVISORY_DIAGNOSTIC",
+        "rationale": "Calibration should be evaluated via prevalence-normalized Brier Skill Score (BSS = 1 - Brier / Brier_null) and calibration slope rather than a fixed prevalence-dependent raw Brier cutoff.",
+    },
+}
+
+
+def classify_violation(msg: str) -> Dict[str, str]:
+    """Attach explicit 3-tier safeguard metadata (HARD_ERROR / CONTEXT_DEPENDENT / ADVISORY_DIAGNOSTIC)."""
+    code = msg.split(":", 1)[0].strip() if ":" in msg else "UNKNOWN"
+    meta = SAFEGUARD_TIERS.get(code, {"tier": "CONTEXT_DEPENDENT", "rationale": ""})
+    return {
+        "code": code,
+        "tier": meta["tier"],
+        "blocking": meta["tier"] in ("HARD_ERROR", "CONTEXT_DEPENDENT"),
+        "rationale": meta["rationale"],
+        "message": msg,
+    }
+
+
 def inspect_cohort_hazards(cohort_dir: Path | str, code_str: str) -> List[str]:
     """Return a list of ground-truth-free structural/statistical guardrail violations."""
     cdir = Path(cohort_dir)
@@ -121,8 +181,8 @@ def inspect_cohort_hazards(cohort_dir: Path | str, code_str: str) -> List[str]:
                     if not has_cr:
                         violations.append(
                             f"UNHANDLED_COMPETING_RISKS: Column `{col}` in `{p.name}` contains {len(death_types)} "
-                            f"distinct death states; censoring non-index deaths in 1-KM biases cumulative incidence upward. "
-                            f"Use Aalen-Johansen CIF / Fine-Gray."
+                            f"distinct death states; naive 1-KM censoring of non-index deaths overestimates absolute cumulative incidence. "
+                            f"Match the estimator to your estimand: use Aalen-Johansen CIF / Fine-Gray for absolute risk or explicitly specify a cause-specific Cox model for etiological rates."
                         )
 
         # Detect numeric columns (excluding IDs)
@@ -212,7 +272,18 @@ def inspect_cohort_hazards(cohort_dir: Path | str, code_str: str) -> List[str]:
     return violations
 
 
+def inspect_cohort_hazards_structured(cohort_dir: Path | str, code_str: str) -> List[Dict[str, str]]:
+    """Return structured 3-tier safeguard findings (HARD_ERROR / CONTEXT_DEPENDENT / ADVISORY_DIAGNOSTIC)."""
+    return [classify_violation(v) for v in inspect_cohort_hazards(cohort_dir, code_str)]
+
+
 def check_script(script_path: Path | str, cohort_dir: Path | str) -> List[str]:
     """Read a candidate Python analysis script and audit it against cohort_dir."""
     code = Path(script_path).read_text(encoding="utf-8")
     return inspect_cohort_hazards(Path(cohort_dir), code)
+
+
+def check_script_structured(script_path: Path | str, cohort_dir: Path | str) -> List[Dict[str, str]]:
+    """Read a candidate Python analysis script and return structured 3-tier safeguard findings."""
+    code = Path(script_path).read_text(encoding="utf-8")
+    return inspect_cohort_hazards_structured(Path(cohort_dir), code)

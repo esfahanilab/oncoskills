@@ -8,13 +8,18 @@ import sys
 from pathlib import Path
 from typing import List
 
-from . import __version__, check_script
+from . import __version__, check_script_structured
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
     script = Path(args.script).expanduser().resolve()
     data_dir = Path(args.data).expanduser().resolve()
-    violations = check_script(script, data_dir)
+    structured = check_script_structured(script, data_dir)
+    violations = [f"[{item['tier']}] {item['message']}" for item in structured]
+    hard_errors = [item for item in structured if item["tier"] == "HARD_ERROR"]
+    context_reqs = [item for item in structured if item["tier"] == "CONTEXT_DEPENDENT"]
+    advisories = [item for item in structured if item["tier"] == "ADVISORY_DIAGNOSTIC"]
+    blocking = hard_errors if args.hard_only else (hard_errors + context_reqs)
 
     if args.json:
         print(
@@ -22,22 +27,31 @@ def _cmd_check(args: argparse.Namespace) -> int:
                 {
                     "script": str(script),
                     "data_dir": str(data_dir),
-                    "passed": len(violations) == 0,
-                    "n_violations": len(violations),
+                    "passed": len(blocking) == 0,
+                    "n_violations": len(blocking),
+                    "counts_by_tier": {
+                        "HARD_ERROR": len(hard_errors),
+                        "CONTEXT_DEPENDENT": len(context_reqs),
+                        "ADVISORY_DIAGNOSTIC": len(advisories),
+                    },
                     "violations": violations,
+                    "findings": structured,
                 },
                 indent=2,
             )
         )
     else:
-        if not violations:
-            print(f"[PASS] OncoGuard preflight gate: 0 structural hazards detected for {script.name}")
+        if not blocking:
+            print(f"[PASS] OncoGuard preflight gate: 0 blocking hazards detected for {script.name}")
         else:
-            print(f"[BLOCKED] OncoGuard preflight gate detected {len(violations)} hazard(s) for {script.name}:")
-            for idx, v in enumerate(violations, 1):
-                print(f"  {idx}. {v}")
+            print(
+                f"[BLOCKED] OncoGuard preflight gate detected {len(blocking)} hazard(s) "
+                f"({len(hard_errors)} HARD_ERROR, {len(context_reqs)} CONTEXT_DEPENDENT) for {script.name}:"
+            )
+            for idx, item in enumerate(blocking, 1):
+                print(f"  {idx}. [{item['tier']}] {item['message']}")
 
-    return 0 if not violations else 2
+    return 0 if not blocking else 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -55,6 +69,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("script", help="Path to candidate Python script.")
     p_check.add_argument("--data", required=True, help="Directory containing cohort CSV tables.")
     p_check.add_argument("--json", action="store_true", help="Emit JSON output.")
+    p_check.add_argument(
+        "--hard-only",
+        action="store_true",
+        help="Block only on Tier-1 HARD_ERROR violations (treat Tier-2 CONTEXT_DEPENDENT as warnings).",
+    )
     p_check.set_defaults(func=_cmd_check)
 
     return parser
