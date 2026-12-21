@@ -2112,6 +2112,8 @@ def build_bundle() -> None:
       .local-ind { display: none; }
     }
   </style>
+  <!-- Cookie-free, privacy-first aggregate analytics (GoatCounter): tracks country/region & anonymous tab/download events only; ZERO study text, CSV headers, or PHI ever leave browser RAM -->
+  <script data-goatcounter="https://oncoskills.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
   <header>
@@ -2697,7 +2699,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             </tr>
             <tr>
               <td style="color:var(--muted);font-weight:500;">License</td>
-              <td>Apache 2.0 (open source; local processing with zero telemetry)</td>
+              <td>Apache 2.0 (open source; all study text &amp; CSVs stay local; cookie-free aggregate page/download counts via GoatCounter only)</td>
             </tr>
           </tbody>
         </table>
@@ -5305,6 +5307,14 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       setTimeout(() => URL.revokeObjectURL(a.href), 500);
     }
 
+    function trackEvent(path, title) {
+      try {
+        if (window.goatcounter && typeof window.goatcounter.count === "function") {
+          window.goatcounter.count({ path, title: title || path, event: true });
+        }
+      } catch {}
+    }
+
     // Navigation views (with clean URL hash deep-linking: #builder, #library, #mcp, #methods, #docs)
     function switchView(name, pushHash = true) {
       if (!$(`view-${name}`)) name = "builder";
@@ -5315,6 +5325,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       if (name === "methods") setTimeout(drawMethodsCanvas, 20);
       if (name === "emerging") renderEmergingView();
       if (name === "opendata") renderOpenDataView();
+      trackEvent(`/tab/${name}`, `Tab: ${name}`);
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     function renderOpenDataView() {
@@ -5348,10 +5359,13 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
               <div style="font-size:13.2px;color:var(--ink-soft);line-height:1.48;">${esc(a.description)}</div>
               <div class="mono" style="font-size:11.3px;color:var(--muted);margin-top:6px;">${esc(a.filename)} · ${esc(a.size_human)} · sha256:${esc((a.sha256 || "").slice(0, 14))}…</div>
             </div>
-            <a class="btn-primary" href="${esc(a.url)}" download style="text-decoration:none;white-space:nowrap;">Download (${esc(a.size_human)})</a>
+            <a class="btn-primary" href="${esc(a.url)}" download data-od-dl="${esc(a.filename)}" style="text-decoration:none;white-space:nowrap;">Download (${esc(a.size_human)})</a>
           </div>
         </div>
       `).join("");
+      listEl.querySelectorAll("[data-od-dl]").forEach(el => {
+        el.onclick = () => trackEvent(`/download/open_data/${el.dataset.odDl}`, `Open Data: ${el.dataset.odDl}`);
+      });
     }
     document.querySelectorAll(".nav-tab").forEach(b => { b.onclick = () => switchView(b.dataset.view); });
     $("brand-home").onclick = e => { e.preventDefault(); switchView("builder"); };
@@ -5391,7 +5405,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         return `<button type="button" class="ex-btn ${sel.value === id ? "active" : ""}" data-preset-id="${esc(id)}">${esc(SHORT_LABELS[id] || p.label)}</button>`;
       }).join("");
       pillBox.querySelectorAll(".ex-btn").forEach(b => {
-        b.onclick = () => { sel.value = b.dataset.presetId; sel.onchange(); };
+        b.onclick = () => {
+          sel.value = b.dataset.presetId;
+          sel.onchange();
+          trackEvent(`/preset/${b.dataset.presetId}`, `Preset: ${b.dataset.presetId}`);
+        };
       });
     }
 
@@ -5415,6 +5433,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       if (!files.length) return;
       for (const f of files) currentTables.push(parseCsvPreview(f.name, await f.text()));
       renderChips(); updateRouting();
+      trackEvent("/action/local_csv_attached", "Action: Local CSV attached");
       toast(`Read ${files.length} local CSV header(s)`);
     });
 
@@ -5476,6 +5495,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       for (const f of files) currentTables.push(parseCsvPreview(f.name, await f.text()));
       e.target.value = "";
       renderChips(); updateRouting();
+      trackEvent("/action/local_csv_attached", "Action: Local CSV attached");
       toast(`Read ${files.length} local CSV header(s)`);
     };
     $("clear-tables-btn").onclick = () => { currentTables = []; renderChips(); updateRouting(); };
@@ -5601,6 +5621,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       closeExportMenu();
       if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("ONCOSKILL_POSTERIOR_CORE_TRANSFER.md", lastRealized.md);
+      trackEvent("/download/core_bundle", "Download: Core + Transfer bundle");
       toast("Downloaded skill bundle (.md)");
     }
     $("dl-core-btn").onclick = triggerDownloadCore;
@@ -5609,24 +5630,28 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       closeExportMenu();
       if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("ONCOSKILL_POSTERIOR_COMPREHENSIVE.md", lastRealized.md_comp);
+      trackEvent("/download/comprehensive_bundle", "Download: Comprehensive bundle");
       toast("Downloaded comprehensive bundle (+Emerging)");
     };
     $("dl-verify-btn").onclick = () => {
       closeExportMenu();
       if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("verify_posterior.py", lastRealized.py);
+      trackEvent("/download/verify_posterior", "Download: verify_posterior.py");
       toast("Downloaded verify_posterior.py");
     };
     $("dl-json-btn").onclick = () => {
       closeExportMenu();
       if (!lastRealized) { toast("Enter a study description first"); return; }
       downloadText("posterior_manifest.json", lastRealized.json);
+      trackEvent("/download/manifest_json", "Download: posterior_manifest.json");
       toast("Downloaded posterior_manifest.json");
     };
     $("copy-bundle-btn").onclick = () => {
       closeExportMenu();
       if (!lastRealized) { toast("Enter a study description first"); return; }
       navigator.clipboard.writeText(lastRealized.md);
+      trackEvent("/action/copy_markdown", "Action: Copy Markdown");
       toast("Copied ONCOSKILL_POSTERIOR.md");
     };
 
