@@ -1630,8 +1630,8 @@
                   <input type="range" id="grip-slider" min="0.25" max="2.0" step="0.05" value="1.00" style="accent-color:var(--accent);" />
                 </div>
                 <div class="adv-row">
-                  <label><span>Prior variance (heterogeneity σ₀)</span><span id="sigma-val" style="font-family:var(--mono);">1.50 (κ=0.73)</span></label>
-                  <input type="range" id="sigma-slider" min="0.0" max="2.5" step="0.1" value="1.5" style="accent-color:var(--accent);" />
+                  <label><span>Prior variance (heterogeneity σ₀)</span><span id="sigma-val" style="font-family:var(--mono);">0.00 (κ=1.00)</span></label>
+                  <input type="range" id="sigma-slider" min="0.0" max="2.5" step="0.1" value="0.0" style="accent-color:var(--accent);" />
                 </div>
                 <div class="adv-row">
                   <label><span>Literature prior window</span><span id="prior-win-n" style="font-family:var(--mono);">12,813 papers</span></label>
@@ -2117,7 +2117,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
     //   "fast"            : instant zero-download offline TF-IDF lexical fallback
     //   "llm"             : optional stateless Cloudflare Edge AI or BYO-LLM (non-PHI text only; CSVs stay in RAM)
     let currentEngine = NEURAL ? "neural" : "fast";
-    let currentPriorSigma = 1.5; // MacKay hierarchical prior log-odds std (0.0 = sharp 12.8K corpus prior)
+    let currentPriorSigma = 0.0; // MacKay hierarchical prior log-odds std (0.0 = sharp 12.8K corpus prior)
     let qaAnswers = Object.create(null); // slug -> true (Yes) | false (No)
     let neuralState = NEURAL ? "loading" : "unavailable"; // loading | bge_ready | nli_ready | offline
     let neuralWorker = null;
@@ -2536,9 +2536,6 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
 
       const cleanTxt = (text || "").trim();
       const hasText = Boolean(cleanTxt);
-      const nWords = hasText ? cleanTxt.split(/\s+/).length : 0;
-      // Smooth continuous length-adaptive blend between 12.8K corpus abstract LLR and methodology prototype LLR
-      const alphaCorpus = Math.min(0.88, Math.max(0.22, (nWords - 20.0) / 140.0));
 
       // Setting posteriors from BGE embedding
       const sm = NEURAL.setting_model;
@@ -2576,7 +2573,26 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       const ncfg = NEURAL.nli_config || { pos_weight: 3.0, neg_weight: 5.5 };
       const hasNli = Boolean(nliMap && Object.keys(nliMap).length > 0);
 
+      // Compute prototype z-scores across all skills, then center within-prompt to eliminate
+      // short-prompt vs. long-abstract cosine baseline shift (zero hardcoding).
+      const rawPzs = {};
+      const pzVals = [];
       let maxProtoZ = -99.0;
+      for (const sk of ALL_SKILLS) {
+        const sdm = NEURAL.skill_models[sk];
+        const protoSim = dotVec(emb, sdm.prototype);
+        const pz = (protoSim - sdm.proto_neg_mean) / Math.max(0.025, sdm.proto_neg_std);
+        rawPzs[sk] = pz;
+        pzVals.push(pz);
+        if (pz > maxProtoZ) maxProtoZ = pz;
+      }
+      const sortedPz = [...pzVals].sort((a, b) => a - b);
+      const midIdx = Math.floor(sortedPz.length / 2);
+      const medPz = sortedPz.length ? (sortedPz.length % 2 ? sortedPz[midIdx] : 0.5 * (sortedPz[midIdx - 1] + sortedPz[midIdx])) : 0.0;
+      const absDevs = pzVals.map(v => Math.abs(v - medPz)).sort((a, b) => a - b);
+      const madRaw = absDevs.length ? (absDevs.length % 2 ? absDevs[midIdx] : 0.5 * (absDevs[midIdx - 1] + absDevs[midIdx])) : 1.0;
+      const madPz = Math.max(0.55, 1.4826 * madRaw);
+
       const results = [];
       for (const sk of ALL_SKILLS) {
         // Default: unconditional global recency-weighted prior (eliminates text double-counting)
@@ -2587,26 +2603,29 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         const ci95 = pe.ci95 ? pe.ci95 : [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
 
         const sdm = NEURAL.skill_models[sk];
-        const protoSim = dotVec(emb, sdm.prototype);
-        const protoZ = (protoSim - sdm.proto_neg_mean) / Math.max(0.025, sdm.proto_neg_std);
-        if (protoZ > maxProtoZ) maxProtoZ = protoZ;
+        const protoZ = rawPzs[sk];
+        const relZ = (protoZ - medPz) / madPz;
 
-        const llrProto = sdm.proto_llr_offset + sdm.proto_llr_slope * protoZ;
         let llrCorpus = 0.0;
+        let oovBoost = 0.0;
         let llrS1 = 0.0;
         if (hasText) {
           if (sdm.weights) {
+            // Primary evidence: 12,813-paper calibrated BGE LLR + prompt-centered OOV outlier boost
             llrCorpus = sdm.llr_offset + sdm.slope * dotVec(emb, sdm.weights);
-            llrS1 = alphaCorpus * llrCorpus + (1.0 - alphaCorpus) * llrProto;
+            oovBoost = (protoZ >= 1.2) ? Math.max(0.0, (relZ - 1.35) * 1.4) : 0.0;
+            llrS1 = llrCorpus + oovBoost;
           } else {
-            llrS1 = Math.max(-2.5, Math.min(5.0, llrProto));
+            llrS1 = (protoZ >= 1.2) ? (relZ - 1.5) * 1.6 : -2.5;
+            llrS1 = Math.max(-3.0, Math.min(4.5, llrS1));
           }
         }
 
+        // Stage-2 Symmetric NLI strictly for explicit negation suppression (prevents positive hallucination)
         const nliRec = (nliMap && nliMap[sk]) ? nliMap[sk] : null;
         let llrNli = 0.0;
         if (nliRec) {
-          llrNli = ncfg.pos_weight * Math.max(0.0, nliRec.ep - 0.15) - ncfg.neg_weight * Math.max(0.0, nliRec.en - 0.12);
+          llrNli = -ncfg.neg_weight * Math.max(0.0, nliRec.en - 0.12);
         }
         const textLlr = llrS1 + llrNli;
         const schemaLlr = sLlrs[sk] || 0.0;
@@ -2619,8 +2638,8 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
 
         const traceParts = [];
         if (sdm.weights) traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
-        traceParts.push(`proto z=${protoZ >= 0 ? "+" : ""}${protoZ.toFixed(1)}`);
-        if (nliRec) traceParts.push(`NLI E+=${nliRec.ep.toFixed(2)}, E−=${nliRec.en.toFixed(2)}`);
+        if (oovBoost > 0.05) traceParts.push(`OOV +${oovBoost.toFixed(2)} (rel z=${relZ.toFixed(1)})`);
+        if (nliRec && llrNli < -0.05) traceParts.push(`NLI neg ${llrNli.toFixed(2)}`);
         results.push({
           slug: sk, prior: pv.priorEff, prior_raw: prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
           qa_llr: qaLlr, qa_answer: qaAns,

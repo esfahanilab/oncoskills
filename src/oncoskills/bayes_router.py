@@ -634,16 +634,24 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
             else ({sk: 0.0 for sk in self.all_skills}, {sk: [] for sk in self.all_skills})
         )
         has_csv = any(v != 0.0 for v in schema_llrs.values())
-        n_words = len(clean_txt.split())
-        alpha_corpus = min(0.88, max(0.22, (n_words - 20.0) / 140.0))
 
         ood = self.neural["ood_manifold"]
         cent_sim = dot(emb, ood["centroid"])
         sub_e = math.sqrt(sum(dot(emb, row) ** 2 for row in ood["subspace_basis"]))
         target_skills = self.all_skills if include_transfer_skills else self.core_skills
 
+        # Compute raw prototype z-scores across all skills, then center within-prompt
+        # to eliminate short-prompt vs. long-abstract cosine baseline shift.
+        raw_pzs: Dict[str, float] = {}
+        for sk in target_skills:
+            sdm = self.neural["skill_models"][sk]
+            raw_pzs[sk] = (dot(emb, sdm["prototype"]) - sdm["proto_neg_mean"]) / max(0.025, sdm["proto_neg_std"])
+        pz_vals = list(raw_pzs.values())
+        med_pz = statistics.median(pz_vals) if pz_vals else 0.0
+        mad_pz = max(0.55, 1.4826 * statistics.median([abs(v - med_pz) for v in pz_vals])) if pz_vals else 1.0
+        max_proto_z = max(pz_vals) if pz_vals else -99.0
+
         s1_info: Dict[str, Tuple[float, Tuple[float, float], float, float]] = {}
-        max_proto_z = -99.0
         for sk in target_skills:
             if uniform_prior:
                 prior, ci95 = 0.5, (0.5, 0.5)
@@ -664,14 +672,17 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                     sd = math.sqrt(max((a_g * b_g) / (((a_g + b_g) ** 2) * (a_g + b_g + 1.0)), 1e-12))
                     ci95 = (max(0.0, prior - 1.96 * sd), min(1.0, prior + 1.96 * sd))
             sdm = self.neural["skill_models"][sk]
-            proto_z = (dot(emb, sdm["prototype"]) - sdm["proto_neg_mean"]) / max(0.025, sdm["proto_neg_std"])
-            max_proto_z = max(max_proto_z, proto_z)
-            llr_proto = sdm["proto_llr_offset"] + sdm["proto_llr_slope"] * proto_z
+            proto_z = raw_pzs[sk]
+            rel_z = (proto_z - med_pz) / mad_pz
             if sdm["weights"] is not None:
+                # Primary evidence: 12,813-paper calibrated BGE LLR; add prompt-centered
+                # prototype boost strictly for genuine OOV-platform positive outliers.
                 llr_corpus = sdm["llr_offset"] + sdm["slope"] * dot(emb, sdm["weights"])
-                llr_s1 = alpha_corpus * llr_corpus + (1.0 - alpha_corpus) * llr_proto
+                oov_boost = max(0.0, (rel_z - 1.35) * 1.4) if proto_z >= 1.2 else 0.0
+                llr_s1 = llr_corpus + oov_boost
             else:
-                llr_s1 = max(-2.5, min(5.0, llr_proto))
+                llr_s1 = (rel_z - 1.5) * 1.6 if proto_z >= 1.2 else -2.5
+                llr_s1 = max(-3.0, min(4.5, llr_s1))
             s1_info[sk] = (prior, ci95, llr_s1, proto_z)
 
         is_ood = (not has_csv) and (
@@ -679,22 +690,22 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
             or (cent_sim < ood.get("ood_centroid_cutoff", 0.66) and sub_e < ood.get("ood_subspace_cutoff", 0.78) and max_proto_z < 0.40)
         )
 
-        # Stage-2 Symmetric NLI on top candidates
+        # Stage-2 Symmetric NLI on top candidates (strictly for explicit negation suppression)
         nli_scores: Dict[str, Tuple[float, float]] = {}
         if self.enable_nli and not is_ood:
             ranked_s1 = sorted(target_skills, key=lambda s: _sigmoid(_logit(s1_info[s][0]) + s1_info[s][2]), reverse=True)
-            cands = list(dict.fromkeys(ranked_s1[:7] + [s for s in target_skills if s1_info[s][3] >= 1.4]))
+            cands = ranked_s1[:7]
             nli_scores = self._score_symmetric_nli(clean_txt, cands)
 
         ncfg = self.neural.get("nli_config", {})
-        w_pos, w_neg = float(ncfg.get("pos_weight", 3.0)), float(ncfg.get("neg_weight", 5.5))
+        w_neg = float(ncfg.get("neg_weight", 5.5))
         results: List[SkillPosterior] = []
         for sk in target_skills:
             prior, ci95, llr_s1, _ = s1_info[sk]
             llr_nli = 0.0
             if sk in nli_scores:
-                ep, en = nli_scores[sk]
-                llr_nli = w_pos * max(0.0, ep - 0.15) - w_neg * max(0.0, en - 0.12)
+                _, en = nli_scores[sk]
+                llr_nli = -w_neg * max(0.0, en - 0.12)
             text_llr = llr_s1 + llr_nli
             s_llr = schema_llrs.get(sk, 0.0)
             qa_llr = (4.0 if qa_map[sk] else -4.8) if sk in qa_map else 0.0
