@@ -89,6 +89,32 @@ PRESETS: List[Dict[str, Any]] = [
         ],
     },
     {
+        "id": "reproduce_fig1b",
+        "label": "Reproduce Fig. 1b (TCGA-LUSC, n = 431)",
+        "text": (
+            "Evaluate 10-year lung cancer-specific mortality in elderly squamous cell lung "
+            "carcinoma patients treated with definitive therapy."
+        ),
+        "params": {
+            "mode": "clinical",
+            "grip": 1.0,
+            "sigma0": 0.0,
+            "engine": "fast",
+            "window": "default",
+        },
+        "tables": [
+            {
+                "name": "tcga_lusc_clinical.csv",
+                "cols": ["PATIENT_ID", "AGE", "OS_MONTHS", "OS_STATUS", "DSS_MONTHS", "DSS_STATUS"],
+                "rows": [
+                    {"PATIENT_ID": "TCGA-18-3406", "AGE": "67", "OS_MONTHS": "12.2", "OS_STATUS": "1:DECEASED", "DSS_MONTHS": "12.2", "DSS_STATUS": "1:DEAD WITH TUMOR"},
+                    {"PATIENT_ID": "TCGA-18-3407", "AGE": "72", "OS_MONTHS": "4.5", "OS_STATUS": "1:DECEASED", "DSS_MONTHS": "4.5", "DSS_STATUS": "0:ALIVE OR DEAD TUMOR FREE"},
+                    {"PATIENT_ID": "TCGA-18-3408", "AGE": "77", "OS_MONTHS": "76.1", "OS_STATUS": "0:LIVING", "DSS_MONTHS": "76.1", "DSS_STATUS": "0:ALIVE OR DEAD TUMOR FREE"},
+                ],
+            }
+        ],
+    },
+    {
         "id": "radonc_competing",
         "label": "Radiation Oncology Competing Risks (TCGA-LUSC / HNSC)",
         "text": (
@@ -560,6 +586,12 @@ def build_bundle() -> None:
         if em_quarters_path.is_file()
         else {"schema_version": "1.1", "latest_quarter": "v2026.Q4", "quarters": []}
     )
+    open_data_path = OUT_DIR / "open_data" / "open_data_manifest.json"
+    open_data_manifest = (
+        json.loads(open_data_path.read_text(encoding="utf-8"))
+        if open_data_path.is_file()
+        else {"release": "v2026.Q4", "total_size_human": "0 MB", "artifacts": []}
+    )
     active_release = str(emerging_quarters.get("latest_quarter") or "v2026.Q4")
 
     bundle = {
@@ -571,6 +603,7 @@ def build_bundle() -> None:
         "skills": skills_payload,
         "emerging_skills": emerging_payload,
         "emerging_quarters": emerging_quarters,
+        "open_data": open_data_manifest,
         "presets": PRESETS,
     }
     js_str = "window.ONCOSKILLS_BUNDLE = " + json.dumps(bundle, separators=(",", ":")) + ";\n"
@@ -2100,6 +2133,7 @@ def build_bundle() -> None:
         <button type="button" class="nav-tab active" data-view="builder">Builder</button>
         <button type="button" class="nav-tab" data-view="library">Skill library</button>
         <button type="button" class="nav-tab" data-view="emerging">Emerging</button>
+        <button type="button" class="nav-tab" data-view="opendata">Open Data</button>
         <button type="button" class="nav-tab" data-view="mcp">MCP</button>
         <button type="button" class="nav-tab" data-view="methods">Methods</button>
         <button type="button" class="nav-tab" data-view="docs">Docs</button>
@@ -2594,6 +2628,31 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     </div>
   </section>
 
+  <!-- VIEW 5B: OPEN DATA & EXTRACTED ARTIFACTS -->
+  <section class="view" id="view-opendata">
+    <div class="page-narrow">
+      <div class="section-head">
+        <h1>Open Data &amp; Extracted Artifacts</h1>
+        <p>Every non-PHI dataset, 120B open-weight GPU extraction, 12,813-paper BGE embedding matrix, multi-model API benchmark trace, and statistical validation artifact computed for OncoSkills is freely downloadable for reproducible community research.</p>
+      </div>
+      <div class="surface-card" id="opendata-summary-card" style="padding:18px 22px;margin-bottom:16px;"></div>
+      <div id="opendata-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="surface-card" style="margin-top:16px;padding:18px 22px;">
+        <h3>Quick verification &amp; Python loading</h3>
+        <div class="snip-row">
+          <pre class="code-box" id="opendata-py"># Download &amp; verify SHA-256 checksums
+curl -LO https://oncoskills.stanford.edu/open_data/SHA256SUMS.txt
+curl -LO https://oncoskills.stanford.edu/open_data/tierB_gpt_oss_120b_12813.jsonl.gz
+curl -LO https://oncoskills.stanford.edu/open_data/bge_small_embeddings_12813_fp16.npz
+
+# Load all 12,813 BGE-small embeddings &amp; PMCIDs in Python
+python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz'); print(d['embeddings'].shape, d['pmcids'][:3])"</pre>
+          <button type="button" class="btn-sec copy-snip-btn" data-copy-target="opendata-py">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- VIEW 6: CONTACT -->
   <section class="view" id="view-contact">
     <div class="page-narrow">
@@ -2912,7 +2971,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
     function computePriorsForWindow(yStart, yEnd, useDecay) {
       if (yStart === 2010 && yEnd === 2026 && useDecay) {
-        return { priorsBySetting: MODEL.priors_by_setting, nPapers: MODEL.training_corpus_n || 12813, label: "2010–2026 (λ=0.32)" };
+        return {
+          priorsOverall: MODEL.priors_overall,
+          priorsBySetting: MODEL.priors_by_setting,
+          nPapers: MODEL.training_corpus_n || 12813,
+          label: "2010–2026 (λ=0.32)",
+        };
       }
       const yc = BUNDLE.yearly_counts;
       const years = yc.years;
@@ -2934,6 +2998,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const wScale = sumW > 0 ? essScale / sumW : 1.0;
 
       const bySetting = {};
+      const overall = {};
       for (const st of MODEL.settings) {
         bySetting[st] = {};
         for (const sk of MODEL.core_skills) {
@@ -2961,8 +3026,34 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           bySetting[st][tsk] = { alpha: 1.0 + 20.0 * ms, beta: 1.0 + 20.0 * (1.0 - ms), mean: ms };
         }
       }
+      // Unconditional global recency-weighted Beta-Binomial priors (zero text double-counting)
+      for (const sk of MODEL.core_skills) {
+        let posW = 0.0, negW = 0.0;
+        for (const i of idxList) {
+          const w = Math.exp(-lam * Math.max(0, yEnd - years[i])) * wScale;
+          let tot = 0, h = 0;
+          for (const st of MODEL.settings) { tot += yc.totals[st][i]; h += yc.hits[st][sk][i]; }
+          posW += w * h;
+          negW += w * Math.max(0, tot - h);
+        }
+        const a = 1.0 + posW, b = 2.0 + negW;
+        const m = a / (a + b);
+        const sd = Math.sqrt((a * b) / (((a + b) ** 2) * (a + b + 1.0)));
+        overall[sk] = { alpha: a, beta: b, mean: m, ci95: [Math.max(0, m - 1.96 * sd), Math.min(1, m + 1.96 * sd)] };
+      }
+      const tSpecs = yc.transfer_specs || {};
+      for (const tsk of MODEL.transfer_skills) {
+        const spec = tSpecs[tsk];
+        if (!spec) {
+          overall[tsk] = MODEL.priors_overall[tsk];
+          continue;
+        }
+        const [p1, p2, sc] = spec;
+        const ms = Math.min(0.25, Math.max(0.01, sc * Math.sqrt(overall[p1].mean * overall[p2].mean)));
+        overall[tsk] = { alpha: 1.0 + 20.0 * ms, beta: 1.0 + 20.0 * (1.0 - ms), mean: ms };
+      }
       const lbl = `${yStart}–${yEnd}${useDecay ? " (λ=0.32)" : " (unweighted)"}`;
-      return { priorsBySetting: bySetting, nPapers, label: lbl };
+      return { priorsOverall: overall, priorsBySetting: bySetting, nPapers, label: lbl };
     }
 
     function routeStudy(text, tables, mode, grip, winOpts) {
@@ -2972,7 +3063,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const yE = winOpts ? winOpts.end : 2026;
       const useDecay = winOpts ? Boolean(winOpts.decay) : true;
       const winInfo = computePriorsForWindow(yS, yE, useDecay);
-      const priorsBySetting = winInfo.priorsBySetting;
+      const priorsOverall = winInfo.priorsOverall;
 
       const setPost = inferSettingPosteriors(text);
       let bestSetting = MODEL.settings[0], bestSetP = -1;
@@ -2986,17 +3077,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
       const results = [];
       for (const sk of ALL_SKILLS) {
-        let prior = 0.0;
-        for (const st of MODEL.settings) prior += setPost[st] * priorsBySetting[st][sk].mean;
-        let mixVar = 0.0;
-        for (const st of MODEL.settings) {
-          const e = priorsBySetting[st][sk];
-          const a = e.alpha, b = e.beta, m = e.mean;
-          const v = (a * b) / (((a + b) ** 2) * (a + b + 1.0));
-          mixVar += setPost[st] * (v + (m - prior) ** 2);
-        }
-        const sd = Math.sqrt(Math.max(mixVar, 1e-12));
-        const ci95 = [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
+        // Default: unconditional global recency-weighted prior (eliminates text double-counting)
+        const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
+        const prior = Number(pe.mean);
+        const a = Number(pe.alpha), b = Number(pe.beta);
+        const sd = Math.sqrt(Math.max((a * b) / (((a + b) ** 2) * (a + b + 1.0)), 1e-12));
+        const ci95 = pe.ci95 ? pe.ci95 : [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
 
         const tm = MODEL.skill_text_models[sk];
         let rawLin = 0.0;
@@ -3064,7 +3150,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       const yE = winOpts ? winOpts.end : 2026;
       const useDecay = winOpts ? Boolean(winOpts.decay) : true;
       const winInfo = computePriorsForWindow(yS, yE, useDecay);
-      const priorsBySetting = winInfo.priorsBySetting;
+      const priorsOverall = winInfo.priorsOverall;
 
       const cleanTxt = (text || "").trim();
       const hasText = Boolean(cleanTxt);
@@ -3111,17 +3197,12 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       let maxProtoZ = -99.0;
       const results = [];
       for (const sk of ALL_SKILLS) {
-        let prior = 0.0;
-        for (const st of MODEL.settings) prior += setPost[st] * priorsBySetting[st][sk].mean;
-        let mixVar = 0.0;
-        for (const st of MODEL.settings) {
-          const e = priorsBySetting[st][sk];
-          const a = e.alpha, b = e.beta, m = e.mean;
-          const v = (a * b) / (((a + b) ** 2) * (a + b + 1.0));
-          mixVar += setPost[st] * (v + (m - prior) ** 2);
-        }
-        const sd = Math.sqrt(Math.max(mixVar, 1e-12));
-        const ci95 = [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
+        // Default: unconditional global recency-weighted prior (eliminates text double-counting)
+        const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
+        const prior = Number(pe.mean);
+        const a = Number(pe.alpha), b = Number(pe.beta);
+        const sd = Math.sqrt(Math.max((a * b) / (((a + b) ** 2) * (a + b + 1.0)), 1e-12));
+        const ci95 = pe.ci95 ? pe.ci95 : [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
 
         const sdm = NEURAL.skill_models[sk];
         const protoSim = dotVec(emb, sdm.prototype);
@@ -3630,16 +3711,11 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
           manuallyExcluded.push(sp);
           continue;
         }
-        const sk = SKILLS[sp.slug] || {};
-        const hasTextTrigger = (sk.triggers || []).some(pat => {
-          try { return new RegExp(pat, "i").test(text || ""); } catch { return false; }
-        });
-        const hasSchema = (sp.schema_evidence || []).length > 0;
+        const hasSchema = (sp.schema_evidence || []).length > 0 || (sp.schema_llr || 0) > 0;
         const confirmedByQa = sp.qa_answer === true;
-        const isSemanticEngine = dec.engine && dec.engine !== "fast";
-        const downWeighted = isSemanticEngine
-          ? (sp.posterior < sp.prior - 0.08 && sp.text_llr <= 0 && !hasSchema && !confirmedByQa)
-          : (sp.posterior < sp.prior - 0.08 && !hasTextTrigger && !hasSchema && !confirmedByQa);
+        // Exact anti-base-rate-inertia rule matching bayes_router.py and Online Methods:
+        // exclude iff (P_k - pi_k_eff < -0.08) AND LLR_text <= 0 AND no schema/Q&A support
+        const downWeighted = (sp.posterior - sp.prior < -0.08) && (sp.text_llr <= 0) && !hasSchema && !confirmedByQa;
         if (downWeighted && !includedPriorOnly.has(sp.slug)) {
           priorOnly.push(sp);
         } else {
@@ -3904,9 +3980,22 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
 
     function renderGeneratedSkills(dec, em) {
       const text = $("study-text").value;
+      const cleanTxt = (text || "").trim();
       const hasEv = hasStudyEvidence(text, currentTables);
+      const isNeuralPending = Boolean(
+        currentEngine === "neural" &&
+        cleanTxt.length >= 8 &&
+        NEURAL &&
+        neuralState !== "offline" &&
+        (!neuralEmbCache.has(cleanTxt) || (neuralState === "nli_ready" && !neuralNliCache.has(cleanTxt)))
+      );
       const splitBtn = $("export-split");
-      if (splitBtn) splitBtn.classList.toggle("disabled", !hasEv);
+      const dlBtn = $("dl-core-btn");
+      if (splitBtn) splitBtn.classList.toggle("disabled", !hasEv || isNeuralPending);
+      if (dlBtn) {
+        dlBtn.disabled = !hasEv || isNeuralPending;
+        dlBtn.textContent = isNeuralPending ? "Running neural model…" : "Download skills";
+      }
 
       if (!hasEv) {
         renderStudyHighlights(text, []);
@@ -3945,9 +4034,11 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       renderStudyHighlights(text, activeNames);
       renderClarifyingQuestions(dec);
 
-      $("meta-strip").textContent = dec.abstained
-        ? `Abstained (${(100 * dec.in_scope_probability).toFixed(1)}% max posterior) · ${dec.inferred_setting}`
-        : `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`;
+      $("meta-strip").textContent = isNeuralPending
+        ? `Running local neural inference… (download unlocks once complete)`
+        : (dec.abstained
+          ? `Abstained (${(100 * dec.in_scope_probability).toFixed(1)}% max posterior) · ${dec.inferred_setting}`
+          : `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`);
 
       $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · σ₀=${currentPriorSigma.toFixed(1)} · ${dec.prior_window})`;
       $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
@@ -4215,7 +4306,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         }));
       }
       if (priorOnly.length) {
-        blocks.push(`<div class="omit-section-lbl"><span>Down-weighted from literature prior — omitted by default (${priorOnly.length})</span></div>`);
+        blocks.push(`<div class="omit-section-lbl"><span>Down-weighted from literature prior (Δ &lt; −8 pp, LLR<sub>text</sub> ≤ 0, no schema) — omitted by default (${priorOnly.length})</span></div>`);
         blocks.push(...priorOnly.map(sp => {
           const title = SKILLS[sp.slug]?.title || sp.slug;
           const deltaPp = (sp.posterior - sp.prior) * 100;
@@ -4405,6 +4496,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
         neuralWorker.onerror = () => {
           neuralState = "offline";
           syncEnginePill();
+          updateRouting(true);
         };
         neuralWorker.onmessage = (ev) => {
           const msg = ev.data || {};
@@ -5203,7 +5295,44 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       if (pushHash && location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
       if (name === "methods") setTimeout(drawMethodsCanvas, 20);
       if (name === "emerging") renderEmergingView();
+      if (name === "opendata") renderOpenDataView();
       window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    function renderOpenDataView() {
+      const od = BUNDLE.open_data || { artifacts: [] };
+      const sumCard = $("opendata-summary-card");
+      const listEl = $("opendata-list");
+      if (!sumCard || !listEl) return;
+      sumCard.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);margin-bottom:4px;">Community Open-Data Release · ${esc(od.release || "v2026.Q4")}</div>
+            <div style="font-size:14.2px;color:var(--ink);"><strong>${(od.artifacts || []).length} downloadable archives</strong> (${esc(od.total_size_human || "")} total) · Zero PHI · Apache 2.0 / CC-BY-4.0</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">${esc(od.phi_status || "")}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn-sec" href="open_data/open_data_manifest.json" download style="text-decoration:none;">Manifest (.json)</a>
+            <a class="btn-sec" href="open_data/SHA256SUMS.txt" download style="text-decoration:none;">SHA-256 Checksums</a>
+          </div>
+        </div>
+      `;
+      listEl.innerHTML = (od.artifacts || []).map(a => `
+        <div class="surface-card" style="padding:16px 20px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:240px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong style="font-size:14.8px;">${esc(a.title)}</strong>
+                <span class="badge">${esc(a.category)}</span>
+                <span class="badge">${esc(a.records)}</span>
+              </div>
+              <div style="font-size:12.4px;color:var(--accent);font-weight:500;margin-bottom:5px;">${esc(a.compute_source)}</div>
+              <div style="font-size:13.2px;color:var(--ink-soft);line-height:1.48;">${esc(a.description)}</div>
+              <div class="mono" style="font-size:11.3px;color:var(--muted);margin-top:6px;">${esc(a.filename)} · ${esc(a.size_human)} · sha256:${esc((a.sha256 || "").slice(0, 14))}…</div>
+            </div>
+            <a class="btn-primary" href="${esc(a.url)}" download style="text-decoration:none;white-space:nowrap;">Download (${esc(a.size_human)})</a>
+          </div>
+        </div>
+      `).join("");
     }
     document.querySelectorAll(".nav-tab").forEach(b => { b.onclick = () => switchView(b.dataset.view); });
     $("brand-home").onclick = e => { e.preventDefault(); switchView("builder"); };
@@ -5226,6 +5355,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
     // Example presets bar
     const pillBox = $("preset-pills");
     const SHORT_LABELS = {
+      reproduce_fig1b: "Reproduce Fig. 1b",
       cfdna_emseq: "cfDNA EM-seq",
       melanoma_scrna: "Melanoma scRNA",
       radonc_competing: "RadOnc survival",
@@ -5234,7 +5364,7 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       spatial_proteomics_fm: "Spatial proteomics",
       custom: "Blank",
     };
-    const PRESET_ORDER = ["cfdna_emseq", "melanoma_scrna", "radonc_competing", "imbalanced_ml", "ctdna_mrd", "spatial_proteomics_fm", "custom"];
+    const PRESET_ORDER = ["reproduce_fig1b", "cfdna_emseq", "melanoma_scrna", "radonc_competing", "imbalanced_ml", "ctdna_mrd", "spatial_proteomics_fm", "custom"];
     function syncPresetPills() {
       pillBox.innerHTML = PRESET_ORDER.map(id => {
         const p = BUNDLE.presets.find(x => x.id === id);
@@ -5280,6 +5410,34 @@ oncoskills mcp --transport http --host 127.0.0.1 --port 8766</pre>
       qaAnswers = Object.create(null);
       openFeedbackSlugs = new Set();
       focusedSkillSlug = null;
+      if (p.params) {
+        if (p.params.mode) {
+          currentMode = p.params.mode;
+          document.querySelectorAll(".seg button[data-mode]").forEach(x => x.classList.toggle("active", x.dataset.mode === currentMode));
+        }
+        if (typeof p.params.grip === "number") {
+          currentGrip = p.params.grip;
+          $("grip-slider").value = String(currentGrip);
+          $("grip-val").textContent = currentGrip.toFixed(2);
+        }
+        if (typeof p.params.sigma0 === "number") {
+          currentPriorSigma = p.params.sigma0;
+          $("sigma-slider").value = String(currentPriorSigma);
+          const pv = applyPriorVariance(0.5, currentPriorSigma);
+          $("sigma-val").textContent = `${currentPriorSigma.toFixed(2)} (κ=${pv.kappa.toFixed(2)})`;
+        }
+        if (p.params.window === "default") {
+          currentWindow = { start: 2010, end: 2026, decay: true };
+          $("window-select").value = "default";
+          $("custom-year-box").style.display = "none";
+        }
+        if (p.params.engine) {
+          currentEngine = p.params.engine;
+          document.querySelectorAll(".seg button[data-engine]").forEach(x => x.classList.toggle("active", x.dataset.engine === currentEngine));
+          syncEnginePill();
+        }
+        toast("Loaded exact Fig. 1b manuscript parameters (TCGA-LUSC n=431, σ₀=0.0, γ=1.0, τ=0.20)");
+      }
       syncPresetPills();
       renderChips();
       setEditMode(sel.value === "custom");

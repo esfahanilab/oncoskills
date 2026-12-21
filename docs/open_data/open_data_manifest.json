@@ -1,0 +1,105 @@
+{
+  "release": "v2026.Q4",
+  "license": "Apache-2.0 (code/weights) / CC-BY-4.0 (derived open-access literature metadata & benchmark traces)",
+  "phi_status": "ZERO PHI \u2014 derived exclusively from public PMC full-text articles, public cBioPortal/GEO cohorts, and synthetic benchmarks.",
+  "total_bytes": 13321458,
+  "total_size_human": "12.70 MB",
+  "artifacts": [
+    {
+      "filename": "tierB_gpt_oss_120b_12813.jsonl.gz",
+      "url": "open_data/tierB_gpt_oss_120b_12813.jsonl.gz",
+      "title": "12,813-Paper 120B Semantic Methodology Extractions",
+      "category": "Corpus Extractions (GPU)",
+      "compute_source": "openai/gpt-oss-120b \u00b7 1\u00d780 GB Sherlock GPU (88 min)",
+      "records": "12,813 manuscripts",
+      "bytes": 1489250,
+      "size_human": "1.42 MB",
+      "sha256": "2527bcb91b9d4538fd189b554c59dc4eb1fbb748e1a59bda47588344a317a4c2",
+      "description": "Structured JSONL methodology schemas (study setting, organism, cancer type, modalities, open-vocabulary software tools, statistical rigor indicators) extracted across all 12,813 flagship cancer manuscripts (21 journals, 2010\u20132026)."
+    },
+    {
+      "filename": "tierA_deterministic_12813.jsonl.gz",
+      "url": "open_data/tierA_deterministic_12813.jsonl.gz",
+      "title": "12,813-Paper Deterministic Tier-2A Extractions",
+      "category": "Corpus Extractions (GPU)",
+      "compute_source": "Deterministic Python regex baseline",
+      "records": "12,813 manuscripts",
+      "bytes": 994593,
+      "size_human": "971.3 KB",
+      "sha256": "4d918ba5fd42e34fa41ff891320a70241758f46710fa12368cfe48a737ae82ed",
+      "description": "Lifecycle-tagged software tools, modalities, study settings, and 6 rigor indicators mined deterministically across all 12,813 manuscripts for reproducible regex-vs-semantic McNemar benchmarking."
+    },
+    {
+      "filename": "bge_small_embeddings_12813_fp16.npz",
+      "url": "open_data/bge_small_embeddings_12813_fp16.npz",
+      "title": "12,813-Paper Dense BGE-small-en-v1.5 Embeddings",
+      "category": "Embeddings & Router Weights",
+      "compute_source": "BAAI/bge-small-en-v1.5 (384-d, float16 NPZ)",
+      "records": "12,813 \u00d7 384 matrix",
+      "bytes": 9184641,
+      "size_human": "8.76 MB",
+      "sha256": "8a8b12d9784e886d7ff6692156686baf420a89113f237159b07eda569214e17e",
+      "description": "L2-normalized 384-dimensional Title+Abstract embeddings aligned with PMCIDs, publication years, and journals across all 12,813 disjoint training papers."
+    },
+    {
+      "filename": "calibrated_router_models_2026q4.tar.gz",
+      "url": "open_data/calibrated_router_models_2026q4.tar.gz",
+      "title": "Calibrated Bayesian Priors, Neural Router Weights & Emergence Snapshots",
+      "category": "Embeddings & Router Weights",
+      "compute_source": "12,813-paper OOF Platt calibration",
+      "records": "17 skills + 5 emerging",
+      "bytes": 118939,
+      "size_human": "116.2 KB",
+      "sha256": "cdc25c4de3ce1772fa82aac6da8a2e745e7e434f1861770568f199672ef67aca",
+      "description": "Exact JSON artifacts powering oncoskills CLI, MCP, and browser-local portal: recency-weighted Beta-Binomial priors, 384-d neural LLR weights + OOD SVD manifold, and quarterly Beta-Binomial emergence counts."
+    },
+    {
+      "filename": "cross_model_concordance_200.tar.gz",
+      "url": "open_data/cross_model_concordance_200.tar.gz",
+      "title": "200-Paper 3-Model Frontier Extraction Concordance Audit",
+      "category": "API Benchmarks & Audits",
+      "compute_source": "Claude Sonnet 5.5 + GPT-5.6-sol (Stanford AI Gateway)",
+      "records": "200 papers \u00d7 3 models",
+      "bytes": 106870,
+      "size_human": "104.4 KB",
+      "sha256": "d05cbb2a91be371012d3dfc9e2b9ef23a0bd484c26cb9b894ea24dc16e8e5ec1",
+      "description": "Full per-paper JSONL re-extractions and inter-model kappa/Spearman summary across 200 stratified flagship manuscripts comparing openai/gpt-oss-120b against two independent commercial frontier models."
+    },
+    {
+      "filename": "biophysical_critic_200.jsonl.gz",
+      "url": "open_data/biophysical_critic_200.jsonl.gz",
+      "title": "High-Reasoning Biophysical Cross-Modality Critic Audits",
+      "category": "Corpus Extractions (GPU)",
+      "compute_source": "openai/gpt-oss-120b \u00b7 high reasoning effort (A100-80GB)",
+      "records": "200 candidates (167 complete)",
+      "bytes": 54198,
+      "size_human": "52.9 KB",
+      "sha256": "885c2ac7e4f7e6cd9e923503407e64c7babecfec3d630d8d4fe9d9cfa9e91701",
+      "description": "Structured feasibility scores, verdicts (conditional vs. rejected invalid), biophysical bottlenecks, and mathematical adaptation specs across 200 stratified cross-modality transfer hypotheses (167 complete)."
+    },
+    {
+      "filename": "agent_benchmarks_and_scaling_traces.tar.gz",
+      "url": "open_data/agent_benchmarks_and_scaling_traces.tar.gz",
+      "title": "All LLM & Multi-Agent Benchmark Traces (Blinded-100, OncoGuard, k=1..10 Scaling, Real Cohorts)",
+      "category": "API Benchmarks & Audits",
+      "compute_source": "Claude Haiku/Sonnet/Opus 5.5, GPT-5.6-sol, Gemini Flash/Pro",
+      "records": "40 JSON trace files",
+      "bytes": 1347040,
+      "size_human": "1.28 MB",
+      "sha256": "ba4ffba34670015da382d8a97ac548ea3cb569fda6184967e9ba53fe8007b045",
+      "description": "Complete raw JSON responses, generated code, execution verdicts, and token-cost logs for all blinded 100-paper 2\u00d72\u00d73 ablations, OncoGuard-15, OncoGuard-Hard, 324-run 1\u201310 agent scaling study, and 40 live real-patient cohort runs."
+    },
+    {
+      "filename": "statistical_hardening_and_validation_results.tar.gz",
+      "url": "open_data/statistical_hardening_and_validation_results.tar.gz",
+      "title": "Statistical Hardening, Forward Temporal Holdout & Real-Cohort Validation Results",
+      "category": "Validation & Source Summaries",
+      "compute_source": "Deterministic Python / scikit-learn / statsmodels",
+      "records": "11 validation JSONs",
+      "bytes": 25927,
+      "size_human": "25.3 KB",
+      "sha256": "94cbaa2ccc11441e5c6c23dbe3bc77fa9e6e6b354021b05baf591f9ccbce736f",
+      "description": "Machine-readable JSON outputs for the 9-model Bayesian ablation, 2023\u20132026 forward temporal holdout (49,616 decisions), dataset-clustered GEE/permutation audits, LOCO/LOTO robustness, K=25 saturation, 2,590-patient cohorts, and GSE157103 non-oncology transfer."
+    }
+  ]
+}
