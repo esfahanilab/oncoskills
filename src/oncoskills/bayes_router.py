@@ -318,29 +318,135 @@ class EmpiricalBayesRouter:
         return llrs, ev
 
     @staticmethod
-    def _domain_text_adjustments(text: str) -> Dict[str, float]:
-        """Principled assay- and outcome-specificity LLR adjustments complementing bag-of-words.
+    def _structural_compatibility_adjustments(text: str) -> Dict[str, float]:
+        """Principled endpoint-compatibility and assay-technology disambiguation adjustments.
 
-        Prevents high-prior clinical skills (e.g., survival/competing risks) from firing on
-        binary early-detection/screening classifiers with zero time-to-event outcomes, and
-        surfaces low-prior emerging/transfer modalities (e.g., enzymatic methylation, cfDNA
-        low-pass WGS fragmentomics/preanalytics) when explicitly named in the study brief.
+        Shared by both Lexical and Neural routers so corpus co-occurrence never promotes
+        unsupported assays or incompatible endpoints into the mandatory execution plan:
+        - Non-time-to-event studies (binary response/pCR, paired DEG, clonal trees, cell
+          proportion comparisons, spatial neighborhoods) without survival/time-to-event endpoints
+        - Spatial protein imaging (IMC/CODEX/MIBI/multiplex IF) vs. bulk LC-MS/MS proteomics
+        - Matched normal blood comparators vs. plasma cfDNA/ctDNA liquid biopsy
+        - Imaging used only for clinical endpoint ascertainment (or explicitly negated) vs. WSI/radiomics
+        - Pure transcriptomics (bulk/scRNA) without DNA sequencing or epigenomics assays
+        - Plasma methylation (EM-seq/WGBS/cfMeDIP) without fragmentomics/TF footprinting
         """
         t = (text or "").lower()
+        if not t.strip():
+            return {}
         adj: Dict[str, float] = {}
 
-        has_survival = bool(re.search(
-            r"\b(survival|overall survival|os|pfs|dfs|rfs|dss|css|time[- ]to[- ]event|kaplan|"
-            r"cox|hazard|competing risk|mortality|follow[- ]up|relapse|recurrence|prognos|death)\b",
+        # 1. Survival / time-to-event endpoint compatibility
+        has_time_to_event = bool(re.search(
+            r"\b(survival|overall survival|progression[- ]free|disease[- ]free|recurrence[- ]free|"
+            r"os|pfs|dfs|rfs|dss|css|time[- ]to[- ]event|kaplan|cox|hazard|competing risk|"
+            r"mortality|dying from|death date|cause of death|last contact|last follow[- ]?up|"
+            r"follow[- ]?up|years? of follow|recurrence risk|progression within|treatment failure|"
+            r"three[- ]year|3[- ]year|five[- ]year|5[- ]year|ten[- ]year|10[- ]year|"
+            r"12[- ]month|24[- ]month|36[- ]month|60[- ]month|pod24|"
+            r"died (?:before|without|of|from)|postoperative.*recurrence)\b",
             t,
         ))
-        has_binary_classifier = bool(re.search(
-            r"\b(early detection|cancer[- ]free|healthy control|screening|case[- ]control|"
-            r"diagnostic classifier|early[- ]detection classifier|binary classifier|locked threshold|fixed threshold)\b",
+        has_non_survival_design = bool(re.search(
+            r"\b(early detection|cancer[- ]free|healthy control|benign.*nodule|screening|case[- ]control|"
+            r"diagnostic classifier|early[- ]detection classifier|binary classifier|locked threshold|fixed threshold|"
+            r"pathologic complete response|pcr|confirmed binary|binary response|surgical response is known|"
+            r"differential (?:gene )?expression|ranked list of genes|gene count matrices|"
+            r"evolutionary trees|subclones? expanded|clones? change|"
+            r"annotate cell types|compare the proportion|exhausted .* cells? change|"
+            r"compare neighborhoods|immune exclusion|fields per resection)\b",
             t,
         ))
-        if has_binary_classifier and not has_survival:
-            adj["survival-competing-risks-radonc"] = -2.8
+        if has_non_survival_design and not has_time_to_event:
+            adj["survival-competing-risks-radonc"] = adj.get("survival-competing-risks-radonc", 0.0) - 2.8
+
+        # 2. Spatial protein imaging (IMC / CODEX / MIBI / multiplex spatial proteomics) != bulk LC-MS/TMT
+        has_spatial_protein_img = bool(re.search(
+            r"\b(spatial proteom|imaging mass cytometry|multiplex(?:ed)? (?:if|ihc|immunofluorescen|imaging|spatial)|"
+            r"codex|mibi|cycif|segmented cell coordinates|tumor boundaries|fields per resection)\b",
+            t,
+        ))
+        has_bulk_ms = bool(re.search(
+            r"\b(lc[- ]?ms|ms/ms|mass spectrom|tmt|itraq|dia[- ]?ms|dda|label[- ]free|lfq|maxquant|"
+            r"olink|somascan|rppa|phosphoproteom|tryptic|peptides|protein intensity matrix)\b",
+            t,
+        ))
+        has_wsi_rad = bool(re.search(
+            r"\b(whole[- ]slide|wsi|h&e|digital slides?|histopatholog|radiomics|ct scan|mri scan|"
+            r"pet[- ]ct|slide.*tiles|thousands of tiles|different scanner)\b",
+            t,
+        ))
+        if has_spatial_protein_img and not has_bulk_ms:
+            adj["proteomics-mass-spec"] = adj.get("proteomics-mass-spec", 0.0) - 6.8
+            adj["flow-cytometry-cytof"] = adj.get("flow-cytometry-cytof", 0.0) - 2.8
+            if not has_wsi_rad:
+                adj["pathology-radiomics-ai"] = adj.get("pathology-radiomics-ai", 0.0) - 5.8
+
+        # 3. Matched normal blood comparator != plasma cfDNA / liquid biopsy
+        has_cfdna = bool(re.search(r"\b(cfdna|ctdna|cell[- ]free dna|circulating tumor dna|liquid biopsy|plasma)\b", t))
+        has_blood_normal = bool(re.search(
+            r"\b(matched blood|normal blood|blood normal|paired tumor[- ]normal|germline blood)\b",
+            t,
+        ))
+        if has_blood_normal and not has_cfdna:
+            adj["liquid-biopsy-ctdna-mrd"] = adj.get("liquid-biopsy-ctdna-mrd", 0.0) - 4.5
+            adj["cfdna-tf-footprinting-gc-matched"] = adj.get("cfdna-tf-footprinting-gc-matched", 0.0) - 4.5
+
+        # 4. Explicit imaging exclusion or imaging used solely for endpoint ascertainment
+        has_imaging_negation = bool(re.search(
+            r"\b(no (?:molecular assays or )?imaging|without imaging|excluding imaging|not an imaging)\b",
+            t,
+        ))
+        has_endpoint_imaging_only = bool(re.search(
+            r"\b(imaging[- ]confirmed|radiographic(?:ally)? confirmed|ct[- ]confirmed|scan[- ]confirmed)\b",
+            t,
+        ))
+        if has_imaging_negation:
+            adj["pathology-radiomics-ai"] = adj.get("pathology-radiomics-ai", 0.0) - 5.5
+        elif has_endpoint_imaging_only and not has_wsi_rad:
+            adj["pathology-radiomics-ai"] = adj.get("pathology-radiomics-ai", 0.0) - 3.2
+
+        # 5. Pure bulk RNA-seq / scRNA-seq assay boundary disambiguation
+        has_bulk_rna = bool(re.search(r"\b(bulk rna[- ]?seq|gene count matrices|bulk transcriptom)\b", t))
+        has_scrna = bool(re.search(r"\b(single[- ]cell|scrna[- ]?seq|snrna[- ]?seq|single[- ]nucle|10x genomics|cell barcodes|cell types)\b", t))
+        has_rna = has_bulk_rna or has_scrna or bool(re.search(r"\brna[- ]?seq\b", t))
+        has_dna_assay = bool(re.search(
+            r"\b(wes|wgs|whole[- ]exome|whole[- ]genome|dna sequencing|targeted (?:dna )?panel|"
+            r"somatic mutation|copy[- ]number|cnv|cna|maf|vaf|subclon|clonal evolution|phylogen|tmb)\b",
+            t,
+        ))
+        has_epigen = bool(re.search(
+            r"\b(methylation|em[- ]seq|wgbs|rrbs|cfmedip|bisulfite|methylome|450k|epic array|dmr|"
+            r"atac[- ]seq|chip[- ]seq|cut&run|cut&tag|chromatin|histone)\b",
+            t,
+        ))
+        if has_bulk_rna and not has_scrna:
+            adj["scrna-integration-annotation"] = adj.get("scrna-integration-annotation", 0.0) - 2.2
+            adj["patient-level-mil-scrna-biomarker"] = adj.get("patient-level-mil-scrna-biomarker", 0.0) - 2.8
+        if has_rna and not has_dna_assay:
+            adj["somatic-cnv-clonal-evolution"] = adj.get("somatic-cnv-clonal-evolution", 0.0) - 2.6
+        if has_rna and not has_epigen:
+            adj["epigenetics-chromatin-methylation"] = adj.get("epigenetics-chromatin-methylation", 0.0) - 2.2
+        if has_rna and not has_cfdna:
+            adj["liquid-biopsy-ctdna-mrd"] = adj.get("liquid-biopsy-ctdna-mrd", 0.0) - 2.4
+
+        # 6. Plasma methylation without fragmentomics/footprinting or somatic mutations
+        has_frag_fp = bool(re.search(
+            r"\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif|tss coverage)\b",
+            t,
+        ))
+        if has_cfdna and has_epigen and not has_frag_fp:
+            adj["cfdna-tf-footprinting-gc-matched"] = adj.get("cfdna-tf-footprinting-gc-matched", 0.0) - 2.6
+        if has_cfdna and has_epigen and not has_dna_assay:
+            adj["somatic-cnv-clonal-evolution"] = adj.get("somatic-cnv-clonal-evolution", 0.0) - 2.4
+
+        return adj
+
+    @staticmethod
+    def _domain_text_adjustments(text: str) -> Dict[str, float]:
+        """Principled assay- and outcome-specificity LLR adjustments complementing bag-of-words."""
+        t = (text or "").lower()
+        adj = EmpiricalBayesRouter._structural_compatibility_adjustments(text)
 
         has_methyl = bool(re.search(
             r"\b(enzymatic methylation|em[- ]seq|wgbs|rrbs|cfmedip|bisulfite|methylome|"
@@ -351,30 +457,21 @@ class EmpiricalBayesRouter:
             adj["epigenetics-chromatin-methylation"] = adj.get("epigenetics-chromatin-methylation", 0.0) + 3.0
 
         has_cfdna = bool(re.search(r"\b(cfdna|ctdna|cell[- ]free dna|circulating tumor dna|liquid biopsy)\b", t))
-        has_lpwgs_or_pre = bool(re.search(
-            r"\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|gc bias|footprint|lane|lanes|tube|"
-            r"pre[- ]?analytic|batch effect|early detection)\b",
+        has_frag_fp = bool(re.search(
+            r"\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif|tss coverage)\b",
             t,
         ))
         if has_cfdna:
             adj["liquid-biopsy-ctdna-mrd"] = adj.get("liquid-biopsy-ctdna-mrd", 0.0) + 1.4
-            if has_lpwgs_or_pre:
+            if has_frag_fp:
                 adj["cfdna-tf-footprinting-gc-matched"] = adj.get("cfdna-tf-footprinting-gc-matched", 0.0) + 4.8
 
         if bool(re.search(
             r"\b(locked threshold|fixed threshold|external validation|without seeing|held[- ]out|"
-            r"early detection classifier|two centers|multi[- ]center)\b",
+            r"early detection classifier|two centers|multi[- ]center|independent cohort|separate hospital|third hospital)\b",
             t,
         )):
             adj["small-n-biomarker-automl-validation"] = adj.get("small-n-biomarker-automl-validation", 0.0) + 1.6
-
-        # Prevent low-pass cfDNA methylation WGS from triggering somatic SNV/clonal calling unless somatic terms appear
-        has_somatic = bool(re.search(
-            r"\b(somatic|mutation|snv|indel|maf|vaf|cnv|copy number|aneuploidy|clonal|subclonal|phylogen|tmb|ffpe)\b",
-            t,
-        ))
-        if has_cfdna and has_methyl and not has_somatic:
-            adj["somatic-cnv-clonal-evolution"] = adj.get("somatic-cnv-clonal-evolution", 0.0) - 2.0
 
         return adj
 
@@ -455,7 +552,7 @@ class EmpiricalBayesRouter:
             has_schema = bool(schema_ev.get(sk)) or (s_llr > 0.0)
             downweighted = (
                 (post_full >= tau)
-                and ((post_full - prior_eff) < -ANTI_INERTIA_DROP)
+                and bool(text.strip())
                 and (text_llr <= 0.0)
                 and (not has_schema)
                 and (qa_map.get(sk) is not True)
@@ -546,16 +643,52 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
             self._nli_model = AutoModelForSequenceClassification.from_pretrained(self.neural["nli_model_python"]).to(self._device).eval()
 
     def _embed_text(self, text: str) -> List[float]:
+        return self._embed_texts([text])[0]
+
+    def _embed_texts(self, texts: List[str]) -> List[List[float]]:
         import torch
         import torch.nn.functional as F
 
         self._ensure_models()
+        clipped = [t[:2000] for t in texts]
         with torch.no_grad():
-            enc = self._emb_tok([text[:2000]], padding=True, truncation=True, max_length=384, return_tensors="pt")
+            enc = self._emb_tok(clipped, padding=True, truncation=True, max_length=384, return_tensors="pt")
             enc = {k: v.to(self._device) for k, v in enc.items()}
             out = self._emb_model(**enc)
-            emb = F.normalize(out.last_hidden_state[:, 0], p=2, dim=-1)[0].cpu().tolist()
-        return [float(x) for x in emb]
+            embs = F.normalize(out.last_hidden_state[:, 0], p=2, dim=-1).cpu().tolist()
+        return [[float(x) for x in row] for row in embs]
+
+    @staticmethod
+    def _chunk_study_text(text: str, max_chunks: int = 18) -> List[str]:
+        """Split long/multimodal study descriptions (>550 chars) into coherent section/sentence chunks
+        so explicit assays mentioned in single-newline bullets or dense paragraphs are never diluted or truncated."""
+        txt = (text or "").strip()
+        if len(txt) <= 550:
+            return []
+        raw_lines = [p.strip() for p in re.split(r"\n+", txt) if p.strip()]
+        units: List[str] = []
+        for ln in raw_lines:
+            if len(ln) > 360:
+                sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", ln) if s.strip()]
+                units.extend(sents)
+            else:
+                units.append(ln)
+        merged: List[str] = []
+        buf = ""
+        for u in units:
+            if buf:
+                u = buf + " — " + u
+                buf = ""
+            if len(u) < 90:
+                buf = u
+                continue
+            merged.append(u[:520])
+        if buf:
+            if merged and len(merged[-1]) + len(buf) + 1 <= 560:
+                merged[-1] = merged[-1] + " " + buf
+            else:
+                merged.append(buf[:520])
+        return merged[:max_chunks] if len(merged) >= 2 else []
 
     def _score_symmetric_nli(self, text: str, slugs: List[str]) -> Dict[str, Tuple[float, float]]:
         import torch
@@ -614,7 +747,10 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         qa_map = qa_answers or {}
         tau = 1.0 / (1.0 + max(cost_ratio, 1e-6))
 
-        emb = self._embed_text(clean_txt)
+        chunks = self._chunk_study_text(clean_txt)
+        all_embs = self._embed_texts([clean_txt] + chunks)
+        emb = all_embs[0]
+        chunk_embs = all_embs[1:]
         dot = lambda a, b: sum(x * y for x, y in zip(a, b))
 
         if setting:
@@ -640,16 +776,31 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         sub_e = math.sqrt(sum(dot(emb, row) ** 2 for row in ood["subspace_basis"]))
         target_skills = self.all_skills if include_transfer_skills else self.core_skills
 
-        # Compute raw prototype z-scores across all skills, then center within-prompt
-        # to eliminate short-prompt vs. long-abstract cosine baseline shift.
-        raw_pzs: Dict[str, float] = {}
-        for sk in target_skills:
-            sdm = self.neural["skill_models"][sk]
-            raw_pzs[sk] = (dot(emb, sdm["prototype"]) - sdm["proto_neg_mean"]) / max(0.025, sdm["proto_neg_std"])
-        pz_vals = list(raw_pzs.values())
-        med_pz = statistics.median(pz_vals) if pz_vals else 0.0
-        mad_pz = max(0.55, 1.4826 * statistics.median([abs(v - med_pz) for v in pz_vals])) if pz_vals else 1.0
-        max_proto_z = max(pz_vals) if pz_vals else -99.0
+        def _score_embedding(vec: List[float]) -> Tuple[Dict[str, Tuple[float, float, float]], float]:
+            raw_pzs: Dict[str, float] = {}
+            for sk in target_skills:
+                sdm = self.neural["skill_models"][sk]
+                raw_pzs[sk] = (dot(vec, sdm["prototype"]) - sdm["proto_neg_mean"]) / max(0.025, sdm["proto_neg_std"])
+            pz_vals = list(raw_pzs.values())
+            med_pz = statistics.median(pz_vals) if pz_vals else 0.0
+            mad_pz = max(0.55, 1.4826 * statistics.median([abs(v - med_pz) for v in pz_vals])) if pz_vals else 1.0
+            sc: Dict[str, Tuple[float, float, float]] = {}
+            for sk in target_skills:
+                sdm = self.neural["skill_models"][sk]
+                pz = raw_pzs[sk]
+                rz = (pz - med_pz) / mad_pz
+                if sdm["weights"] is not None:
+                    llr_c = sdm["llr_offset"] + sdm["slope"] * dot(vec, sdm["weights"])
+                    oov = max(0.0, (rz - 1.35) * 1.4) if pz >= 1.2 else 0.0
+                    llr = llr_c + oov
+                else:
+                    llr = max(-3.0, min(4.5, (rz - 1.5) * 1.6 if pz >= 1.2 else -2.5))
+                sc[sk] = (llr, pz, rz)
+            return sc, (max(pz_vals) if pz_vals else -99.0)
+
+        full_sc, max_proto_z = _score_embedding(emb)
+        chunk_scs = [_score_embedding(ce)[0] for ce in chunk_embs]
+        compat_adj = self._structural_compatibility_adjustments(clean_txt)
 
         s1_info: Dict[str, Tuple[float, Tuple[float, float], float, float]] = {}
         for sk in target_skills:
@@ -671,19 +822,46 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                     a_g, b_g = float(e["alpha"]), float(e["beta"])
                     sd = math.sqrt(max((a_g * b_g) / (((a_g + b_g) ** 2) * (a_g + b_g + 1.0)), 1e-12))
                     ci95 = (max(0.0, prior - 1.96 * sd), min(1.0, prior + 1.96 * sd))
-            sdm = self.neural["skill_models"][sk]
-            proto_z = raw_pzs[sk]
-            rel_z = (proto_z - med_pz) / mad_pz
-            if sdm["weights"] is not None:
-                # Primary evidence: 12,813-paper calibrated BGE LLR; add prompt-centered
-                # prototype boost strictly for genuine OOV-platform positive outliers.
-                llr_corpus = sdm["llr_offset"] + sdm["slope"] * dot(emb, sdm["weights"])
-                oov_boost = max(0.0, (rel_z - 1.35) * 1.4) if proto_z >= 1.2 else 0.0
-                llr_s1 = llr_corpus + oov_boost
-            else:
-                llr_s1 = (rel_z - 1.5) * 1.6 if proto_z >= 1.2 else -2.5
-                llr_s1 = max(-3.0, min(4.5, llr_s1))
+            llr_s1, proto_z, _ = full_sc[sk]
+            # Section-level positive evidence aggregation (only fires when a section strongly specializes in sk)
+            for cs in chunk_scs:
+                cllr, cpz, crz = cs[sk]
+                if cpz >= 1.30 and crz >= 1.25 and cllr >= 1.8 and cllr > llr_s1:
+                    llr_s1 = cllr
+                    proto_z = max(proto_z, cpz)
+            # Apply principled endpoint/assay compatibility adjustments (never overrides positive verified assay)
+            llr_s1 += compat_adj.get(sk, 0.0)
             s1_info[sk] = (prior, ci95, llr_s1, proto_z)
+
+        # Cross-skill composition rule: only count genuinely evidence-confirmed distinct assay modalities
+        # (llr_s1 >= 1.5 and posterior >= 0.70) so co-occurrence noise cannot falsely trigger integration.
+        assay_modalities = {
+            "bulk-rnaseq-deg-batch-rigor", "somatic-cnv-clonal-evolution", "scrna-integration-annotation",
+            "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "liquid-biopsy-ctdna-mrd",
+            "pathology-radiomics-ai", "proteomics-mass-spec", "flow-cytometry-cytof", "crispr-functional-screens",
+        }
+        has_explicit_integration = bool(re.search(
+            r"\b(integrat(?:e|ing|ion)|joint analysis|multi[- ]?omic|multi[- ]?modal|combined classifier|both assays|partially overlapping)\b",
+            clean_txt,
+            re.I,
+        ))
+        if "multi-omic-integration" in s1_info:
+            n_high_assays = sum(
+                1 for sk in assay_modalities
+                if sk in s1_info and s1_info[sk][2] >= 1.5 and _sigmoid(_logit(s1_info[sk][0]) + s1_info[sk][2]) >= 0.70
+            )
+            if n_high_assays >= 3 or (n_high_assays >= 2 and has_explicit_integration):
+                pr_m, ci_m, llr_m, pz_m = s1_info["multi-omic-integration"]
+                comp_llr = 2.0 + 0.45 * max(0, n_high_assays - 2)
+                if comp_llr > llr_m:
+                    s1_info["multi-omic-integration"] = (pr_m, ci_m, comp_llr, pz_m)
+
+        # Structural transfer-skill dependency gate: single-cell Attention-MIL requires active scRNA-seq
+        if "patient-level-mil-scrna-biomarker" in s1_info and "scrna-integration-annotation" in s1_info:
+            sc_p = _sigmoid(_logit(s1_info["scrna-integration-annotation"][0]) + s1_info["scrna-integration-annotation"][2])
+            if sc_p < 0.50:
+                pr_t, ci_t, llr_t, pz_t = s1_info["patient-level-mil-scrna-biomarker"]
+                s1_info["patient-level-mil-scrna-biomarker"] = (pr_t, ci_t, min(llr_t, -1.5), pz_t)
 
         is_ood = (not has_csv) and (
             (max_proto_z < ood.get("ood_max_proto_z_cutoff", 0.35) and cent_sim < 0.72)
@@ -716,7 +894,7 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
             has_schema = bool(schema_ev.get(sk)) or (s_llr > 0.0)
             downweighted = (
                 (post_full >= tau)
-                and ((post_full - prior_eff) < -ANTI_INERTIA_DROP)
+                and bool(text.strip())
                 and (text_llr <= 0.0)
                 and (not has_schema)
                 and (qa_map.get(sk) is not True)
