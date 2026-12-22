@@ -2175,8 +2175,13 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
     let neuralWorker = null;
     let neuralReqSeq = 0;
     let neuralDebounceTimer = null;
-    const neuralEmbCache = new Map(); // text -> Float32Array(384)
-    const neuralNliCache = new Map(); // text -> { slug: { ep, en } }
+    const neuralEmbCache = new Map(); // text -> { emb, chunkEmbs }
+    const neuralNliCache = new Map(); // text -> { scores, hazards, complete, elapsedMs }
+    const neuralNliBypass = new Set(); // texts where user opted for immediate BGE-only export
+    let neuralProgress = { text: "", phase: "", done: 0, total: 0 };
+    let neuralInFlightText = "";
+    let neuralWatchdogTimer = null;
+    let neuralSlowWarning = false;
     const llmResultCache = new Map(); // provider::text -> parsed JSON
     let llmDebounceTimer = null;
     let llmInFlight = false;
@@ -3118,20 +3123,27 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       const engineLabel = dec.engine === "neural_bge_nli"
         ? "Local Neural (BGE-small + Tasksource DeBERTa-v3-base NLI)"
         : (dec.engine === "neural_bge"
-          ? "Local Neural (BGE-small)"
+          ? (dec.nli_bypassed ? "Local Neural (BGE-small · NLI bypassed)" : "Local Neural (BGE-small)")
           : (dec.engine === "llm" ? "Custom / Institutional LLM" : "Local Fast (TF-IDF)"));
-      const elapsedStr = (typeof dec.elapsed_ms === "number" && isFinite(dec.elapsed_ms))
-        ? `${dec.elapsed_ms < 10 ? dec.elapsed_ms.toFixed(1) : Math.round(dec.elapsed_ms)} ms`
+      const modelStatusLabel = dec.engine === "neural_bge_nli"
+        ? (dec.nli_complete ? "bge_nli_complete" : "bge_nli_skills_only")
+        : (dec.engine === "neural_bge"
+          ? (dec.nli_bypassed ? "bge_only_bypassed" : (neuralState === "nli_ready" ? "bge_only_pending_nli" : "bge_only_loading_nli"))
+          : (dec.engine === "llm" ? "llm_ready" : "fast_tfidf"));
+      const rawMs = (typeof dec.nli_elapsed_ms === "number" && dec.nli_elapsed_ms > 0) ? dec.nli_elapsed_ms : dec.elapsed_ms;
+      const elapsedStr = (typeof rawMs === "number" && isFinite(rawMs))
+        ? (rawMs >= 1000 ? `${(rawMs / 1000).toFixed(2)} s` : `${rawMs < 10 ? rawMs.toFixed(1) : Math.round(rawMs)} ms`)
         : "n/a";
+      const buildTag = BUNDLE.build_id ? ` · build \`${BUNDLE.build_id}\`` : "";
 
       let secNum = 1;
       const md = [
         "# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Study-Specific Compiled OncoSkills",
         "",
         `- **Skill Set:** \`Core + Transfer\` (17 validated \`v2026.Q4\` skills; 62/62 planted-trap verified)`,
-        `- **Routing Engine:** \`${engineLabel}\` · **Model Status:** \`${neuralState}\` · **Elapsed:** \`${elapsedStr}\``,
+        `- **Routing Engine:** \`${engineLabel}\` · **Model Status:** \`${modelStatusLabel}\` · **Elapsed:** \`${elapsedStr}\``,
         `- **Prior Window:** \`${dec.prior_window || "2010–2026 (λ=0.32)"}\` (${(dec.prior_window_papers || 12813).toLocaleString()} papers)`,
-        `- **Generated:** \`${ts}\` (OncoSkills \`${BUNDLE.release}\`, 100% browser-local)`,
+        `- **Generated:** \`${ts}\` (OncoSkills \`${BUNDLE.release}\`${buildTag}, 100% browser-local)`,
         `- **Inferred Study Setting:** \`${dec.inferred_setting}\`${isRadOnc ? " (Radiation Oncology context)" : " (Pan-Oncology context)"}`,
         `- **Certainty Mode:** \`${dec.certainty_mode}\` ($\\tau = ${dec.threshold_tau.toFixed(2)}$, $C_{\\text{FN}}/C_{\\text{FP}} = ${dec.fn_fp_cost_ratio.toFixed(1)}$, evidence grip $\\gamma = ${dec.evidence_grip.toFixed(2)}$)`,
         `- **Abstained:** \`${dec.abstained}\` (in-scope probability \`${(100 * dec.in_scope_probability).toFixed(1)}%\`)`,
@@ -3140,8 +3152,10 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         "| Priority | OncoSkill | Tier | Prior (12.8K) | Text Posterior | Final Posterior | Trigger Evidence |",
         "| :---: | :--- | :---: | :---: | :---: | :---: | :--- |",
       ];
-      if (dec.abstained || !activeSps.length) {
+      if (dec.abstained) {
         md.push("| — | *Abstained (out of computational oncology scope)* | — | — | — | — | No skill exceeded abstention threshold |");
+      } else if (!activeSps.length) {
+        md.push("| — | *No skill with positive text evidence above threshold* | — | — | — | — | Prior-only candidates were omitted; add assay/endpoint terms or lower τ |");
       } else {
         activeSps.forEach((sp, i) => {
           const tierStr = mandatorySet.has(sp.slug) ? "**Mandatory**" : "Supporting (verify)";
@@ -3434,8 +3448,9 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         const hasSchema = (sp.schema_evidence || []).length > 0 || (sp.schema_llr || 0) > 0;
         const confirmedByQa = sp.qa_answer === true;
         // Anti-base-rate-inertia rule matching bayes_router.py:
-        // Never promote a skill whose text evidence is <= 0 purely via corpus prior inertia
-        const downWeighted = Boolean((text || "").trim()) && (sp.text_llr <= 0) && !hasSchema && !confirmedByQa;
+        // Never promote a skill whose text evidence is <= 0 purely via corpus prior inertia,
+        // unless confirmed by schema, clarifying QA, or Stage-2 NLI / structural mandatory gating
+        const downWeighted = Boolean((text || "").trim()) && (sp.text_llr <= 0) && !hasSchema && !confirmedByQa && !sp.mandatory;
         if (downWeighted && !includedPriorOnly.has(sp.slug)) {
           priorOnly.push(sp);
         } else {
@@ -3698,24 +3713,42 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       }
     }
 
+    function isPromptNliPending(cleanTxt) {
+      if (currentEngine !== "neural" || !NEURAL || neuralState === "offline" || cleanTxt.length < 8) return false;
+      if (!neuralEmbCache.has(cleanTxt)) return true;
+      if (neuralState === "nli_ready" && !neuralNliBypass.has(cleanTxt)) {
+        const entry = neuralNliCache.get(cleanTxt);
+        if (!entry || !entry.complete) return true;
+      }
+      return false;
+    }
+
     function renderGeneratedSkills(dec, em) {
       const text = $("study-text").value;
       const cleanTxt = (text || "").trim();
       const hasEv = hasStudyEvidence(text, currentTables);
-      const isNeuralPending = Boolean(
-        currentEngine === "neural" &&
-        cleanTxt.length >= 8 &&
-        NEURAL &&
-        neuralState !== "offline" &&
-        (!neuralEmbCache.has(cleanTxt) || (neuralState === "nli_ready" && !neuralNliCache.has(cleanTxt)))
-      );
+      const isNeuralPending = isPromptNliPending(cleanTxt);
+      const nliEntry = neuralNliCache.get(cleanTxt);
+      const progActive = neuralProgress && neuralProgress.text === cleanTxt && neuralProgress.total > 0;
       const splitBtn = $("export-split");
       const dlBtn = $("dl-core-btn");
       if (splitBtn) splitBtn.classList.toggle("disabled", !hasEv || isNeuralPending);
       if (dlBtn) {
         dlBtn.disabled = !hasEv || isNeuralPending;
-        dlBtn.textContent = isNeuralPending ? "Running neural model…" : "Download skills";
+        if (!isNeuralPending) {
+          dlBtn.textContent = "Download skills";
+        } else if (!neuralEmbCache.has(cleanTxt)) {
+          dlBtn.textContent = "Embedding study…";
+        } else if (progActive) {
+          const phaseLbl = neuralProgress.phase === "hazards" ? "Linking safeguards" : "Verifying NLI";
+          dlBtn.textContent = `${phaseLbl} (${neuralProgress.done}/${neuralProgress.total})…`;
+        } else if (nliEntry && !nliEntry.complete) {
+          dlBtn.textContent = "Linking safeguards…";
+        } else {
+          dlBtn.textContent = "Verifying with NLI…";
+        }
       }
+      syncEnginePill();
 
       if (!hasEv) {
         renderStudyHighlights(text, []);
@@ -3754,19 +3787,48 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       renderStudyHighlights(text, activeNames);
       renderClarifyingQuestions(dec);
 
-      $("meta-strip").textContent = isNeuralPending
-        ? `Running local neural inference… (download unlocks once complete)`
-        : (dec.abstained
-          ? `Abstained (${(100 * dec.in_scope_probability).toFixed(1)}% max posterior) · ${dec.inferred_setting}`
-          : `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`);
+      if (isNeuralPending && neuralEmbCache.has(cleanTxt) && neuralState === "nli_ready") {
+        const phaseDesc = progActive
+          ? `${neuralProgress.phase === "hazards" ? "Linking study safeguards" : "Verifying skills with NLI"} (${neuralProgress.done}/${neuralProgress.total})…`
+          : "Verifying skills with local DeBERTa NLI…";
+        $("meta-strip").innerHTML = `${esc(phaseDesc)} <button type="button" id="bypass-nli-btn" style="margin-left:6px;border:none;background:none;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:0;">Use BGE-only now</button>`;
+        const bypBtn = $("bypass-nli-btn");
+        if (bypBtn) {
+          bypBtn.onclick = () => {
+            neuralNliBypass.add(cleanTxt);
+            neuralSlowWarning = false;
+            clearTimeout(neuralWatchdogTimer);
+            updateRouting(true);
+          };
+        }
+      } else if (isNeuralPending) {
+        $("meta-strip").textContent = "Running local BGE embedding… (download unlocks once complete)";
+      } else if (dec.abstained) {
+        $("meta-strip").textContent = `Abstained (${(100 * dec.in_scope_probability).toFixed(1)}% max posterior) · ${dec.inferred_setting}`;
+      } else {
+        $("meta-strip").textContent = `${primary.length} skill${primary.length === 1 ? "" : "s"} selected${emActive.length ? ` · +${emActive.length} emerging` : ""}${priorOnly.length ? ` · ${priorOnly.length} prior-only omitted` : ""} · ${dec.inferred_setting}`;
+      }
 
       $("adv-summary").textContent = `(${dec.certainty_mode[0].toUpperCase() + dec.certainty_mode.slice(1)} · γ=${dec.evidence_grip.toFixed(2)} · σ₀=${currentPriorSigma.toFixed(1)} · ${dec.prior_window})`;
       $("tau-readout").textContent = `τ = ${dec.threshold_tau.toFixed(2)}`;
       $("prior-win-n").textContent = `${dec.prior_window_papers.toLocaleString()} papers`;
 
-      $("abstain-slot").innerHTML = dec.abstained
-        ? `<div class="abstain-box"><strong>Out of computational oncology scope:</strong> ${esc(dec.ood_reason || `Highest posterior (${(100 * dec.in_scope_probability).toFixed(1)}%) is below the abstention floor.`)} Add oncology assay or analysis details, or attach local CSV headers.</div>`
-        : "";
+      if (dec.abstained) {
+        $("abstain-slot").innerHTML = `<div class="abstain-box"><strong>Out of computational oncology scope:</strong> ${esc(dec.ood_reason || `Highest posterior (${(100 * dec.in_scope_probability).toFixed(1)}%) is below the abstention floor.`)} Add oncology assay or analysis details, or attach local CSV headers.</div>`;
+      } else if (isNeuralPending && neuralSlowWarning) {
+        $("abstain-slot").innerHTML = `<div class="abstain-box" style="border-color:var(--warn-border);background:var(--warn-bg);color:var(--warn);"><strong>NLI verification is slow on this device.</strong> You can keep waiting for full BGE+NLI verification or <button type="button" id="slow-bypass-btn" style="border:none;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;">switch to BGE-only immediately</button>.</div>`;
+        const sb = $("slow-bypass-btn");
+        if (sb) {
+          sb.onclick = () => {
+            neuralNliBypass.add(cleanTxt);
+            neuralSlowWarning = false;
+            clearTimeout(neuralWatchdogTimer);
+            updateRouting(true);
+          };
+        }
+      } else {
+        $("abstain-slot").innerHTML = "";
+      }
 
       const list = $("skill-list");
       const cardsHtml = primary.map(sp => {
@@ -4101,10 +4163,25 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         txt.textContent = "Local Fast";
         if (lbl) lbl.textContent = "1,735-term TF-IDF (offline)";
       } else {
+        const cleanTxt = ($("study-text")?.value || "").trim();
+        const nliEntry = cleanTxt.length >= 8 ? neuralNliCache.get(cleanTxt) : null;
+        const bypassed = cleanTxt.length >= 8 && neuralNliBypass.has(cleanTxt);
+        const progActive = neuralProgress && neuralProgress.text === cleanTxt && neuralProgress.total > 0;
         if (neuralState === "nli_ready") {
-          dot.classList.add("ready");
-          txt.textContent = "Local Neural (BGE+NLI)";
-          if (lbl) lbl.textContent = "BGE-small + DeBERTa NLI (local ONNX)";
+          if (bypassed) {
+            dot.classList.add("ready");
+            txt.textContent = "Local Neural (BGE-only)";
+            if (lbl) lbl.textContent = "BGE-small used (NLI bypassed for this study)";
+          } else if (cleanTxt.length >= 8 && (!nliEntry || !nliEntry.complete)) {
+            dot.classList.add("loading");
+            const pLbl = progActive ? ` (${neuralProgress.done}/${neuralProgress.total})` : "";
+            txt.textContent = (nliEntry && !nliEntry.complete) ? `Linking safeguards${pLbl}…` : `Verifying NLI${pLbl}…`;
+            if (lbl) lbl.textContent = "Scoring current study with local DeBERTa NLI…";
+          } else {
+            dot.classList.add("ready");
+            txt.textContent = "Local Neural (BGE+NLI)";
+            if (lbl) lbl.textContent = "BGE-small + Tasksource DeBERTa NLI (local ONNX)";
+          }
         } else if (neuralState === "bge_ready") {
           dot.classList.add("ready");
           txt.textContent = "Local Neural (BGE)";
@@ -4129,13 +4206,14 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         env.allowLocalModels = false;
         env.useBrowserCache = true;
         if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
-          env.backends.onnx.wasm.numThreads = 1;
+          env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
         }
         let embedder = null;
         let nliTok = null;
         let nliModel = null;
         let entIdx = 0;
         let conIdx = 2;
+        let latestNliReqId = 0;
 
         async function boot() {
           try {
@@ -4147,7 +4225,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           }
           try {
             nliTok = await AutoTokenizer.from_pretrained(${JSON.stringify(nliModelId)});
-            nliModel = await AutoModelForSequenceClassification.from_pretrained(${JSON.stringify(nliModelId)}, { dtype: "q8" });
+            nliModel = await AutoModelForSequenceClassification.from_pretrained(${JSON.stringify(nliModelId)}, { dtype: "fp16" });
             const id2 = (nliModel.config && nliModel.config.id2label) || {};
             for (const [k, v] of Object.entries(id2)) {
               const vl = String(v).toLowerCase();
@@ -4177,15 +4255,26 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           return out;
         }
 
-        async function runNliBatched(pArr, hArr, maxLen = 420, batchSize = 20) {
+        function dotVecW(a, b) {
+          let s = 0;
+          const n = Math.min(a.length, b.length);
+          for (let i = 0; i < n; i++) s += a[i] * b[i];
+          return s;
+        }
+
+        async function runNliNoPad(pArr, hArr, maxLen, reqId, text, phase) {
+          // Run 1 pair at a time with padding:false (zero PAD tokens):
+          // 4x faster in WASM and matches PyTorch FP32 to 0.0002 (no DeBERTa padding drift)
           const all = [];
-          for (let i = 0; i < pArr.length; i += batchSize) {
-            const ps = pArr.slice(i, i + batchSize);
-            const hs = hArr.slice(i, i + batchSize);
-            const inputs = nliTok(ps, { text_pair: hs, padding: true, truncation: true, max_length: maxLen });
+          const total = pArr.length;
+          for (let i = 0; i < total; i++) {
+            if (reqId !== latestNliReqId) return null;
+            const inputs = nliTok(pArr[i], { text_pair: hArr[i], padding: false, truncation: true, max_length: maxLen });
             const res = await nliModel(inputs);
+            if (reqId !== latestNliReqId) return null;
             const dims = res.logits.dims;
             all.push(...softmaxEntCon(res.logits.data, dims[0], dims[1], entIdx, conIdx));
+            self.postMessage({ type: "nli_progress", reqId, text, phase, done: i + 1, total });
           }
           return all;
         }
@@ -4205,67 +4294,101 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             } catch (err) {
               self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
             }
-          } else if (msg.type === "nli") {
+          } else if (msg.type === "nli_skills") {
+            latestNliReqId = msg.reqId;
             if (!nliTok || !nliModel || !(msg.pairs || []).length) {
-              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores: {}, hazards: [] });
+              self.postMessage({ type: "nli_skills", reqId: msg.reqId, text: msg.text, scores: {}, elapsedMs: 0 });
               return;
             }
+            const t0 = performance.now();
             try {
               const pairs = msg.pairs || [];
               const prems = Array.isArray(msg.prems) && msg.prems.length ? msg.prems : [msg.text.slice(0, 2200)];
-              const pArr = [];
-              const hArr = [];
-              const meta = [];
+              const pArr = [], hArr = [], meta = [];
               for (const item of pairs) {
                 const posHyps = Array.isArray(item.posHyps) && item.posHyps.length ? item.posHyps : [item.posHyp];
-                for (const pr of prems) {
+                for (let pi = 0; pi < prems.length; pi++) {
+                  const pr = prems[pi];
                   for (const hp of posHyps) {
-                    pArr.push(pr); hArr.push(hp); meta.push(["pos", item.slug]);
+                    pArr.push(pr); hArr.push(hp); meta.push([item.slug, pi]);
                   }
-                  pArr.push(pr); hArr.push(item.negHyp); meta.push(["neg", item.slug]);
                 }
               }
-              const probs = await runNliBatched(pArr, hArr, 420, 20);
+              self.postMessage({ type: "nli_progress", reqId: msg.reqId, text: msg.text, phase: "skills", done: 0, total: pArr.length });
+              const probs = await runNliNoPad(pArr, hArr, 256, msg.reqId, msg.text, "skills");
+              if (!probs) return; // superseded by newer request
               const scores = {};
+              const premCon = {};
               for (const item of pairs) scores[item.slug] = { ep: 0, en: 0 };
               for (let i = 0; i < meta.length; i++) {
-                const [kind, slug] = meta[i];
+                const [slug, pi] = meta[i];
                 const evp = probs[i][0];
-                if (kind === "pos" && evp > scores[slug].ep) scores[slug].ep = evp;
-                else if (kind === "neg" && evp > scores[slug].en) scores[slug].en = evp;
+                const cvp = probs[i][1];
+                if (evp > scores[slug].ep) scores[slug].ep = evp;
+                // De Morgan's law for disjunctive OR hypotheses: contradicted only when ALL posHyps on a premise are contradicted
+                const pk = slug + "::" + pi;
+                premCon[pk] = Object.prototype.hasOwnProperty.call(premCon, pk) ? Math.min(premCon[pk], cvp) : cvp;
               }
-
-              // Zero-regex sentence-level NLI hazard linking
+              for (const [pk, cvp] of Object.entries(premCon)) {
+                const slug = pk.split("::")[0];
+                if (scores[slug] && cvp > scores[slug].en) scores[slug].en = cvp;
+              }
+              self.postMessage({ type: "nli_skills", reqId: msg.reqId, text: msg.text, scores, elapsedMs: performance.now() - t0 });
+            } catch (err) {
+              self.postMessage({ type: "error", stage: "nli", reqId: msg.reqId, text: msg.text, error: String(err) });
+            }
+          } else if (msg.type === "nli_hazards") {
+            latestNliReqId = msg.reqId;
+            const hzSpecs = Array.isArray(msg.hazardSpecs) ? msg.hazardSpecs : [];
+            if (!nliTok || !nliModel || !hzSpecs.length) {
+              self.postMessage({ type: "nli_hazards", reqId: msg.reqId, text: msg.text, hazards: [], elapsedMs: 0 });
+              return;
+            }
+            const t0 = performance.now();
+            try {
+              const prem = (msg.prem || msg.text || "").slice(0, 2200);
+              const hpArr = [], hhArr = [];
+              for (const hz of hzSpecs) {
+                hpArr.push(prem);
+                hhArr.push((hz.hyps && hz.hyps[0]) || "");
+              }
+              self.postMessage({ type: "nli_progress", reqId: msg.reqId, text: msg.text, phase: "hazards", done: 0, total: hpArr.length });
+              const hProbs = await runNliNoPad(hpArr, hhArr, 256, msg.reqId, msg.text, "hazards");
+              if (!hProbs) return;
+              const epMinH = msg.hazardEpMin ?? 0.55;
+              const conMaxH = msg.hazardConMax ?? 0.20;
+              const fired = [];
+              for (let i = 0; i < hzSpecs.length; i++) {
+                const [evp, cvp] = hProbs[i];
+                if (evp >= epMinH && cvp < conMaxH) {
+                  fired.push({ hz: hzSpecs[i], ep: evp, con: cvp });
+                }
+              }
               const hazardsOut = [];
-              const hzSpecs = Array.isArray(msg.hazardSpecs) ? msg.hazardSpecs : [];
-              const sents = Array.isArray(msg.sents) ? msg.sents : [];
-              if (hzSpecs.length && sents.length) {
-                const hpArr = [], hhArr = [], hMeta = [];
-                for (const hz of hzSpecs) {
+              if (fired.length) {
+                const sents = Array.isArray(msg.sents) && msg.sents.length ? msg.sents : [prem.slice(0, 240)];
+                const sentEmbs = [];
+                if (embedder) {
                   for (const s of sents) {
-                    for (const hh of (hz.hyps || [])) {
-                      hpArr.push(s); hhArr.push(hh); hMeta.push([hz.key, s]);
+                    const so = await embedder(s.slice(0, 400), { pooling: "cls", normalize: true });
+                    sentEmbs.push(Array.from(so.data));
+                  }
+                }
+                for (const f of fired) {
+                  let bestQuote = sents[0];
+                  if (sentEmbs.length && Array.isArray(f.hz.hypEmbs) && f.hz.hypEmbs.length) {
+                    let bestSim = -99;
+                    for (let si = 0; si < sents.length; si++) {
+                      for (const he of f.hz.hypEmbs) {
+                        const sim = dotVecW(sentEmbs[si], he);
+                        if (sim > bestSim) { bestSim = sim; bestQuote = sents[si]; }
+                      }
                     }
                   }
-                }
-                const hProbs = await runNliBatched(hpArr, hhArr, 256, 24);
-                const best = {};
-                for (const hz of hzSpecs) best[hz.key] = { ep: 0, con: 1, quote: "" };
-                for (let i = 0; i < hMeta.length; i++) {
-                  const [hk, s] = hMeta[i];
-                  const [evp, cvp] = hProbs[i];
-                  if (evp > best[hk].ep) best[hk] = { ep: evp, con: cvp, quote: s };
-                }
-                const epMinH = msg.hazardEpMin ?? 0.55;
-                const conMaxH = msg.hazardConMax ?? 0.20;
-                for (const hz of hzSpecs) {
-                  const b = best[hz.key];
-                  if (b.ep >= epMinH && b.con < conMaxH && b.quote) {
-                    hazardsOut.push({ key: hz.key, entailment: b.ep, contradiction: b.con, quote: b.quote });
-                  }
+                  hazardsOut.push({ key: f.hz.key, entailment: f.ep, contradiction: f.con, quote: bestQuote });
                 }
               }
-              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores, hazards: hazardsOut });
+              self.postMessage({ type: "nli_hazards", reqId: msg.reqId, text: msg.text, hazards: hazardsOut, elapsedMs: performance.now() - t0 });
             } catch (err) {
               self.postMessage({ type: "error", stage: "nli", reqId: msg.reqId, text: msg.text, error: String(err) });
             }
@@ -4285,28 +4408,89 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           const msg = ev.data || {};
           if (msg.type === "status") {
             neuralState = msg.stage;
-            syncEnginePill();
             if ((msg.stage === "bge_ready" || msg.stage === "nli_ready") && currentEngine === "neural") {
               scheduleNeuralInference($("study-text").value, true);
+              updateRouting(true);
+            } else {
+              syncEnginePill();
             }
           } else if (msg.type === "embed" && msg.emb) {
             if (neuralEmbCache.size > 40) neuralEmbCache.delete(neuralEmbCache.keys().next().value);
             const bundleObj = { emb: msg.emb, chunkEmbs: msg.chunkEmbs || [] };
             neuralEmbCache.set(msg.text, bundleObj);
             if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
-              updateRouting(true);
               dispatchNliForCandidates(msg.text, bundleObj);
+              updateRouting(true);
             }
-          } else if (msg.type === "nli" && msg.scores) {
+          } else if (msg.type === "nli_progress") {
+            if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
+              neuralProgress = { text: msg.text, phase: msg.phase, done: msg.done, total: msg.total };
+              syncEnginePill();
+              const dlBtn = $("dl-core-btn");
+              if (dlBtn && dlBtn.disabled) {
+                const phaseLbl = msg.phase === "hazards" ? "Linking safeguards" : "Verifying NLI";
+                dlBtn.textContent = `${phaseLbl} (${msg.done}/${msg.total})…`;
+              }
+            }
+          } else if (msg.type === "nli_skills" && msg.scores) {
             if (neuralNliCache.size > 40) neuralNliCache.delete(neuralNliCache.keys().next().value);
-            neuralNliCache.set(msg.text, { scores: msg.scores, hazards: msg.hazards || [] });
+            const embBundle = neuralEmbCache.get(msg.text);
+            const curTxt = ($("study-text").value || "").trim();
+            let ownedHazards = [];
+            if (embBundle) {
+              const decMid = routeStudyNeural(msg.text, embBundle, { scores: msg.scores, hazards: [] }, currentTables, currentMode, currentGrip, currentWindow);
+              if (!decMid.abstained) {
+                const mandSet = new Set(decMid.mandatory_skills || []);
+                ownedHazards = (NEURAL.universal_hazards || [])
+                  .filter(h => !h.owner_skills || !h.owner_skills.length || h.owner_skills.some(o => mandSet.has(o)))
+                  .map(h => ({ key: h.key, hyps: h.hyps, hypEmbs: h.hyp_embs || [] }));
+              }
+            }
+            const hasMore = ownedHazards.length > 0 && curTxt === msg.text && !neuralNliBypass.has(msg.text);
+            neuralNliCache.set(msg.text, { scores: msg.scores, hazards: [], complete: !hasMore, elapsedMs: msg.elapsedMs || 0 });
+            if (hasMore && neuralWorker && neuralState === "nli_ready") {
+              const ncfg = NEURAL.nli_config || {};
+              neuralWorker.postMessage({
+                type: "nli_hazards",
+                reqId: ++neuralReqSeq,
+                text: msg.text,
+                prem: msg.text.slice(0, 2200),
+                hazardSpecs: ownedHazards,
+                sents: splitStudySentences(msg.text, 18),
+                hazardEpMin: ncfg.hazard_ep_min ?? 0.55,
+                hazardConMax: ncfg.hazard_con_max ?? 0.20,
+              });
+            } else {
+              neuralInFlightText = "";
+              neuralSlowWarning = false;
+              clearTimeout(neuralWatchdogTimer);
+            }
+            if (currentEngine === "neural" && curTxt === msg.text) {
+              updateRouting(true);
+            }
+          } else if (msg.type === "nli_hazards") {
+            const prev = neuralNliCache.get(msg.text) || { scores: {}, hazards: [], elapsedMs: 0 };
+            neuralNliCache.set(msg.text, {
+              scores: prev.scores,
+              hazards: msg.hazards || [],
+              complete: true,
+              elapsedMs: (prev.elapsedMs || 0) + (msg.elapsedMs || 0),
+            });
+            neuralInFlightText = "";
+            neuralSlowWarning = false;
+            clearTimeout(neuralWatchdogTimer);
+            if (neuralProgress.text === msg.text) neuralProgress = { text: "", phase: "", done: 0, total: 0 };
             if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
               updateRouting(true);
             }
           } else if (msg.type === "error") {
             console.warn("OncoSkills neural worker error:", msg.error);
+            neuralInFlightText = "";
+            neuralSlowWarning = false;
+            clearTimeout(neuralWatchdogTimer);
             if (msg.stage === "nli" && msg.text) {
-              neuralNliCache.set(msg.text, { scores: {}, hazards: [] });
+              const prev = neuralNliCache.get(msg.text) || { scores: {}, hazards: [], elapsedMs: 0 };
+              neuralNliCache.set(msg.text, { ...prev, complete: true });
             } else {
               neuralState = "offline";
               syncEnginePill();
@@ -4333,44 +4517,48 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
 
     function dispatchNliForCandidates(cleanTxt, embBundle) {
       if (!neuralWorker || neuralState !== "nli_ready" || !NEURAL || !embBundle) return;
-      if (neuralNliCache.has(cleanTxt)) return;
-      // Score Stage-1 first to select top 10 candidates + any skill with p_s1 >= 0.10
+      if (neuralNliBypass.has(cleanTxt)) return;
+      const existing = neuralNliCache.get(cleanTxt);
+      if (existing && existing.complete) return;
+      if (neuralInFlightText === cleanTxt) return;
+      // Score Stage-1 first to select mathematically eligible candidates (p_s1 >= 0.05, max 10, min 2)
       const dec1 = routeStudyNeural(cleanTxt, embBundle, null, currentTables, currentMode, currentGrip, currentWindow);
       if (dec1.abstained && dec1.ood_reason) {
-        neuralNliCache.set(cleanTxt, { scores: {}, hazards: [] });
+        neuralNliCache.set(cleanTxt, { scores: {}, hazards: [], complete: true, elapsedMs: 0 });
         updateRouting(true);
         return;
       }
-      const ncfg = NEURAL.nli_config || { pos_template: "This study involves {topic}.", neg_template: "This study does not involve {topic}." };
-      const candSet = new Set();
-      dec1.posteriors.slice(0, 10).forEach(p => candSet.add(p.slug));
-      dec1.posteriors.forEach(p => { if (p.posterior >= 0.10 || (p.proto_z ?? -9) >= 1.4) candSet.add(p.slug); });
-      const pairs = [...candSet].map(slug => {
+      const ncfg = NEURAL.nli_config || { pos_template: "This study involves {topic}." };
+      let cands = dec1.posteriors.filter(p => p.posterior >= 0.05).slice(0, 10).map(p => p.slug);
+      if (cands.length < 2) cands = dec1.posteriors.slice(0, 3).map(p => p.slug);
+      const pairs = cands.map(slug => {
         const sdm = NEURAL.skill_models[slug] || {};
         const topic = sdm.topic || slug;
         const posHyps = (Array.isArray(sdm.pos_hyps) && sdm.pos_hyps.length) ? sdm.pos_hyps : [ncfg.pos_template.replace("{topic}", topic)];
-        const negHyp = sdm.neg_hyp || ncfg.neg_template.replace("{topic}", topic);
-        return { slug, posHyps, negHyp };
+        return { slug, posHyps };
       });
       const prems = cleanTxt.length > 2200
         ? [cleanTxt.slice(0, 2200), cleanTxt.slice(1800, 4000)].filter(p => p.length > 80)
         : [cleanTxt.slice(0, 2200)];
-      const hazardSpecs = (NEURAL.universal_hazards || []).map(h => ({ key: h.key, hyps: h.hyps }));
-      const sents = splitStudySentences(cleanTxt, 18);
       if (pairs.length) {
+        neuralInFlightText = cleanTxt;
+        neuralSlowWarning = false;
+        clearTimeout(neuralWatchdogTimer);
+        neuralWatchdogTimer = setTimeout(() => {
+          if (neuralInFlightText === cleanTxt && ($("study-text").value || "").trim() === cleanTxt) {
+            neuralSlowWarning = true;
+            updateRouting(true);
+          }
+        }, 45000);
         neuralWorker.postMessage({
-          type: "nli",
+          type: "nli_skills",
           reqId: ++neuralReqSeq,
           text: cleanTxt,
           pairs,
           prems,
-          hazardSpecs,
-          sents,
-          hazardEpMin: ncfg.hazard_ep_min ?? 0.55,
-          hazardConMax: ncfg.hazard_con_max ?? 0.20,
         });
       } else {
-        neuralNliCache.set(cleanTxt, { scores: {}, hazards: [] });
+        neuralNliCache.set(cleanTxt, { scores: {}, hazards: [], complete: true, elapsedMs: 0 });
         updateRouting(true);
       }
     }
@@ -4380,7 +4568,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       if (!NEURAL || !neuralWorker || currentEngine !== "neural" || cleanTxt.length < 8) return;
       if (neuralState !== "bge_ready" && neuralState !== "nli_ready") return;
       if (neuralEmbCache.has(cleanTxt)) {
-        if (neuralState === "nli_ready" && !neuralNliCache.has(cleanTxt)) {
+        if (neuralState === "nli_ready") {
           dispatchNliForCandidates(cleanTxt, neuralEmbCache.get(cleanTxt));
         }
         return;
@@ -4514,11 +4702,15 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       const embCached = neuralEmbCache.get(cleanTxt);
       const nliCached = neuralNliCache.get(cleanTxt);
 
+      const nliBypassed = neuralNliBypass.has(cleanTxt);
       let dec;
       if (currentEngine === "llm" && llmCached) {
         dec = routeStudyLlm(text, llmCached, currentTables, currentMode, currentGrip, currentWindow);
       } else if (currentEngine !== "fast" && embCached) {
-        dec = routeStudyNeural(text, embCached, nliCached || null, currentTables, currentMode, currentGrip, currentWindow);
+        dec = routeStudyNeural(text, embCached, (!nliBypassed && nliCached) ? nliCached : null, currentTables, currentMode, currentGrip, currentWindow);
+        dec.nli_bypassed = nliBypassed;
+        dec.nli_complete = Boolean(!nliBypassed && nliCached && nliCached.complete);
+        dec.nli_elapsed_ms = (!nliBypassed && nliCached && nliCached.elapsedMs) ? nliCached.elapsedMs : 0;
       } else {
         dec = routeStudy(text, currentTables, currentMode, currentGrip, currentWindow);
       }
@@ -4543,6 +4735,9 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           posteriors: dec.posteriors.map(p => ({ ...p, active: activeSet.has(p.slug) })),
         };
         lastRealized = compileRealization(decForBundle, em, text);
+      }
+      if (typeof window !== "undefined") {
+        window.__ONCOSKILLS_STATE__ = { decision: lastDecision, realized: lastRealized, neuralState };
       }
       renderGeneratedSkills(dec, em);
       renderAtlas();

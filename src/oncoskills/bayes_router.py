@@ -606,51 +606,53 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         return out[:max_sents] if out else [(text or "").strip()[:320]]
 
     def _score_symmetric_nli(self, text: str, slugs: List[str], chunks: Optional[List[str]] = None) -> Dict[str, Tuple[float, float]]:
-        """Zero-regex full-document (+ chunk for >1500 chars) symmetric NLI using tasksource DeBERTa-v3-base."""
+        """Zero-regex 3-class NLI ([entailment, contradiction] on positive hypotheses) using tasksource DeBERTa-v3-base."""
         import torch
         import torch.nn.functional as F
 
         if not self.enable_nli or not slugs:
             return {}
         self._ensure_models()
-        ent_idx, _ = self._nli_label_indices()
+        ent_idx, con_idx = self._nli_label_indices()
         ncfg = self.neural.get("nli_config", {})
         pos_tpl = ncfg.get("pos_template", "This study involves {topic}.")
-        neg_tpl = ncfg.get("neg_template", "This study does not involve {topic}.")
 
-        prems = [text[:2200]] + [c[:600] for c in (chunks or [])] if len(text) > 1500 and chunks else [text[:2200]]
+        prems = [text[:2200]] + [c[:600] for c in (chunks or [])[:3]] if len(text) > 1500 and chunks else [text[:2200]]
         p_arr, h_arr, meta = [], [], []
         for sk in slugs:
             sdm = self.neural["skill_models"][sk]
             pos_hyps = sdm.get("pos_hyps") or [pos_tpl.format(topic=sdm["topic"])]
-            neg_hyp = sdm.get("neg_hyp") or neg_tpl.format(topic=sdm["topic"])
-            for pr_s in prems:
+            for pi, pr_s in enumerate(prems):
                 for hp in pos_hyps:
                     p_arr.append(pr_s)
                     h_arr.append(hp)
-                    meta.append(("pos", sk))
-                p_arr.append(pr_s)
-                h_arr.append(neg_hyp)
-                meta.append(("neg", sk))
+                    meta.append((sk, pi))
 
         probs_all: List[List[float]] = []
         with torch.no_grad():
             for i in range(0, len(p_arr), 64):
-                enc = self._nli_tok(p_arr[i:i + 64], h_arr[i:i + 64], padding=True, truncation=True, max_length=420, return_tensors="pt")
+                enc = self._nli_tok(p_arr[i:i + 64], h_arr[i:i + 64], padding=True, truncation=True, max_length=256, return_tensors="pt")
                 enc = {k: v.to(self._device) for k, v in enc.items()}
                 probs_all.extend(F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist())
 
-        out: Dict[str, List[float]] = {sk: [0.0, 0.0] for sk in slugs}
-        for (kind, sk), pr in zip(meta, probs_all):
+        out_ep: Dict[str, float] = {sk: 0.0 for sk in slugs}
+        # De Morgan's law for disjunctive OR hypotheses: contradicted on a premise only when ALL positive hypotheses are contradicted
+        prem_con: Dict[Tuple[str, int], float] = {}
+        for (sk, pi), pr in zip(meta, probs_all):
             ev = float(pr[ent_idx])
-            if kind == "pos" and ev > out[sk][0]:
-                out[sk][0] = ev
-            elif kind == "neg" and ev > out[sk][1]:
-                out[sk][1] = ev
-        return {sk: (vals[0], vals[1]) for sk, vals in out.items()}
+            cv = float(pr[con_idx])
+            if ev > out_ep[sk]:
+                out_ep[sk] = ev
+            key = (sk, pi)
+            prem_con[key] = min(prem_con[key], cv) if key in prem_con else cv
+        out_en: Dict[str, float] = {sk: 0.0 for sk in slugs}
+        for (sk, _), cv in prem_con.items():
+            if cv > out_en[sk]:
+                out_en[sk] = cv
+        return {sk: (out_ep[sk], out_en[sk]) for sk in slugs}
 
-    def _score_universal_hazards_nli(self, text: str) -> List[Dict[str, object]]:
-        """Zero-regex sentence-level NLI hazard detection returning verbatim entailing quotes."""
+    def _score_universal_hazards_nli(self, text: str, mandatory_skills: Optional[List[str]] = None) -> List[Dict[str, object]]:
+        """Zero-regex full-text NLI hazard detection (mandatory-owned only) + BGE verbatim quote retrieval."""
         import torch
         import torch.nn.functional as F
 
@@ -663,41 +665,60 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         ep_min = float(ncfg.get("hazard_ep_min", 0.55))
         con_max = float(ncfg.get("hazard_con_max", 0.20))
 
-        sents = self._split_sentences(text)
-        p_arr, h_arr, meta = [], [], []
+        mand_set = set(mandatory_skills) if mandatory_skills is not None else None
+        prem = (text or "").strip()[:2200]
+        p_arr, h_arr, h_specs = [], [], []
         for hz in hazards:
-            hk = hz["key"]
-            for s in sents:
-                for hh in hz.get("hyps") or []:
-                    p_arr.append(s)
-                    h_arr.append(hh)
-                    meta.append((hk, s))
+            owners = hz.get("owner_skills") or []
+            if mand_set is not None and owners and not any(o in mand_set for o in owners):
+                continue
+            hyps = hz.get("hyps") or []
+            if not hyps:
+                continue
+            p_arr.append(prem)
+            h_arr.append(hyps[0])
+            h_specs.append(hz)
         if not p_arr:
             return []
         probs_all: List[List[float]] = []
         with torch.no_grad():
-            for i in range(0, len(p_arr), 128):
-                enc = self._nli_tok(p_arr[i:i + 128], h_arr[i:i + 128], padding=True, truncation=True, max_length=256, return_tensors="pt")
+            for i in range(0, len(p_arr), 32):
+                enc = self._nli_tok(p_arr[i:i + 32], h_arr[i:i + 32], padding=True, truncation=True, max_length=256, return_tensors="pt")
                 enc = {k: v.to(self._device) for k, v in enc.items()}
                 probs_all.extend(F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist())
 
-        best: Dict[str, Tuple[float, float, str]] = {hz["key"]: (0.0, 1.0, "") for hz in hazards}
-        for (hk, s), pr in zip(meta, probs_all):
+        fired = []
+        for hz, pr in zip(h_specs, probs_all):
             ev = float(pr[ent_idx])
             cv = float(pr[con_idx])
-            if ev > best[hk][0]:
-                best[hk] = (ev, cv, s)
+            if ev >= ep_min and cv < con_max:
+                fired.append((hz, ev, cv))
+        if not fired:
+            return []
+
+        sents = self._split_sentences(text)
+        sent_embs = self._embed_texts(sents)
+        dot = lambda a, b: sum(x * y for x, y in zip(a, b))
 
         out: List[Dict[str, object]] = []
-        for hz in hazards:
-            ev, cv, quote = best[hz["key"]]
-            if ev >= ep_min and cv < con_max and quote:
-                out.append({
-                    "key": hz["key"],
-                    "entailment": round(ev, 4),
-                    "contradiction": round(cv, 4),
-                    "quote": quote,
-                })
+        for hz, ev, cv in fired:
+            hyp_embs = hz.get("hyp_embs")
+            if not hyp_embs:
+                hyp_embs = self._embed_texts(hz.get("hyps") or [])
+            best_sim = -99.0
+            best_quote = sents[0] if sents else prem[:175]
+            for s, se in zip(sents, sent_embs):
+                for he in hyp_embs:
+                    sim = dot(se, he)
+                    if sim > best_sim:
+                        best_sim = sim
+                        best_quote = s
+            out.append({
+                "key": hz["key"],
+                "entailment": round(ev, 4),
+                "contradiction": round(cv, 4),
+                "quote": best_quote,
+            })
         return out
 
     def route(
@@ -823,11 +844,14 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
             or (cent_sim < ood.get("ood_centroid_cutoff", 0.66) and sub_e < ood.get("ood_subspace_cutoff", 0.78) and max_proto_z < 0.40)
         )
 
-        # Stage-2 Zero-Regex Symmetric NLI on candidate skills (top 10 or p_s1 >= 0.10)
+        # Stage-2 Zero-Regex 3-class NLI on mathematically eligible candidates (p_s1 >= 0.05, max 10, min 2)
         nli_scores: Dict[str, Tuple[float, float]] = {}
         if self.enable_nli and not is_ood:
-            ranked_s1 = sorted(target_skills, key=lambda s: _sigmoid(_logit(s1_info[s][0]) + s1_info[s][2]), reverse=True)
-            cands = [s for idx, s in enumerate(ranked_s1) if idx < 10 or _sigmoid(_logit(s1_info[s][0]) + s1_info[s][2]) >= 0.10]
+            s1_probs = {s: _sigmoid(kappa * _logit(s1_info[s][0]) + grip * s1_info[s][2]) for s in target_skills}
+            ranked_s1 = sorted(target_skills, key=lambda s: s1_probs[s], reverse=True)
+            cands = [s for s in ranked_s1 if s1_probs[s] >= 0.05][:10]
+            if len(cands) < 2:
+                cands = ranked_s1[:3]
             nli_scores = self._score_symmetric_nli(clean_txt, cands, chunks=chunks)
 
         ncfg = self.neural.get("nli_config", {})
@@ -925,7 +949,7 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         abstained = is_ood or (max_post < abstain_thr) or (not any(r.active for r in results))
         active_skills = [] if abstained else [r.slug for r in results if r.active]
         mandatory_skills = [] if abstained else [r.slug for r in results if r.mandatory]
-        nli_hazards = self._score_universal_hazards_nli(clean_txt) if (score_hazards and not abstained) else []
+        nli_hazards = self._score_universal_hazards_nli(clean_txt, mandatory_skills=mandatory_skills) if (score_hazards and not abstained) else []
 
         return RoutingDecision(
             inferred_setting=best_setting, setting_posteriors=set_post,
