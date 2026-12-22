@@ -2,8 +2,8 @@
   "release": "v2026.Q4",
   "license": "Apache-2.0 (code/weights) / CC-BY-4.0 (derived open-access literature metadata & benchmark traces)",
   "phi_status": "ZERO PHI \u2014 derived exclusively from public PMC full-text articles, public cBioPortal/GEO cohorts, and synthetic benchmarks.",
-  "total_bytes": 13460409,
-  "total_size_human": "12.84 MB",
+  "total_bytes": 13629634,
+  "total_size_human": "13.00 MB",
   "artifacts": [
     {
       "filename": "tierB_gpt_oss_120b_12813.jsonl.gz",
@@ -14,7 +14,7 @@
       "records": "12,813 manuscripts",
       "bytes": 1489250,
       "size_human": "1.42 MB",
-      "sha256": "f0ed0da184d36126c0aaf0ead920b1765c2ddaf38b003148d4ff0c75caa61921",
+      "sha256": "8bffa4fd72fd1e5eccbad2224ac9f97f4bef03e6b5722a73cc0d411794b94de2",
       "description": "Structured JSONL methodology schemas (study setting, organism, cancer type, modalities, open-vocabulary software tools, statistical rigor indicators) extracted across all 12,813 flagship cancer manuscripts (21 journals, 2010\u20132026)."
     },
     {
@@ -50,7 +50,7 @@
       "records": "17 skills + 5 emerging",
       "bytes": 118939,
       "size_human": "116.2 KB",
-      "sha256": "e3fb0de2aabcc54c7e14eac62695638d786040c561ad41864f256aecfffb1cc3",
+      "sha256": "f407b974fc415658c1aaaed25cd9a3ed455460529c6c87d4baeb46c5673771b9",
       "description": "Exact JSON artifacts powering oncoskills CLI, MCP, and browser-local portal: recency-weighted Beta-Binomial priors, 384-d neural LLR weights + OOD SVD manifold, and quarterly Beta-Binomial emergence counts."
     },
     {
@@ -62,7 +62,7 @@
       "records": "200 papers \u00d7 3 models",
       "bytes": 106870,
       "size_human": "104.4 KB",
-      "sha256": "26ebc903730c1eaa694eda83393d73c431a9170c5d0c42ec7fcedc42d0ddba56",
+      "sha256": "c222544a0bb14bfd526c45242bad5b220166a029894879f67143545e3b244de4",
       "description": "Full per-paper JSONL re-extractions and inter-model kappa/Spearman summary across 200 stratified flagship manuscripts comparing openai/gpt-oss-120b against two independent commercial frontier models."
     },
     {
@@ -74,7 +74,7 @@
       "records": "200 candidates (167 complete)",
       "bytes": 54198,
       "size_human": "52.9 KB",
-      "sha256": "71a1b04cbd0498340a5b888d53725b049b128d4165906d56a235a3604d709d65",
+      "sha256": "f9f2527c4fa1e0687d5e324a66e5e0ee1fc31eca9892832d20a53a1236c8b0ee",
       "description": "Structured feasibility scores, verdicts (conditional vs. rejected invalid), biophysical bottlenecks, and mathematical adaptation specs across 200 stratified cross-modality transfer hypotheses (167 complete)."
     },
     {
@@ -86,7 +86,7 @@
       "records": "40 JSON trace files",
       "bytes": 1347040,
       "size_human": "1.28 MB",
-      "sha256": "25b063a6bcb3eda846e405dabb034be1d879dbbe3136c8bd2ac142d24b7aaade",
+      "sha256": "08143b3f26c649b528970174c95f5a0e1cec34da286292d1a063479fee6f540e",
       "description": "Complete raw JSON responses, generated code, execution verdicts, and token-cost logs for all blinded 100-paper 2\u00d72\u00d73 ablations, OncoGuard-15, OncoGuard-Hard, 324-run 1\u201310 agent scaling study, and 40 live real-patient cohort runs."
     },
     {
@@ -98,20 +98,20 @@
       "records": "11 validation JSONs",
       "bytes": 25927,
       "size_human": "25.3 KB",
-      "sha256": "2498297dc5a901e35c7916aeb1ed0c5a0659e0b983421003cecde778209c57fa",
+      "sha256": "941118580954fec85981caac6b69d7ac2eca4c7699fd1b8a0aef559f1cde363d",
       "description": "Machine-readable JSON outputs for the 9-model Bayesian ablation, 2023\u20132026 forward temporal holdout (49,616 decisions), dataset-clustered GEE/permutation audits, LOCO/LOTO robustness, K=25 saturation, 2,590-patient cohorts, and GSE157103 non-oncology transfer."
     },
     {
       "filename": "multijournal_500_peer_review_benchmark.tar.gz",
       "url": "open_data/multijournal_500_peer_review_benchmark.tar.gz",
-      "title": "Independent 500-Paper Multi-Journal Open Peer Review & 118-Paper Preprint v1 Counterfactual",
+      "title": "Independent 500-Paper Peer Review, arXiv/bioRxiv v1 Lacking-Skill Audit & 12,813-Paper UMAP",
       "category": "Validation & Source Summaries",
-      "compute_source": "6 Out-of-Training Journals / 4 Publishers + bioRxiv/medRxiv v1 API",
-      "records": "500 papers + 118 v1 preprints",
-      "bytes": 138951,
-      "size_human": "135.7 KB",
-      "sha256": "a1080803010cfdfa109dd546a622aaf9a7bc31485fd4582a8abb0be753f0c462",
-      "description": "Strictly blinded pre-submission external validation across 500 verified oncology open peer-review files (Nature Communications, eLife, PLOS Comput Biol, Commun Biol, EMBO Mol Med, Mol Syst Biol; 0% training overlap) plus 118 linked untouched bioRxiv/medRxiv Version 1 preprints (median 316 days pre-pub): DOIs, URLs, verbatim Round-1 quotes, per-journal/per-family AUROCs, and v1 omission audits."
+      "compute_source": "6 Out-of-Training Journals + arXiv/bioRxiv/medRxiv v1 + UMAP (12,813)",
+      "records": "500 papers + 94 v1 full-text + 12,813 UMAP",
+      "bytes": 308176,
+      "size_human": "301.0 KB",
+      "sha256": "3f288f2947dbb02bc921a8d04afcbe66a6ca4a7ac51ecf8aadc4bc76145e6d23",
+      "description": "Strictly blinded external validation across 500 oncology open peer-review files (0% training overlap), 118 bioRxiv/medRxiv v1 pairs, 55 arXiv v1 + 39 bioRxiv/medRxiv v1 full-text lacking-skill audits (N=94), verbatim Round-1 quotes, and 2D UMAP coordinates + skill-overlap counts for all 12,813 training papers."
     }
   ]
 }
