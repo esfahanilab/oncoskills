@@ -823,12 +823,14 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                     sd = math.sqrt(max((a_g * b_g) / (((a_g + b_g) ** 2) * (a_g + b_g + 1.0)), 1e-12))
                     ci95 = (max(0.0, prior - 1.96 * sd), min(1.0, prior + 1.96 * sd))
             llr_s1, proto_z, _ = full_sc[sk]
-            # Section-level positive evidence aggregation (only fires when a section strongly specializes in sk)
+            # Section-level positive evidence aggregation (calibrated damping prevents background-sentence inflation)
             for cs in chunk_scs:
                 cllr, cpz, crz = cs[sk]
-                if cpz >= 1.30 and crz >= 1.25 and cllr >= 1.8 and cllr > llr_s1:
-                    llr_s1 = cllr
-                    proto_z = max(proto_z, cpz)
+                if cpz >= 1.65 and crz >= 1.60 and cllr >= 2.8:
+                    damped = 0.60 * cllr
+                    if damped > llr_s1:
+                        llr_s1 = damped
+                        proto_z = max(proto_z, cpz)
             # Apply principled endpoint/assay compatibility adjustments (never overrides positive verified assay)
             llr_s1 += compat_adj.get(sk, 0.0)
             s1_info[sk] = (prior, ci95, llr_s1, proto_z)

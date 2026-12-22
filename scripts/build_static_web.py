@@ -3380,14 +3380,17 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         if (hasText) {
           for (const cs of chunkScored) {
             const { llr: cllr, llrC: cllrC, oov: coov, pz: cpz, rz: crz } = cs.sc[sk];
-            if (cpz >= 1.30 && crz >= 1.25 && cllr >= 1.8 && cllr > llrS1) {
-              llrS1 = cllr;
-              llrCorpus = cllrC;
-              oovBoost = coov;
-              protoZ = Math.max(protoZ, cpz);
-              relZ = crz;
-              sectionQuote = cs.text;
-              sourceTag = "section";
+            if (cpz >= 1.65 && crz >= 1.60 && cllr >= 2.8) {
+              const damped = 0.60 * cllr;
+              if (damped > llrS1) {
+                llrS1 = damped;
+                llrCorpus = 0.60 * cllrC;
+                oovBoost = 0.60 * coov;
+                protoZ = Math.max(protoZ, cpz);
+                relZ = crz;
+                sectionQuote = cs.text;
+                sourceTag = "section";
+              }
             }
           }
           if (compatAdj[sk]) {
