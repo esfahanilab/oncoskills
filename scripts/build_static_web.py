@@ -556,7 +556,8 @@ def build_bundle() -> None:
             "triggers": cmeta.get("triggers", []),
             "scope_rules": cmeta.get("scope_rules", []),
             "clarify_q": CLARIFY_QUESTIONS.get(slug, f"Does this study involve {cmeta.get('title', slug)}?"),
-            "concise_protocol": _extract_concise_protocol(raw_md, max_chars=3000),
+            "concise_protocol": _extract_concise_protocol(raw_md, max_chars=3800, radonc_context=False),
+            "concise_protocol_radonc": _extract_concise_protocol(raw_md, max_chars=3800, radonc_context=True),
         }
 
     emerging_payload = [
@@ -1333,6 +1334,45 @@ def build_bundle() -> None:
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    /* Project Document Drop Strip (1-page PDF / DOCX / TXT / MD, 100% local in browser RAM) */
+    .doc-drop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 13px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .doc-drop:hover, .doc-drop.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .doc-drop-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .doc-drop-btn {
+      font-size: 12.4px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .doc-drop-btn:hover { color: var(--accent); }
+    .doc-drop-sub {
+      font-size: 11.4px;
+      color: var(--muted);
     }
 
     /* CSV Schema Drop Strip */
@@ -2184,6 +2224,17 @@ def build_bundle() -> None:
             </div>
           </div>
           <div class="pane-body" id="composer-box">
+            <div class="doc-drop" id="doc-drop-zone" title="Drop or select a 1-page project synopsis, Specific Aims, or protocol (.pdf, .docx, .txt, .md) — parsed 100% locally in browser RAM">
+              <div class="doc-drop-main">
+                <label class="doc-drop-btn">
+                  <span>📄 Drop a 1-page project summary (.pdf, .docx, .txt, .md)</span>
+                  <input type="file" id="doc-input" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" style="display:none;" />
+                </label>
+                <span id="doc-chip-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
+              </div>
+              <span class="doc-drop-sub" id="doc-status-txt">Parsed 100% locally · never uploaded</span>
+            </div>
+
             <div id="study-highlight-wrap">
               <div class="study-highlight-box" id="study-highlight-box"></div>
               <div class="hl-hint" style="margin-top:6px;">
@@ -3143,8 +3194,31 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       };
     }
 
-    // Exact JS port of Neural Empirical-Bayes Router (BGE-small Dual-Evidence + Symmetric DeBERTa-v3-xsmall NLI)
-    function routeStudyNeural(text, emb, nliMap, tables, mode, grip, winOpts) {
+    function chunkStudyText(text, maxChunks = 16) {
+      const txt = (text || "").trim();
+      if (txt.length <= 550) return [];
+      let rawParas = txt.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
+      if (rawParas.length <= 1) {
+        rawParas = txt.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+      }
+      const merged = [];
+      let buf = "";
+      for (let p of rawParas) {
+        if (buf) { p = buf + " — " + p; buf = ""; }
+        if (p.length < 105) { buf = p; continue; }
+        merged.push(p.slice(0, 900));
+      }
+      if (buf) {
+        if (merged.length) merged[merged.length - 1] = (merged[merged.length - 1] + " " + buf).slice(0, 900);
+        else merged.push(buf);
+      }
+      return merged.length >= 2 ? merged.slice(0, maxChunks) : [];
+    }
+
+    // Exact JS port of Neural Empirical-Bayes Router (Section-Level BGE-small + Composition + Symmetric NLI)
+    function routeStudyNeural(text, embBundle, nliMap, tables, mode, grip, winOpts) {
+      const emb = Array.isArray(embBundle) ? embBundle : (embBundle && embBundle.emb);
+      const chunkEmbs = (!Array.isArray(embBundle) && embBundle && Array.isArray(embBundle.chunkEmbs)) ? embBundle.chunkEmbs : [];
       if (!NEURAL || !emb) return routeStudy(text, tables, mode, grip, winOpts);
       const [costRatio, abstainThr] = CERTAINTY[mode] || CERTAINTY.clinical;
       const tau = 1.0 / (1.0 + costRatio);
@@ -3193,53 +3267,106 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       const ncfg = NEURAL.nli_config || { pos_weight: 3.0, neg_weight: 5.5 };
       const hasNli = Boolean(nliMap && Object.keys(nliMap).length > 0);
 
-      // Compute prototype z-scores across all skills, then center within-prompt to eliminate
-      // short-prompt vs. long-abstract cosine baseline shift (zero hardcoding).
-      const rawPzs = {};
-      const pzVals = [];
-      let maxProtoZ = -99.0;
-      for (const sk of ALL_SKILLS) {
-        const sdm = NEURAL.skill_models[sk];
-        const protoSim = dotVec(emb, sdm.prototype);
-        const pz = (protoSim - sdm.proto_neg_mean) / Math.max(0.025, sdm.proto_neg_std);
-        rawPzs[sk] = pz;
-        pzVals.push(pz);
-        if (pz > maxProtoZ) maxProtoZ = pz;
+      function scoreEmbeddingVec(vec) {
+        const rawPzs = {};
+        const pzVals = [];
+        let mxPz = -99.0;
+        for (const sk of ALL_SKILLS) {
+          const sdm = NEURAL.skill_models[sk];
+          const pz = (dotVec(vec, sdm.prototype) - sdm.proto_neg_mean) / Math.max(0.025, sdm.proto_neg_std);
+          rawPzs[sk] = pz;
+          pzVals.push(pz);
+          if (pz > mxPz) mxPz = pz;
+        }
+        const sortedPz = [...pzVals].sort((a, b) => a - b);
+        const midIdx = Math.floor(sortedPz.length / 2);
+        const medPz = sortedPz.length ? (sortedPz.length % 2 ? sortedPz[midIdx] : 0.5 * (sortedPz[midIdx - 1] + sortedPz[midIdx])) : 0.0;
+        const absDevs = pzVals.map(v => Math.abs(v - medPz)).sort((a, b) => a - b);
+        const madRaw = absDevs.length ? (absDevs.length % 2 ? absDevs[midIdx] : 0.5 * (absDevs[midIdx - 1] + absDevs[midIdx])) : 1.0;
+        const madPz = Math.max(0.55, 1.4826 * madRaw);
+        const sc = {};
+        for (const sk of ALL_SKILLS) {
+          const sdm = NEURAL.skill_models[sk];
+          const pz = rawPzs[sk];
+          const rz = (pz - medPz) / madPz;
+          let llr = 0.0;
+          let llrC = 0.0;
+          let oov = 0.0;
+          if (sdm.weights) {
+            llrC = sdm.llr_offset + sdm.slope * dotVec(vec, sdm.weights);
+            oov = (pz >= 1.2) ? Math.max(0.0, (rz - 1.35) * 1.4) : 0.0;
+            llr = llrC + oov;
+          } else {
+            llr = (pz >= 1.2) ? (rz - 1.5) * 1.6 : -2.5;
+            llr = Math.max(-3.0, Math.min(4.5, llr));
+            llrC = llr;
+          }
+          sc[sk] = { llr, llrC, oov, pz, rz };
+        }
+        return { sc, maxPz: mxPz };
       }
-      const sortedPz = [...pzVals].sort((a, b) => a - b);
-      const midIdx = Math.floor(sortedPz.length / 2);
-      const medPz = sortedPz.length ? (sortedPz.length % 2 ? sortedPz[midIdx] : 0.5 * (sortedPz[midIdx - 1] + sortedPz[midIdx])) : 0.0;
-      const absDevs = pzVals.map(v => Math.abs(v - medPz)).sort((a, b) => a - b);
-      const madRaw = absDevs.length ? (absDevs.length % 2 ? absDevs[midIdx] : 0.5 * (absDevs[midIdx - 1] + absDevs[midIdx])) : 1.0;
-      const madPz = Math.max(0.55, 1.4826 * madRaw);
+
+      const fullScored = scoreEmbeddingVec(emb);
+      const maxProtoZ = fullScored.maxPz;
+      const chunkScored = chunkEmbs.map(ce => ({ text: ce.text, sc: scoreEmbeddingVec(ce.emb).sc }));
+
+      // Stage-1 section-level positive evidence aggregation (zero dilution in long 1-page proposals)
+      const s1Map = {};
+      for (const sk of ALL_SKILLS) {
+        const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
+        const prior = Number(pe.mean);
+        let { llr: llrS1, llrC: llrCorpus, oov: oovBoost, pz: protoZ, rz: relZ } = fullScored.sc[sk];
+        let sectionQuote = "";
+        let sourceTag = "full";
+        if (hasText) {
+          for (const cs of chunkScored) {
+            const { llr: cllr, llrC: cllrC, oov: coov, pz: cpz, rz: crz } = cs.sc[sk];
+            if (cpz >= 1.35 && crz >= 1.35 && cllr >= 2.0 && cllr > llrS1) {
+              llrS1 = cllr;
+              llrCorpus = cllrC;
+              oovBoost = coov;
+              protoZ = Math.max(protoZ, cpz);
+              relZ = crz;
+              sectionQuote = cs.text;
+              sourceTag = "section";
+            }
+          }
+        }
+        s1Map[sk] = { prior, llrS1, llrCorpus, oovBoost, protoZ, relZ, sectionQuote, sourceTag };
+      }
+
+      // Cross-skill composition: when >= 3 distinct assay modalities are strongly active, multi-omic integration is structurally implicated
+      const ASSAY_MODS = new Set([
+        "bulk-rnaseq-deg-batch-rigor", "somatic-cnv-clonal-evolution", "scrna-integration-annotation",
+        "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "liquid-biopsy-ctdna-mrd",
+        "pathology-radiomics-ai", "proteomics-mass-spec", "flow-cytometry-cytof", "crispr-functional-screens",
+      ]);
+      if (hasText && s1Map["multi-omic-integration"]) {
+        let nHighAssays = 0;
+        for (const ask of ASSAY_MODS) {
+          if (s1Map[ask] && sigmoid(logit(s1Map[ask].prior) + s1Map[ask].llrS1) >= 0.70) nHighAssays += 1;
+        }
+        if (nHighAssays >= 3) {
+          const compLlr = 2.2 + 0.45 * (nHighAssays - 2);
+          if (compLlr > s1Map["multi-omic-integration"].llrS1) {
+            s1Map["multi-omic-integration"].llrS1 = compLlr;
+            s1Map["multi-omic-integration"].llrCorpus = compLlr;
+            s1Map["multi-omic-integration"].oovBoost = 0.0;
+            s1Map["multi-omic-integration"].sectionQuote = `Composition: ${nHighAssays} distinct active assay modalities`;
+            s1Map["multi-omic-integration"].sourceTag = `compose(${nHighAssays}mod)`;
+          }
+        }
+      }
 
       const results = [];
       for (const sk of ALL_SKILLS) {
-        // Default: unconditional global recency-weighted prior (eliminates text double-counting)
+        const sdm = NEURAL.skill_models[sk] || {};
         const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
         const prior = Number(pe.mean);
         const a = Number(pe.alpha), b = Number(pe.beta);
         const sd = Math.sqrt(Math.max((a * b) / (((a + b) ** 2) * (a + b + 1.0)), 1e-12));
         const ci95 = pe.ci95 ? pe.ci95 : [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
-
-        const sdm = NEURAL.skill_models[sk];
-        const protoZ = rawPzs[sk];
-        const relZ = (protoZ - medPz) / madPz;
-
-        let llrCorpus = 0.0;
-        let oovBoost = 0.0;
-        let llrS1 = 0.0;
-        if (hasText) {
-          if (sdm.weights) {
-            // Primary evidence: 12,813-paper calibrated BGE LLR + prompt-centered OOV outlier boost
-            llrCorpus = sdm.llr_offset + sdm.slope * dotVec(emb, sdm.weights);
-            oovBoost = (protoZ >= 1.2) ? Math.max(0.0, (relZ - 1.35) * 1.4) : 0.0;
-            llrS1 = llrCorpus + oovBoost;
-          } else {
-            llrS1 = (protoZ >= 1.2) ? (relZ - 1.5) * 1.6 : -2.5;
-            llrS1 = Math.max(-3.0, Math.min(4.5, llrS1));
-          }
-        }
+        const { llrS1, llrCorpus, oovBoost, protoZ, relZ, sectionQuote, sourceTag } = s1Map[sk];
 
         // Stage-2 Symmetric NLI strictly for explicit negation suppression (prevents positive hallucination)
         const nliRec = (nliMap && nliMap[sk]) ? nliMap[sk] : null;
@@ -3257,7 +3384,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         const postFull = sigmoid(pv.lp + grip * (textLlr + schemaLlr + qaLlr));
 
         const traceParts = [];
-        if (sdm.weights) traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
+        if (sourceTag !== "full") {
+          traceParts.push(`${sourceTag} ${llrS1 >= 0 ? "+" : ""}${llrS1.toFixed(2)}`);
+        } else if (sdm.weights) {
+          traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
+        }
         if (oovBoost > 0.05) traceParts.push(`OOV +${oovBoost.toFixed(2)} (rel z=${relZ.toFixed(1)})`);
         if (nliRec && llrNli < -0.05) traceParts.push(`NLI neg ${llrNli.toFixed(2)}`);
         results.push({
@@ -3265,6 +3396,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           qa_llr: qaLlr, qa_answer: qaAns,
           posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
           schema_evidence: sEv[sk] || [],
+          section_quote: sectionQuote || "",
           proto_z: protoZ,
           llr_s1: llrS1,
           llr_nli: llrNli,
@@ -3421,7 +3553,8 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       return { name, cols, rows };
     }
 
-    function evaluateEmergingSkills(text, tables, emb) {
+    function evaluateEmergingSkills(text, tables, embBundle) {
+      const emb = Array.isArray(embBundle) ? embBundle : (embBundle && embBundle.emb);
       const low = (text || "").toLowerCase();
       const colsLow = new Set();
       for (const tbl of (tables || [])) {
@@ -3477,19 +3610,118 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       return out;
     }
 
+    const STUDY_SPECIFIC_RULES = [
+      {
+        char: "Heterogeneous sequencing panels / assays",
+        owner: "somatic-cnv-clonal-evolution",
+        rx: /(?:three|two|multiple|different|various|heterogeneous)\s+(?:clinical\s+)?(?:sequencing\s+)?panels?\b|whole[- ]exome.*targeted\s+sequencing|targeted\s+sequencing.*whole[- ]exome/i,
+        action: "Harmonize callable gene footprints across panels and WES; code unassayed genes explicitly as `NA` (never wild-type `0`), normalize TMB by callable panel Mb, and adjust/stratify by sequencing panel.",
+        check: "Assert zero `NA -> 0` imputation on unassayed panel genes and verify per-panel callable Mb denominators.",
+      },
+      {
+        char: "Multi-institution / multi-center cohort",
+        owner: "small-n-biomarker-automl-validation",
+        rx: /(?:two|three|four|multiple|several|\d+)\s+(?:academic\s+)?(?:institutions?|centers?|centres?|hospitals?|sites?)\b|multi[- ]?(?:center|centre|institutional|site)/i,
+        action: "Enforce institution-aware validation (leave-one-institution-out CV alongside patient-grouped folds); fit all scaling, imputation, and batch correction strictly inside training sites.",
+        check: "Verify site-outcome Cramér's V and assert zero transductive cross-site `ComBat`/scaling.",
+      },
+      {
+        char: "Independent external validation cohort",
+        owner: "small-n-biomarker-automl-validation",
+        rx: /independent\s+(?:validation\s+)?cohort|external\s+validation|fourth\s+institution|held[- ]?out\s+(?:cohort|validation|institution)/i,
+        action: "Lock all preprocessing transformers, feature selection, imputation parameters, model weights, and clinical cutoffs strictly on the discovery cohort before a single evaluation on the external cohort.",
+        check: "Verify external cohort never enters scaling, feature selection, hyperparameter tuning, or cutoff optimization.",
+      },
+      {
+        char: "Single-cell sequencing & TME composition",
+        owner: "scrna-integration-annotation",
+        rx: /single[- ]cell\s+(?:rna|sequencing|transcriptom)|scrna[- ]?seq|tumor\s+microenvironment/i,
+        action: "Aggregate single-cell counts to donor-level pseudobulk (`biological replicate = patient`, never individual cells) for differential testing, and use compositional transforms (`CLR` / `scCODA`) for TME cell-type proportion shifts.",
+        check: "Assert `n_replicates == n_patients` in DE models and pass doublet, ambient RNA, and high-MT QC gates.",
+      },
+      {
+        char: "Variable longitudinal / serial ctDNA sampling",
+        owner: "liquid-biopsy-ctdna-mrd",
+        rx: /serial\s+(?:plasma\s+)?ctdna|longitudinal\s+ctdna|sampling\s+times?\s+vary|after\s+(?:one|two|\d+).*(?:cycles?|treatment)|early\s+molecular\s+response/i,
+        action: "Eliminate immortal-time bias using cycle/time-landmarked survival (`t_L`) or dynamic/time-varying risk models (`CIRI` / Mantel–Byar); pair ctDNA calls with matched-WBC CHIP/germline filtering and empirical `LoD95`.",
+        check: "Assert zero post-baseline ctDNA variables in un-landmarked baseline Cox models and verify matched-WBC CHIP triage.",
+      },
+      {
+        char: "Progression, relapse & competing mortality",
+        owner: "survival-competing-risks-radonc",
+        rx: /cause\s+of\s+death|death\s+before\s+progression|dates?\s+of\s+progression.*death|relapse.*death|competing\s+risk/i,
+        action: "Separate composite PFS (progression or any-cause death) from progression-specific cumulative incidence where death prior to progression is a competing risk (Aalen–Johansen CIF / Fine–Gray, not naive `1 - KM`); test proportional hazards (Schoenfeld).",
+        check: "Report Aalen–Johansen CIF when competing deaths ≥ 10% and Grambsch–Therneau Schoenfeld P-values.",
+      },
+      {
+        char: "Partially overlapping / block-missing modalities",
+        owner: "multi-omic-integration",
+        rx: /partially\s+overlapping|overlapping\s+(?:patient\s+)?subsets?|subset\s+of\s+patients|missing\s+modalit/i,
+        action: "Use missing-modality-aware integration (e.g., `MOFA+`, masked late fusion, or pattern-stratified stacking) rather than complete-case deletion or transductive full-cohort imputation; prove multimodal gain over clinical-only baseline via paired OOF bootstrap.",
+        check: "Assert zero full-cohort imputation across splits and require paired OOF Δ over clinical-only baseline.",
+      },
+      {
+        char: "Multiple specimens / longitudinal draws per patient",
+        owner: "small-n-biomarker-automl-validation",
+        rx: /(?:serial|longitudinal|paired|multiple)\s+(?:plasma|biops|sample|specimen|measurement)|pretreatment.*(?:cycle|completion)/i,
+        action: "Enforce strict `patient_id`-grouped cross-validation (`StratifiedGroupKFold`) across every modality so zero specimens, serial draws, or cells from one patient span train and validation folds.",
+        check: "Assert `train_patient_ids ∩ test_patient_ids = ∅` on every fold (`HARD_ERROR`).",
+      },
+      {
+        char: "Informative missingness after progression / follow-up",
+        owner: "survival-competing-risks-radonc",
+        rx: /at\s+treatment\s+completion|longitudinal\s+follow[- ]?up|missing\s+(?:samples?|data|values?)|sampling\s+times?\s+vary/i,
+        action: "Assess informative missingness (MNAR) for uncollected follow-up/completion specimens (e.g., early progression or death); compare baseline risk and outcomes between sampled vs. unsampled patients and run IPCW or landmark sensitivity checks.",
+        check: "Report missingness rates stratified by progression/death status and run IPCW sensitivity check.",
+      },
+      {
+        char: "Fixed-horizon clinical prediction (e.g., 24-month PFS)",
+        owner: "small-n-biomarker-automl-validation",
+        rx: /within\s+\d+\s+(?:months?|years?)|(?:12|24|36|60)[- ]month|\bpod24\b|\b\d+[- ]year\s+(?:survival|progression|relapse|risk)/i,
+        action: "Account for pre-horizon right-censoring via inverse probability of censoring weighting (IPCW AUC, IPCW Brier Skill Score, O:E calibration); never drop censored patients or recode them as event-free (`0`).",
+        check: "Verify IPCW weighting for pre-horizon censoring and report calibration (`O/E`, `BSS > 0`).",
+      },
+    ];
+
+    function compileStudySpecificSafeguards(studyText) {
+      const cleaned = (studyText || "").replace(/\s+/g, " ").trim();
+      if (cleaned.length < 20) return [];
+      const sents = cleaned.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+      const hits = [];
+      for (const rule of STUDY_SPECIFIC_RULES) {
+        let quote = "";
+        for (const s of sents) {
+          const m = s.match(rule.rx);
+          if (m) {
+            quote = s;
+            if (quote.length > 155) {
+              const st = Math.max(0, m.index - 42);
+              const en = Math.min(quote.length, m.index + m[0].length + 72);
+              quote = (st > 0 ? "…" : "") + quote.slice(st, en).trim() + (en < quote.length ? "…" : "");
+            }
+            break;
+          }
+        }
+        if (quote) hits.push({ ...rule, quote });
+      }
+      return hits;
+    }
+
     function compileRealization(dec, emList, studyText) {
       const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
       const activeSet = new Set(dec.active_skills || []);
-      // Strictly synchronize with UI & JSON manifest — zero silent truncation
       const activeSps = dec.posteriors.filter(p => activeSet.has(p.slug));
       const emActive = (emList || []).filter(e => e.active);
+      const isRadOnc = /\b(?:radiotherap|radiation\s+oncolog|irradiat|sbrt|imrt|brachytherap|chemoradiat|dosimetr|\bdvh\b|pre-?rt|post-?rt|mid-?rt|pneumonitis|radionecrosis)\b/i.test(studyText || "");
+      const studySafeguards = compileStudySpecificSafeguards(studyText || "");
+
       const md = [
-        "# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Validated Core + Transfer OncoSkills",
+        "# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Study-Specific Compiled OncoSkills",
         "",
         `- **Skill Set:** \`Core + Transfer\` (17 validated \`v2026.Q4\` skills; 62/62 planted-trap verified)`,
         `- **Prior Window:** \`${dec.prior_window || "2010–2026 (λ=0.32)"}\` (${(dec.prior_window_papers || 12813).toLocaleString()} papers)`,
         `- **Generated:** \`${ts}\` (OncoSkills \`${BUNDLE.release}\`, 100% browser-local)`,
-        `- **Inferred Study Setting:** \`${dec.inferred_setting}\``,
+        `- **Inferred Study Setting:** \`${dec.inferred_setting}\`${isRadOnc ? " (Radiation Oncology context)" : " (Pan-Oncology context)"}`,
         `- **Certainty Mode:** \`${dec.certainty_mode}\` ($\\tau = ${dec.threshold_tau.toFixed(2)}$, $C_{\\text{FN}}/C_{\\text{FP}} = ${dec.fn_fp_cost_ratio.toFixed(1)}$, evidence grip $\\gamma = ${dec.evidence_grip.toFixed(2)}$)`,
         `- **Abstained:** \`${dec.abstained}\` (in-scope probability \`${(100 * dec.in_scope_probability).toFixed(1)}%\`)`,
         "",
@@ -3501,28 +3733,66 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         md.push("| — | *Abstained (out of computational oncology scope)* | — | — | — | No skill exceeded abstention threshold |");
       } else {
         activeSps.forEach((sp, i) => {
-          const evTxt = sp.schema_evidence.length ? sp.schema_evidence.join("; ") : `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}`;
+          let evTxt = sp.schema_evidence.length
+            ? sp.schema_evidence.join("; ")
+            : `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}`;
+          if (!sp.schema_evidence.length && sp.section_quote) {
+            const qShort = sp.section_quote.replace(/\|/g, "/").slice(0, 72) + (sp.section_quote.length > 72 ? "…" : "");
+            evTxt += ` · "${qShort}"`;
+          }
           md.push(`| ${i + 1} | \`${sp.slug}\` | ${(100 * sp.prior).toFixed(1)}% | ${(100 * sp.posterior_text_only).toFixed(1)}% | **${(100 * sp.posterior).toFixed(1)}%** | ${evTxt} |`);
         });
       }
-      md.push("", "## 2. Mandatory Guardrail Protocols (Priority Order)");
+
+      if (studySafeguards.length) {
+        md.push(
+          "",
+          "## 2. Study-Specific Compiled Safeguards (Traceable to Your Study Description)",
+          "| Study Characteristic | Traceable Study Evidence | Mandatory Actionable Safeguard | Verification Check |",
+          "| :--- | :--- | :--- | :--- |",
+        );
+        studySafeguards.forEach(sg => {
+          md.push(`| **${sg.char}** (\`${sg.owner}\`) | *"${sg.quote.replace(/\|/g, "/")}"* | ${sg.action} | ${sg.check} |`);
+        });
+      }
+
+      if (activeSps.length >= 2) {
+        const hasMod = s => activeSet.has(s);
+        const steps = [];
+        const prepMods = ["somatic-cnv-clonal-evolution", "bulk-rnaseq-deg-batch-rigor", "scrna-integration-annotation", "liquid-biopsy-ctdna-mrd", "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "proteomics-mass-spec", "pathology-radiomics-ai"].filter(hasMod);
+        if (prepMods.length) steps.push(`1. **Modality-Level QC & Feature Harmonization** (${prepMods.map(s => `\`${s}\``).join(", ")}): Complete per-assay QC (panel footprint harmonization, donor-level pseudobulk aggregation, matched-WBC CHIP filtering, and batch diagnostics) before joining modalities.`);
+        if (hasMod("multi-omic-integration") || hasMod("small-n-biomarker-automl-validation")) {
+          steps.push(`${steps.length + 1}. **Leak-Free Partitioning & Multimodal Modeling** (${[hasMod("small-n-biomarker-automl-validation") ? "`small-n-biomarker-automl-validation`" : "", hasMod("multi-omic-integration") ? "`multi-omic-integration`" : ""].filter(Boolean).join(" + ")}): Lock patient- and institution-grouped nested CV splits first; fit all scalers, batch correction, missing-modality integration, and feature selection strictly inside training folds; benchmark against clinical-only and unimodal baselines.`);
+        }
+        if (hasMod("survival-competing-risks-radonc") || hasMod("sc-spatial-competing-risks-landmark")) {
+          steps.push(`${steps.length + 1}. **Endpoint-Specific Survival & Dynamic Risk Evaluation** (\`survival-competing-risks-radonc\`): Evaluate locked out-of-fold / external risk scores using Aalen–Johansen CIF / Fine–Gray for competing risks, landmarking or dynamic models for serial post-baseline biomarkers, Grambsch–Therneau PH tests, and IPCW calibration.`);
+        }
+        steps.push(`${steps.length + 1}. **Deterministic Preflight Gate**: Run \`python3 verify_posterior.py <analysis_script.py>\` (or \`oncoguard check\`) before accepting any downstream result.`);
+        md.push("", "## 3. Cross-Skill Composition & Execution Order", ...steps);
+      }
+
+      md.push("", `## ${studySafeguards.length ? (activeSps.length >= 2 ? "4" : "3") : "2"}. Mandatory Guardrail Protocols (Substantive Executable Rules)`);
       if (!activeSps.length) {
         md.push("No canonical Core/Transfer OncoSkills activated for this prompt. Verify study scope or lower certainty threshold.");
       } else {
         activeSps.forEach((sp, i) => {
           const sk = SKILLS[sp.slug] || {};
           const scopeNote = evaluateScopeNote(sp.slug, studyText || "");
+          const protoBody = (isRadOnc ? sk.concise_protocol_radonc : sk.concise_protocol) || sk.concise_protocol || "";
           md.push("", `### [${i + 1}] \`${sp.slug}\` (Posterior ${(100 * sp.posterior).toFixed(1)}% · ${sk.domain || sp.slug})`);
+          if (sp.section_quote) {
+            md.push(`> **Triggered by study passage:** *"${sp.section_quote.slice(0, 180)}${sp.section_quote.length > 180 ? "…" : ""}"*`);
+          }
           if (scopeNote) {
             md.push(`> **Scope for this study — Applies:** ${scopeNote.applies} **Not required unless added:** ${scopeNote.skip}`);
           }
-          md.push("", sk.concise_protocol || "");
+          md.push("", protoBody);
         });
       }
 
       const mdCoreStr = md.join("\n") + "\n";
       const mdComp = [
-        mdCoreStr.replace("# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Validated Core + Transfer OncoSkills", "# ONCOSKILL_POSTERIOR_COMPREHENSIVE.md — Comprehensive (Core + Transfer + Emerging Preview)").trimEnd(),
+        mdCoreStr.replace("# ONCOSKILL_POSTERIOR_CORE_TRANSFER.md — Study-Specific Compiled OncoSkills", "# ONCOSKILL_POSTERIOR_COMPREHENSIVE.md — Comprehensive Study-Specific OncoSkills (Core + Transfer + Emerging Preview)").trimEnd(),
         "",
         "---",
         "",
@@ -4479,14 +4749,23 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           if (msg.type === "embed" && embedder) {
             try {
               const out = await embedder(msg.text.slice(0, 2000), { pooling: "cls", normalize: true });
-              self.postMessage({ type: "embed", reqId: msg.reqId, text: msg.text, emb: Array.from(out.data) });
+              const chunkEmbs = [];
+              const chunks = Array.isArray(msg.chunks) ? msg.chunks : [];
+              for (const ch of chunks) {
+                const co = await embedder(ch.slice(0, 1200), { pooling: "cls", normalize: true });
+                chunkEmbs.push({ text: ch, emb: Array.from(co.data) });
+              }
+              self.postMessage({ type: "embed", reqId: msg.reqId, text: msg.text, emb: Array.from(out.data), chunkEmbs });
             } catch (err) {
               self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
             }
-          } else if (msg.type === "nli" && nliTok && nliModel) {
+          } else if (msg.type === "nli") {
+            if (!nliTok || !nliModel || !(msg.pairs || []).length) {
+              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores: {} });
+              return;
+            }
             try {
               const pairs = msg.pairs || [];
-              if (!pairs.length) return;
               const prem = msg.text.slice(0, 700);
               const pArr = [];
               const hArr = [];
@@ -4505,7 +4784,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
               }
               self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores });
             } catch (err) {
-              self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
+              self.postMessage({ type: "error", stage: "nli", reqId: msg.reqId, text: msg.text, error: String(err) });
             }
           }
         };
@@ -4529,10 +4808,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             }
           } else if (msg.type === "embed" && msg.emb) {
             if (neuralEmbCache.size > 40) neuralEmbCache.delete(neuralEmbCache.keys().next().value);
-            neuralEmbCache.set(msg.text, msg.emb);
+            const bundleObj = { emb: msg.emb, chunkEmbs: msg.chunkEmbs || [] };
+            neuralEmbCache.set(msg.text, bundleObj);
             if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
               updateRouting(true);
-              dispatchNliForCandidates(msg.text, msg.emb);
+              dispatchNliForCandidates(msg.text, bundleObj);
             }
           } else if (msg.type === "nli" && msg.scores) {
             if (neuralNliCache.size > 40) neuralNliCache.delete(neuralNliCache.keys().next().value);
@@ -4540,6 +4820,15 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
               updateRouting(true);
             }
+          } else if (msg.type === "error") {
+            console.warn("OncoSkills neural worker error:", msg.error);
+            if (msg.stage === "nli" && msg.text) {
+              neuralNliCache.set(msg.text, {});
+            } else {
+              neuralState = "offline";
+              syncEnginePill();
+            }
+            updateRouting(true);
           }
         };
       } catch {
@@ -4553,7 +4842,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       if (neuralNliCache.has(cleanTxt)) return;
       // Score Stage-1 first to select the top 7 candidates + any skill with proto_z >= 1.4
       const dec1 = routeStudyNeural(cleanTxt, emb, null, currentTables, currentMode, currentGrip, currentWindow);
-      if (dec1.abstained && dec1.ood_reason) return;
+      if (dec1.abstained && dec1.ood_reason) {
+        neuralNliCache.set(cleanTxt, {});
+        updateRouting(true);
+        return;
+      }
       const ncfg = NEURAL.nli_config || { pos_template: "This study involves {topic}.", neg_template: "This study does not involve {topic}." };
       const candSet = new Set();
       dec1.posteriors.slice(0, 7).forEach(p => candSet.add(p.slug));
@@ -4568,6 +4861,9 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       });
       if (pairs.length) {
         neuralWorker.postMessage({ type: "nli", reqId: ++neuralReqSeq, text: cleanTxt, pairs });
+      } else {
+        neuralNliCache.set(cleanTxt, {});
+        updateRouting(true);
       }
     }
 
@@ -4584,7 +4880,8 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       clearTimeout(neuralDebounceTimer);
       neuralDebounceTimer = setTimeout(() => {
         if (!neuralWorker) return;
-        neuralWorker.postMessage({ type: "embed", reqId: ++neuralReqSeq, text: cleanTxt });
+        const chunks = chunkStudyText(cleanTxt);
+        neuralWorker.postMessage({ type: "embed", reqId: ++neuralReqSeq, text: cleanTxt, chunks });
       }, immediate ? 10 : 180);
     }
 
@@ -5499,6 +5796,169 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       toast(`Read ${files.length} local CSV header(s)`);
     };
     $("clear-tables-btn").onclick = () => { currentTables = []; renderChips(); updateRouting(); };
+
+    // 100% Browser-Local Project Document Parser (.txt, .md, .docx via native ZIP/DecompressionStream, .pdf via on-demand pdf.js)
+    async function extractDocxTextLocal(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      // Locate End of Central Directory (PK\x05\x06) scanning backwards
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Not a valid .docx archive");
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const cdCount = view.getUint16(eocd + 10, true);
+      const dec = new TextDecoder("utf-8");
+      let off = cdOffset;
+      let xmlStr = "";
+      for (let idx = 0; idx < cdCount; idx++) {
+        if (view.getUint32(off, true) !== 0x02014b50) break;
+        const method = view.getUint16(off + 10, true);
+        const compSize = view.getUint32(off + 20, true);
+        const nameLen = view.getUint16(off + 28, true);
+        const extraLen = view.getUint16(off + 30, true);
+        const commLen = view.getUint16(off + 32, true);
+        const lfhOff = view.getUint32(off + 42, true);
+        const fname = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
+        off += 46 + nameLen + extraLen + commLen;
+        if (fname === "word/document.xml") {
+          const lNameLen = view.getUint16(lfhOff + 26, true);
+          const lExtraLen = view.getUint16(lfhOff + 28, true);
+          const dataStart = lfhOff + 30 + lNameLen + lExtraLen;
+          const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+          if (method === 0) {
+            xmlStr = dec.decode(compSlice);
+          } else if (method === 8) {
+            if (typeof DecompressionStream === "undefined") {
+              throw new Error("Browser lacks DecompressionStream for .docx; please paste text or upload .txt/.pdf");
+            }
+            const ds = new DecompressionStream("deflate-raw");
+            const stream = new Blob([compSlice]).stream().pipeThrough(ds);
+            xmlStr = await new Response(stream).text();
+          } else {
+            throw new Error(`Unsupported ZIP compression method ${method}`);
+          }
+          break;
+        }
+      }
+      if (!xmlStr) throw new Error("word/document.xml not found in .docx");
+      const xmlDoc = new DOMParser().parseFromString(xmlStr, "application/xml");
+      const paras = Array.from(xmlDoc.getElementsByTagName("*")).filter(el => el.localName === "p");
+      const out = [];
+      for (const p of paras) {
+        const runs = Array.from(p.getElementsByTagName("*")).filter(el => el.localName === "t" || el.localName === "tab" || el.localName === "br");
+        let line = "";
+        for (const r of runs) {
+          if (r.localName === "t") line += r.textContent || "";
+          else if (r.localName === "tab") line += " ";
+          else if (r.localName === "br") line += "\n";
+        }
+        line = line.replace(/[ \t]+/g, " ").trim();
+        if (line) out.push(line);
+      }
+      return out.join("\n\n");
+    }
+
+    let _pdfjsMod = null;
+    async function extractPdfTextLocal(arrayBuffer) {
+      if (!_pdfjsMod) {
+        _pdfjsMod = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs");
+        _pdfjsMod.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs";
+      }
+      const pdf = await _pdfjsMod.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+      const maxPages = Math.min(pdf.numPages, 6);
+      const pages = [];
+      for (let p = 1; p <= maxPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const str = content.items.map(it => (it.str || "") + (it.hasEOL ? "\n" : " ")).join("");
+        const cleaned = str.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+        if (cleaned) pages.push(cleaned);
+      }
+      return { text: pages.join("\n\n"), numPages: pdf.numPages, parsedPages: maxPages };
+    }
+
+    async function handleProjectDocFile(file) {
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (ext === "csv") {
+        currentTables.push(parseCsvPreview(file.name, await file.text()));
+        renderChips(); updateRouting();
+        trackEvent("/action/local_csv_attached", "Action: Local CSV attached");
+        toast(`Read local CSV header: ${file.name}`);
+        return;
+      }
+      const statusEl = $("doc-status-txt");
+      const chipWrap = $("doc-chip-wrap");
+      statusEl.textContent = `Parsing ${file.name} locally…`;
+      try {
+        let extracted = "";
+        let pageNote = "";
+        if (ext === "txt" || ext === "md") {
+          extracted = (await file.text()).trim();
+        } else if (ext === "docx") {
+          extracted = (await extractDocxTextLocal(await file.arrayBuffer())).trim();
+        } else if (ext === "pdf") {
+          const res = await extractPdfTextLocal(await file.arrayBuffer());
+          extracted = res.text.trim();
+          pageNote = res.numPages > res.parsedPages ? ` · first ${res.parsedPages}/${res.numPages} pp.` : ` · ${res.numPages} p.`;
+        } else {
+          throw new Error(`Unsupported file type .${ext} (use .pdf, .docx, .txt, or .md)`);
+        }
+        if (!extracted || extracted.length < 20) {
+          throw new Error("No extractable text found (if this is a scanned image PDF, please copy/paste text or use .docx/.txt)");
+        }
+        const MAX_DOC_CHARS = 12000;
+        const clipped = extracted.length > MAX_DOC_CHARS;
+        const finalTxt = clipped ? extracted.slice(0, MAX_DOC_CHARS) : extracted;
+        const words = finalTxt.split(/\s+/).filter(Boolean).length;
+
+        sel.value = "custom";
+        syncPresetPills();
+        $("study-text").value = finalTxt;
+        setEditMode(false);
+        chipWrap.innerHTML = `<span class="chip">${esc(file.name)} (${words.toLocaleString()} words${pageNote}) <button type="button" id="clear-doc-btn" title="Remove document">×</button></span>`;
+        $("clear-doc-btn").onclick = () => {
+          chipWrap.innerHTML = "";
+          statusEl.textContent = "Parsed 100% locally · never uploaded";
+        };
+        statusEl.textContent = clipped
+          ? `Loaded locally (first ${MAX_DOC_CHARS.toLocaleString()} chars) · zero upload`
+          : "Parsed 100% locally · zero upload";
+        updateRouting();
+        trackEvent("/action/local_doc_loaded", `Action: Local project doc (.${ext})`);
+        toast(`Loaded ${file.name} (${words.toLocaleString()} words) locally — computing posterior skills`);
+      } catch (err) {
+        statusEl.textContent = "Parse failed — try .docx/.txt or paste text";
+        toast(err && err.message ? err.message : "Could not parse document locally");
+      }
+    }
+
+    $("doc-input").onchange = async e => {
+      const f = (e.target.files || [])[0];
+      e.target.value = "";
+      if (f) await handleProjectDocFile(f);
+    };
+    const docDropEl = $("doc-drop-zone");
+    const composerEl = $("composer-box");
+    ["dragenter", "dragover"].forEach(ev => {
+      docDropEl.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); docDropEl.classList.add("drag-over"); });
+      composerEl.addEventListener(ev, e => { e.preventDefault(); docDropEl.classList.add("drag-over"); });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      docDropEl.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); docDropEl.classList.remove("drag-over"); });
+      composerEl.addEventListener(ev, e => { e.preventDefault(); docDropEl.classList.remove("drag-over"); });
+    });
+    const onFileDrop = async e => {
+      e.preventDefault();
+      e.stopPropagation();
+      docDropEl.classList.remove("drag-over");
+      const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      for (const f of files) await handleProjectDocFile(f);
+    };
+    docDropEl.addEventListener("drop", onFileDrop);
+    composerEl.addEventListener("drop", onFileDrop);
 
     // Advanced settings drawer & Bayesian controls
     $("adv-toggle-btn").onclick = () => {

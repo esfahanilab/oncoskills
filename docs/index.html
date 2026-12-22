@@ -2671,15 +2671,18 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           const pz = rawPzs[sk];
           const rz = (pz - medPz) / madPz;
           let llr = 0.0;
+          let llrC = 0.0;
+          let oov = 0.0;
           if (sdm.weights) {
-            const llrC = sdm.llr_offset + sdm.slope * dotVec(vec, sdm.weights);
-            const oov = (pz >= 1.2) ? Math.max(0.0, (rz - 1.35) * 1.4) : 0.0;
+            llrC = sdm.llr_offset + sdm.slope * dotVec(vec, sdm.weights);
+            oov = (pz >= 1.2) ? Math.max(0.0, (rz - 1.35) * 1.4) : 0.0;
             llr = llrC + oov;
           } else {
             llr = (pz >= 1.2) ? (rz - 1.5) * 1.6 : -2.5;
             llr = Math.max(-3.0, Math.min(4.5, llr));
+            llrC = llr;
           }
-          sc[sk] = { llr, pz, rz };
+          sc[sk] = { llr, llrC, oov, pz, rz };
         }
         return { sc, maxPz: mxPz };
       }
@@ -2693,19 +2696,24 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       for (const sk of ALL_SKILLS) {
         const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
         const prior = Number(pe.mean);
-        let { llr: llrS1, pz: protoZ } = fullScored.sc[sk];
+        let { llr: llrS1, llrC: llrCorpus, oov: oovBoost, pz: protoZ, rz: relZ } = fullScored.sc[sk];
         let sectionQuote = "";
+        let sourceTag = "full";
         if (hasText) {
           for (const cs of chunkScored) {
-            const { llr: cllr, pz: cpz, rz: crz } = cs.sc[sk];
+            const { llr: cllr, llrC: cllrC, oov: coov, pz: cpz, rz: crz } = cs.sc[sk];
             if (cpz >= 1.35 && crz >= 1.35 && cllr >= 2.0 && cllr > llrS1) {
               llrS1 = cllr;
+              llrCorpus = cllrC;
+              oovBoost = coov;
               protoZ = Math.max(protoZ, cpz);
+              relZ = crz;
               sectionQuote = cs.text;
+              sourceTag = "section";
             }
           }
         }
-        s1Map[sk] = { prior, llrS1, protoZ, sectionQuote };
+        s1Map[sk] = { prior, llrS1, llrCorpus, oovBoost, protoZ, relZ, sectionQuote, sourceTag };
       }
 
       // Cross-skill composition: when >= 3 distinct assay modalities are strongly active, multi-omic integration is structurally implicated
@@ -2723,21 +2731,23 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           const compLlr = 2.2 + 0.45 * (nHighAssays - 2);
           if (compLlr > s1Map["multi-omic-integration"].llrS1) {
             s1Map["multi-omic-integration"].llrS1 = compLlr;
+            s1Map["multi-omic-integration"].llrCorpus = compLlr;
+            s1Map["multi-omic-integration"].oovBoost = 0.0;
             s1Map["multi-omic-integration"].sectionQuote = `Composition: ${nHighAssays} distinct active assay modalities`;
+            s1Map["multi-omic-integration"].sourceTag = `compose(${nHighAssays}mod)`;
           }
         }
       }
 
       const results = [];
       for (const sk of ALL_SKILLS) {
+        const sdm = NEURAL.skill_models[sk] || {};
         const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
         const prior = Number(pe.mean);
         const a = Number(pe.alpha), b = Number(pe.beta);
         const sd = Math.sqrt(Math.max((a * b) / (((a + b) ** 2) * (a + b + 1.0)), 1e-12));
         const ci95 = pe.ci95 ? pe.ci95 : [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
-        const { llrS1, protoZ, sectionQuote } = s1Map[sk];
-        const llrCorpus = llrS1;
-        const oovBoost = 0.0;
+        const { llrS1, llrCorpus, oovBoost, protoZ, relZ, sectionQuote, sourceTag } = s1Map[sk];
 
         // Stage-2 Symmetric NLI strictly for explicit negation suppression (prevents positive hallucination)
         const nliRec = (nliMap && nliMap[sk]) ? nliMap[sk] : null;
@@ -2755,7 +2765,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         const postFull = sigmoid(pv.lp + grip * (textLlr + schemaLlr + qaLlr));
 
         const traceParts = [];
-        if (sdm.weights) traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
+        if (sourceTag !== "full") {
+          traceParts.push(`${sourceTag} ${llrS1 >= 0 ? "+" : ""}${llrS1.toFixed(2)}`);
+        } else if (sdm.weights) {
+          traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
+        }
         if (oovBoost > 0.05) traceParts.push(`OOV +${oovBoost.toFixed(2)} (rel z=${relZ.toFixed(1)})`);
         if (nliRec && llrNli < -0.05) traceParts.push(`NLI neg ${llrNli.toFixed(2)}`);
         results.push({
@@ -4126,10 +4140,13 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             } catch (err) {
               self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
             }
-          } else if (msg.type === "nli" && nliTok && nliModel) {
+          } else if (msg.type === "nli") {
+            if (!nliTok || !nliModel || !(msg.pairs || []).length) {
+              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores: {} });
+              return;
+            }
             try {
               const pairs = msg.pairs || [];
-              if (!pairs.length) return;
               const prem = msg.text.slice(0, 700);
               const pArr = [];
               const hArr = [];
@@ -4148,7 +4165,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
               }
               self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores });
             } catch (err) {
-              self.postMessage({ type: "error", reqId: msg.reqId, error: String(err) });
+              self.postMessage({ type: "error", stage: "nli", reqId: msg.reqId, text: msg.text, error: String(err) });
             }
           }
         };
@@ -4184,6 +4201,15 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
               updateRouting(true);
             }
+          } else if (msg.type === "error") {
+            console.warn("OncoSkills neural worker error:", msg.error);
+            if (msg.stage === "nli" && msg.text) {
+              neuralNliCache.set(msg.text, {});
+            } else {
+              neuralState = "offline";
+              syncEnginePill();
+            }
+            updateRouting(true);
           }
         };
       } catch {
@@ -4197,7 +4223,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       if (neuralNliCache.has(cleanTxt)) return;
       // Score Stage-1 first to select the top 7 candidates + any skill with proto_z >= 1.4
       const dec1 = routeStudyNeural(cleanTxt, emb, null, currentTables, currentMode, currentGrip, currentWindow);
-      if (dec1.abstained && dec1.ood_reason) return;
+      if (dec1.abstained && dec1.ood_reason) {
+        neuralNliCache.set(cleanTxt, {});
+        updateRouting(true);
+        return;
+      }
       const ncfg = NEURAL.nli_config || { pos_template: "This study involves {topic}.", neg_template: "This study does not involve {topic}." };
       const candSet = new Set();
       dec1.posteriors.slice(0, 7).forEach(p => candSet.add(p.slug));
@@ -4212,6 +4242,9 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       });
       if (pairs.length) {
         neuralWorker.postMessage({ type: "nli", reqId: ++neuralReqSeq, text: cleanTxt, pairs });
+      } else {
+        neuralNliCache.set(cleanTxt, {});
+        updateRouting(true);
       }
     }
 
