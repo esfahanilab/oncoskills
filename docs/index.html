@@ -717,6 +717,45 @@
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
 
+    /* Project Document Drop Strip (1-page PDF / DOCX / TXT / MD, 100% local in browser RAM) */
+    .doc-drop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 13px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .doc-drop:hover, .doc-drop.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .doc-drop-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .doc-drop-btn {
+      font-size: 12.4px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .doc-drop-btn:hover { color: var(--accent); }
+    .doc-drop-sub {
+      font-size: 11.4px;
+      color: var(--muted);
+    }
+
     /* CSV Schema Drop Strip */
     .csv-strip {
       display: flex;
@@ -1566,6 +1605,17 @@
             </div>
           </div>
           <div class="pane-body" id="composer-box">
+            <div class="doc-drop" id="doc-drop-zone" title="Drop or select a 1-page project synopsis, Specific Aims, or protocol (.pdf, .docx, .txt, .md) — parsed 100% locally in browser RAM">
+              <div class="doc-drop-main">
+                <label class="doc-drop-btn">
+                  <span>📄 Drop a 1-page project summary (.pdf, .docx, .txt, .md)</span>
+                  <input type="file" id="doc-input" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" style="display:none;" />
+                </label>
+                <span id="doc-chip-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
+              </div>
+              <span class="doc-drop-sub" id="doc-status-txt">Parsed 100% locally · never uploaded</span>
+            </div>
+
             <div id="study-highlight-wrap">
               <div class="study-highlight-box" id="study-highlight-box"></div>
               <div class="hl-hint" style="margin-top:6px;">
@@ -4881,6 +4931,169 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       toast(`Read ${files.length} local CSV header(s)`);
     };
     $("clear-tables-btn").onclick = () => { currentTables = []; renderChips(); updateRouting(); };
+
+    // 100% Browser-Local Project Document Parser (.txt, .md, .docx via native ZIP/DecompressionStream, .pdf via on-demand pdf.js)
+    async function extractDocxTextLocal(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      // Locate End of Central Directory (PK\x05\x06) scanning backwards
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Not a valid .docx archive");
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const cdCount = view.getUint16(eocd + 10, true);
+      const dec = new TextDecoder("utf-8");
+      let off = cdOffset;
+      let xmlStr = "";
+      for (let idx = 0; idx < cdCount; idx++) {
+        if (view.getUint32(off, true) !== 0x02014b50) break;
+        const method = view.getUint16(off + 10, true);
+        const compSize = view.getUint32(off + 20, true);
+        const nameLen = view.getUint16(off + 28, true);
+        const extraLen = view.getUint16(off + 30, true);
+        const commLen = view.getUint16(off + 32, true);
+        const lfhOff = view.getUint32(off + 42, true);
+        const fname = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
+        off += 46 + nameLen + extraLen + commLen;
+        if (fname === "word/document.xml") {
+          const lNameLen = view.getUint16(lfhOff + 26, true);
+          const lExtraLen = view.getUint16(lfhOff + 28, true);
+          const dataStart = lfhOff + 30 + lNameLen + lExtraLen;
+          const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+          if (method === 0) {
+            xmlStr = dec.decode(compSlice);
+          } else if (method === 8) {
+            if (typeof DecompressionStream === "undefined") {
+              throw new Error("Browser lacks DecompressionStream for .docx; please paste text or upload .txt/.pdf");
+            }
+            const ds = new DecompressionStream("deflate-raw");
+            const stream = new Blob([compSlice]).stream().pipeThrough(ds);
+            xmlStr = await new Response(stream).text();
+          } else {
+            throw new Error(`Unsupported ZIP compression method ${method}`);
+          }
+          break;
+        }
+      }
+      if (!xmlStr) throw new Error("word/document.xml not found in .docx");
+      const xmlDoc = new DOMParser().parseFromString(xmlStr, "application/xml");
+      const paras = Array.from(xmlDoc.getElementsByTagName("*")).filter(el => el.localName === "p");
+      const out = [];
+      for (const p of paras) {
+        const runs = Array.from(p.getElementsByTagName("*")).filter(el => el.localName === "t" || el.localName === "tab" || el.localName === "br");
+        let line = "";
+        for (const r of runs) {
+          if (r.localName === "t") line += r.textContent || "";
+          else if (r.localName === "tab") line += " ";
+          else if (r.localName === "br") line += "\n";
+        }
+        line = line.replace(/[ \t]+/g, " ").trim();
+        if (line) out.push(line);
+      }
+      return out.join("\n\n");
+    }
+
+    let _pdfjsMod = null;
+    async function extractPdfTextLocal(arrayBuffer) {
+      if (!_pdfjsMod) {
+        _pdfjsMod = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs");
+        _pdfjsMod.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs";
+      }
+      const pdf = await _pdfjsMod.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+      const maxPages = Math.min(pdf.numPages, 6);
+      const pages = [];
+      for (let p = 1; p <= maxPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const str = content.items.map(it => (it.str || "") + (it.hasEOL ? "\n" : " ")).join("");
+        const cleaned = str.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+        if (cleaned) pages.push(cleaned);
+      }
+      return { text: pages.join("\n\n"), numPages: pdf.numPages, parsedPages: maxPages };
+    }
+
+    async function handleProjectDocFile(file) {
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (ext === "csv") {
+        currentTables.push(parseCsvPreview(file.name, await file.text()));
+        renderChips(); updateRouting();
+        trackEvent("/action/local_csv_attached", "Action: Local CSV attached");
+        toast(`Read local CSV header: ${file.name}`);
+        return;
+      }
+      const statusEl = $("doc-status-txt");
+      const chipWrap = $("doc-chip-wrap");
+      statusEl.textContent = `Parsing ${file.name} locally…`;
+      try {
+        let extracted = "";
+        let pageNote = "";
+        if (ext === "txt" || ext === "md") {
+          extracted = (await file.text()).trim();
+        } else if (ext === "docx") {
+          extracted = (await extractDocxTextLocal(await file.arrayBuffer())).trim();
+        } else if (ext === "pdf") {
+          const res = await extractPdfTextLocal(await file.arrayBuffer());
+          extracted = res.text.trim();
+          pageNote = res.numPages > res.parsedPages ? ` · first ${res.parsedPages}/${res.numPages} pp.` : ` · ${res.numPages} p.`;
+        } else {
+          throw new Error(`Unsupported file type .${ext} (use .pdf, .docx, .txt, or .md)`);
+        }
+        if (!extracted || extracted.length < 20) {
+          throw new Error("No extractable text found (if this is a scanned image PDF, please copy/paste text or use .docx/.txt)");
+        }
+        const MAX_DOC_CHARS = 12000;
+        const clipped = extracted.length > MAX_DOC_CHARS;
+        const finalTxt = clipped ? extracted.slice(0, MAX_DOC_CHARS) : extracted;
+        const words = finalTxt.split(/\s+/).filter(Boolean).length;
+
+        sel.value = "custom";
+        syncPresetPills();
+        $("study-text").value = finalTxt;
+        setEditMode(false);
+        chipWrap.innerHTML = `<span class="chip">${esc(file.name)} (${words.toLocaleString()} words${pageNote}) <button type="button" id="clear-doc-btn" title="Remove document">×</button></span>`;
+        $("clear-doc-btn").onclick = () => {
+          chipWrap.innerHTML = "";
+          statusEl.textContent = "Parsed 100% locally · never uploaded";
+        };
+        statusEl.textContent = clipped
+          ? `Loaded locally (first ${MAX_DOC_CHARS.toLocaleString()} chars) · zero upload`
+          : "Parsed 100% locally · zero upload";
+        updateRouting();
+        trackEvent("/action/local_doc_loaded", `Action: Local project doc (.${ext})`);
+        toast(`Loaded ${file.name} (${words.toLocaleString()} words) locally — computing posterior skills`);
+      } catch (err) {
+        statusEl.textContent = "Parse failed — try .docx/.txt or paste text";
+        toast(err && err.message ? err.message : "Could not parse document locally");
+      }
+    }
+
+    $("doc-input").onchange = async e => {
+      const f = (e.target.files || [])[0];
+      e.target.value = "";
+      if (f) await handleProjectDocFile(f);
+    };
+    const docDropEl = $("doc-drop-zone");
+    const composerEl = $("composer-box");
+    ["dragenter", "dragover"].forEach(ev => {
+      docDropEl.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); docDropEl.classList.add("drag-over"); });
+      composerEl.addEventListener(ev, e => { e.preventDefault(); docDropEl.classList.add("drag-over"); });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      docDropEl.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); docDropEl.classList.remove("drag-over"); });
+      composerEl.addEventListener(ev, e => { e.preventDefault(); docDropEl.classList.remove("drag-over"); });
+    });
+    const onFileDrop = async e => {
+      e.preventDefault();
+      e.stopPropagation();
+      docDropEl.classList.remove("drag-over");
+      const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      for (const f of files) await handleProjectDocFile(f);
+    };
+    docDropEl.addEventListener("drop", onFileDrop);
+    composerEl.addEventListener("drop", onFileDrop);
 
     // Advanced settings drawer & Bayesian controls
     $("adv-toggle-btn").onclick = () => {
