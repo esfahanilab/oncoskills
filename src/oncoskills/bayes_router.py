@@ -81,6 +81,9 @@ class SkillPosterior:
     active: bool
     schema_evidence: List[str] = field(default_factory=list)
     downweighted_from_prior: bool = False
+    mandatory: bool = False
+    nli_entail: Optional[float] = None
+    nli_exclude: Optional[float] = None
 
 
 CERTAINTY_PRESETS: Dict[str, Tuple[float, float]] = {
@@ -103,6 +106,8 @@ class RoutingDecision:
     in_scope_probability: float
     active_skills: List[str]
     posteriors: List[SkillPosterior]
+    mandatory_skills: List[str] = field(default_factory=list)
+    nli_hazards: List[Dict[str, object]] = field(default_factory=list)
 
     def to_dict(self) -> Dict:
         return {
@@ -115,6 +120,8 @@ class RoutingDecision:
             "abstained": self.abstained,
             "in_scope_probability": round(self.in_scope_probability, 4),
             "active_skills": self.active_skills,
+            "mandatory_skills": self.mandatory_skills,
+            "nli_hazards": self.nli_hazards,
             "posteriors": [
                 {
                     "slug": s.slug,
@@ -125,7 +132,10 @@ class RoutingDecision:
                     "posterior_text_only": round(s.posterior_text_only, 4),
                     "posterior": round(s.posterior, 4),
                     "active": s.active,
+                    "mandatory": s.mandatory,
                     "downweighted_from_prior": s.downweighted_from_prior,
+                    "nli_entail": None if s.nli_entail is None else round(s.nli_entail, 4),
+                    "nli_exclude": None if s.nli_exclude is None else round(s.nli_exclude, 4),
                     "schema_evidence": s.schema_evidence,
                 }
                 for s in self.posteriors
@@ -318,135 +328,23 @@ class EmpiricalBayesRouter:
         return llrs, ev
 
     @staticmethod
-    def _structural_compatibility_adjustments(text: str) -> Dict[str, float]:
-        """Principled endpoint-compatibility and assay-technology disambiguation adjustments.
-
-        Shared by both Lexical and Neural routers so corpus co-occurrence never promotes
-        unsupported assays or incompatible endpoints into the mandatory execution plan:
-        - Non-time-to-event studies (binary response/pCR, paired DEG, clonal trees, cell
-          proportion comparisons, spatial neighborhoods) without survival/time-to-event endpoints
-        - Spatial protein imaging (IMC/CODEX/MIBI/multiplex IF) vs. bulk LC-MS/MS proteomics
-        - Matched normal blood comparators vs. plasma cfDNA/ctDNA liquid biopsy
-        - Imaging used only for clinical endpoint ascertainment (or explicitly negated) vs. WSI/radiomics
-        - Pure transcriptomics (bulk/scRNA) without DNA sequencing or epigenomics assays
-        - Plasma methylation (EM-seq/WGBS/cfMeDIP) without fragmentomics/TF footprinting
-        """
+    def _domain_text_adjustments(text: str) -> Dict[str, float]:
+        """Minimal offline lexical fallback calibration (used only by TF-IDF router when neural NLI is unavailable)."""
         t = (text or "").lower()
-        if not t.strip():
-            return {}
         adj: Dict[str, float] = {}
 
-        # 1. Survival / time-to-event endpoint compatibility
-        has_time_to_event = bool(re.search(
-            r"\b(survival|overall survival|progression[- ]free|disease[- ]free|recurrence[- ]free|"
-            r"os|pfs|dfs|rfs|dss|css|time[- ]to[- ]event|kaplan|cox|hazard|competing risk|"
-            r"mortality|dying from|death date|cause of death|last contact|last follow[- ]?up|"
-            r"follow[- ]?up|years? of follow|recurrence risk|progression within|treatment failure|"
-            r"three[- ]year|3[- ]year|five[- ]year|5[- ]year|ten[- ]year|10[- ]year|"
-            r"12[- ]month|24[- ]month|36[- ]month|60[- ]month|pod24|"
-            r"died (?:before|without|of|from)|postoperative.*recurrence)\b",
+        has_survival = bool(re.search(
+            r"\b(survival|overall survival|os|pfs|dfs|rfs|dss|css|time[- ]to[- ]event|kaplan|"
+            r"cox|hazard|competing risk|mortality|follow[- ]up|relapse|recurrence|prognos|death)\b",
             t,
         ))
-        has_non_survival_design = bool(re.search(
-            r"\b(early detection|cancer[- ]free|healthy control|benign.*nodule|screening|case[- ]control|"
-            r"diagnostic classifier|early[- ]detection classifier|binary classifier|locked threshold|fixed threshold|"
-            r"pathologic complete response|pcr|confirmed binary|binary response|surgical response is known|"
-            r"differential (?:gene )?expression|ranked list of genes|gene count matrices|"
-            r"evolutionary trees|subclones? expanded|clones? change|"
-            r"annotate cell types|compare the proportion|exhausted .* cells? change|"
-            r"compare neighborhoods|immune exclusion|fields per resection)\b",
+        has_binary_classifier = bool(re.search(
+            r"\b(early detection|cancer[- ]free|healthy control|screening|case[- ]control|"
+            r"diagnostic classifier|early[- ]detection classifier|binary classifier|locked threshold|fixed threshold)\b",
             t,
         ))
-        if has_non_survival_design and not has_time_to_event:
-            adj["survival-competing-risks-radonc"] = adj.get("survival-competing-risks-radonc", 0.0) - 2.8
-
-        # 2. Spatial protein imaging (IMC / CODEX / MIBI / multiplex spatial proteomics) != bulk LC-MS/TMT
-        has_spatial_protein_img = bool(re.search(
-            r"\b(spatial proteom|imaging mass cytometry|multiplex(?:ed)? (?:if|ihc|immunofluorescen|imaging|spatial)|"
-            r"codex|mibi|cycif|segmented cell coordinates|tumor boundaries|fields per resection)\b",
-            t,
-        ))
-        has_bulk_ms = bool(re.search(
-            r"\b(lc[- ]?ms|ms/ms|mass spectrom|tmt|itraq|dia[- ]?ms|dda|label[- ]free|lfq|maxquant|"
-            r"olink|somascan|rppa|phosphoproteom|tryptic|peptides|protein intensity matrix)\b",
-            t,
-        ))
-        has_wsi_rad = bool(re.search(
-            r"\b(whole[- ]slide|wsi|h&e|digital slides?|histopatholog|radiomics|ct scan|mri scan|"
-            r"pet[- ]ct|slide.*tiles|thousands of tiles|different scanner)\b",
-            t,
-        ))
-        if has_spatial_protein_img and not has_bulk_ms:
-            adj["proteomics-mass-spec"] = adj.get("proteomics-mass-spec", 0.0) - 6.8
-            adj["flow-cytometry-cytof"] = adj.get("flow-cytometry-cytof", 0.0) - 2.8
-            if not has_wsi_rad:
-                adj["pathology-radiomics-ai"] = adj.get("pathology-radiomics-ai", 0.0) - 5.8
-
-        # 3. Matched normal blood comparator != plasma cfDNA / liquid biopsy
-        has_cfdna = bool(re.search(r"\b(cfdna|ctdna|cell[- ]free dna|circulating tumor dna|liquid biopsy|plasma)\b", t))
-        has_blood_normal = bool(re.search(
-            r"\b(matched blood|normal blood|blood normal|paired tumor[- ]normal|germline blood)\b",
-            t,
-        ))
-        if has_blood_normal and not has_cfdna:
-            adj["liquid-biopsy-ctdna-mrd"] = adj.get("liquid-biopsy-ctdna-mrd", 0.0) - 4.5
-            adj["cfdna-tf-footprinting-gc-matched"] = adj.get("cfdna-tf-footprinting-gc-matched", 0.0) - 4.5
-
-        # 4. Explicit imaging exclusion or imaging used solely for endpoint ascertainment
-        has_imaging_negation = bool(re.search(
-            r"\b(no (?:molecular assays or )?imaging|without imaging|excluding imaging|not an imaging)\b",
-            t,
-        ))
-        has_endpoint_imaging_only = bool(re.search(
-            r"\b(imaging[- ]confirmed|radiographic(?:ally)? confirmed|ct[- ]confirmed|scan[- ]confirmed)\b",
-            t,
-        ))
-        if has_imaging_negation:
-            adj["pathology-radiomics-ai"] = adj.get("pathology-radiomics-ai", 0.0) - 5.5
-        elif has_endpoint_imaging_only and not has_wsi_rad:
-            adj["pathology-radiomics-ai"] = adj.get("pathology-radiomics-ai", 0.0) - 3.2
-
-        # 5. Pure bulk RNA-seq / scRNA-seq assay boundary disambiguation
-        has_bulk_rna = bool(re.search(r"\b(bulk rna[- ]?seq|gene count matrices|bulk transcriptom)\b", t))
-        has_scrna = bool(re.search(r"\b(single[- ]cell|scrna[- ]?seq|snrna[- ]?seq|single[- ]nucle|10x genomics|cell barcodes|cell types)\b", t))
-        has_rna = has_bulk_rna or has_scrna or bool(re.search(r"\brna[- ]?seq\b", t))
-        has_dna_assay = bool(re.search(
-            r"\b(wes|wgs|whole[- ]exome|whole[- ]genome|dna sequencing|targeted (?:dna )?panel|"
-            r"somatic mutation|copy[- ]number|cnv|cna|maf|vaf|subclon|clonal evolution|phylogen|tmb)\b",
-            t,
-        ))
-        has_epigen = bool(re.search(
-            r"\b(methylation|em[- ]seq|wgbs|rrbs|cfmedip|bisulfite|methylome|450k|epic array|dmr|"
-            r"atac[- ]seq|chip[- ]seq|cut&run|cut&tag|chromatin|histone)\b",
-            t,
-        ))
-        if has_bulk_rna and not has_scrna:
-            adj["scrna-integration-annotation"] = adj.get("scrna-integration-annotation", 0.0) - 2.2
-            adj["patient-level-mil-scrna-biomarker"] = adj.get("patient-level-mil-scrna-biomarker", 0.0) - 2.8
-        if has_rna and not has_dna_assay:
-            adj["somatic-cnv-clonal-evolution"] = adj.get("somatic-cnv-clonal-evolution", 0.0) - 2.6
-        if has_rna and not has_epigen:
-            adj["epigenetics-chromatin-methylation"] = adj.get("epigenetics-chromatin-methylation", 0.0) - 2.2
-        if has_rna and not has_cfdna:
-            adj["liquid-biopsy-ctdna-mrd"] = adj.get("liquid-biopsy-ctdna-mrd", 0.0) - 2.4
-
-        # 6. Plasma methylation without fragmentomics/footprinting or somatic mutations
-        has_frag_fp = bool(re.search(
-            r"\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif|tss coverage)\b",
-            t,
-        ))
-        if has_cfdna and has_epigen and not has_frag_fp:
-            adj["cfdna-tf-footprinting-gc-matched"] = adj.get("cfdna-tf-footprinting-gc-matched", 0.0) - 2.6
-        if has_cfdna and has_epigen and not has_dna_assay:
-            adj["somatic-cnv-clonal-evolution"] = adj.get("somatic-cnv-clonal-evolution", 0.0) - 2.4
-
-        return adj
-
-    @staticmethod
-    def _domain_text_adjustments(text: str) -> Dict[str, float]:
-        """Principled assay- and outcome-specificity LLR adjustments complementing bag-of-words."""
-        t = (text or "").lower()
-        adj = EmpiricalBayesRouter._structural_compatibility_adjustments(text)
+        if has_binary_classifier and not has_survival:
+            adj["survival-competing-risks-radonc"] = -2.8
 
         has_methyl = bool(re.search(
             r"\b(enzymatic methylation|em[- ]seq|wgbs|rrbs|cfmedip|bisulfite|methylome|"
@@ -457,18 +355,14 @@ class EmpiricalBayesRouter:
             adj["epigenetics-chromatin-methylation"] = adj.get("epigenetics-chromatin-methylation", 0.0) + 3.0
 
         has_cfdna = bool(re.search(r"\b(cfdna|ctdna|cell[- ]free dna|circulating tumor dna|liquid biopsy)\b", t))
-        has_frag_fp = bool(re.search(
-            r"\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif|tss coverage)\b",
-            t,
-        ))
+        has_frag_fp = bool(re.search(r"\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif)\b", t))
         if has_cfdna:
             adj["liquid-biopsy-ctdna-mrd"] = adj.get("liquid-biopsy-ctdna-mrd", 0.0) + 1.4
             if has_frag_fp:
                 adj["cfdna-tf-footprinting-gc-matched"] = adj.get("cfdna-tf-footprinting-gc-matched", 0.0) + 4.8
 
         if bool(re.search(
-            r"\b(locked threshold|fixed threshold|external validation|without seeing|held[- ]out|"
-            r"early detection classifier|two centers|multi[- ]center|independent cohort|separate hospital|third hospital)\b",
+            r"\b(locked threshold|fixed threshold|external validation|without seeing|held[- ]out|early detection classifier)\b",
             t,
         )):
             adj["small-n-biomarker-automl-validation"] = adj.get("small-n-biomarker-automl-validation", 0.0) + 1.6
@@ -690,29 +584,120 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                 merged.append(buf[:520])
         return merged[:max_chunks] if len(merged) >= 2 else []
 
-    def _score_symmetric_nli(self, text: str, slugs: List[str]) -> Dict[str, Tuple[float, float]]:
+    def _nli_label_indices(self) -> Tuple[int, int]:
+        id2 = {int(k): str(v).lower() for k, v in getattr(self._nli_model.config, "id2label", {}).items()}
+        ent_idx = 0
+        con_idx = 2
+        for k, v in id2.items():
+            if v == "entailment" or ("entail" in v and "not" not in v):
+                ent_idx = k
+            elif "contradict" in v or "not_entail" in v:
+                con_idx = k
+        return ent_idx, con_idx
+
+    @staticmethod
+    def _split_sentences(text: str, max_sents: int = 24) -> List[str]:
+        out: List[str] = []
+        for ln in re.split(r"\n+", (text or "").strip()):
+            for s in re.split(r"(?<=[.!?])\s+", ln.strip()):
+                s = s.strip()
+                if len(s) >= 15:
+                    out.append(s[:320])
+        return out[:max_sents] if out else [(text or "").strip()[:320]]
+
+    def _score_symmetric_nli(self, text: str, slugs: List[str], chunks: Optional[List[str]] = None) -> Dict[str, Tuple[float, float]]:
+        """Zero-regex full-document (+ chunk for >1500 chars) symmetric NLI using tasksource DeBERTa-v3-base."""
         import torch
         import torch.nn.functional as F
 
         if not self.enable_nli or not slugs:
             return {}
         self._ensure_models()
+        ent_idx, _ = self._nli_label_indices()
         ncfg = self.neural.get("nli_config", {})
         pos_tpl = ncfg.get("pos_template", "This study involves {topic}.")
         neg_tpl = ncfg.get("neg_template", "This study does not involve {topic}.")
-        prem = text[:700]
-        p_arr, h_arr = [], []
+
+        prems = [text[:2200]] + [c[:600] for c in (chunks or [])] if len(text) > 1500 and chunks else [text[:2200]]
+        p_arr, h_arr, meta = [], [], []
         for sk in slugs:
-            topic = self.neural["skill_models"][sk]["topic"]
-            p_arr.extend([prem, prem])
-            h_arr.extend([pos_tpl.format(topic=topic), neg_tpl.format(topic=topic)])
+            sdm = self.neural["skill_models"][sk]
+            pos_hyps = sdm.get("pos_hyps") or [pos_tpl.format(topic=sdm["topic"])]
+            neg_hyp = sdm.get("neg_hyp") or neg_tpl.format(topic=sdm["topic"])
+            for pr_s in prems:
+                for hp in pos_hyps:
+                    p_arr.append(pr_s)
+                    h_arr.append(hp)
+                    meta.append(("pos", sk))
+                p_arr.append(pr_s)
+                h_arr.append(neg_hyp)
+                meta.append(("neg", sk))
+
+        probs_all: List[List[float]] = []
         with torch.no_grad():
-            enc = self._nli_tok(p_arr, h_arr, padding=True, truncation=True, max_length=384, return_tensors="pt")
-            enc = {k: v.to(self._device) for k, v in enc.items()}
-            probs = F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist()
-        out: Dict[str, Tuple[float, float]] = {}
-        for i, sk in enumerate(slugs):
-            out[sk] = (float(probs[2 * i][1]), float(probs[2 * i + 1][1]))
+            for i in range(0, len(p_arr), 64):
+                enc = self._nli_tok(p_arr[i:i + 64], h_arr[i:i + 64], padding=True, truncation=True, max_length=420, return_tensors="pt")
+                enc = {k: v.to(self._device) for k, v in enc.items()}
+                probs_all.extend(F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist())
+
+        out: Dict[str, List[float]] = {sk: [0.0, 0.0] for sk in slugs}
+        for (kind, sk), pr in zip(meta, probs_all):
+            ev = float(pr[ent_idx])
+            if kind == "pos" and ev > out[sk][0]:
+                out[sk][0] = ev
+            elif kind == "neg" and ev > out[sk][1]:
+                out[sk][1] = ev
+        return {sk: (vals[0], vals[1]) for sk, vals in out.items()}
+
+    def _score_universal_hazards_nli(self, text: str) -> List[Dict[str, object]]:
+        """Zero-regex sentence-level NLI hazard detection returning verbatim entailing quotes."""
+        import torch
+        import torch.nn.functional as F
+
+        hazards = self.neural.get("universal_hazards") or []
+        if not self.enable_nli or not hazards or len((text or "").strip()) < 20:
+            return []
+        self._ensure_models()
+        ent_idx, con_idx = self._nli_label_indices()
+        ncfg = self.neural.get("nli_config", {})
+        ep_min = float(ncfg.get("hazard_ep_min", 0.55))
+        con_max = float(ncfg.get("hazard_con_max", 0.20))
+
+        sents = self._split_sentences(text)
+        p_arr, h_arr, meta = [], [], []
+        for hz in hazards:
+            hk = hz["key"]
+            for s in sents:
+                for hh in hz.get("hyps") or []:
+                    p_arr.append(s)
+                    h_arr.append(hh)
+                    meta.append((hk, s))
+        if not p_arr:
+            return []
+        probs_all: List[List[float]] = []
+        with torch.no_grad():
+            for i in range(0, len(p_arr), 128):
+                enc = self._nli_tok(p_arr[i:i + 128], h_arr[i:i + 128], padding=True, truncation=True, max_length=256, return_tensors="pt")
+                enc = {k: v.to(self._device) for k, v in enc.items()}
+                probs_all.extend(F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist())
+
+        best: Dict[str, Tuple[float, float, str]] = {hz["key"]: (0.0, 1.0, "") for hz in hazards}
+        for (hk, s), pr in zip(meta, probs_all):
+            ev = float(pr[ent_idx])
+            cv = float(pr[con_idx])
+            if ev > best[hk][0]:
+                best[hk] = (ev, cv, s)
+
+        out: List[Dict[str, object]] = []
+        for hz in hazards:
+            ev, cv, quote = best[hz["key"]]
+            if ev >= ep_min and cv < con_max and quote:
+                out.append({
+                    "key": hz["key"],
+                    "entailment": round(ev, 4),
+                    "contradiction": round(cv, 4),
+                    "quote": quote,
+                })
         return out
 
     def route(
@@ -728,6 +713,7 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         uniform_prior: bool = False,
         prior_variance_sigma: float = 0.0,
         qa_answers: Optional[Dict[str, bool]] = None,
+        score_hazards: bool = False,
     ) -> RoutingDecision:
         clean_txt = (text or "").strip()
         if not clean_txt:
@@ -800,8 +786,8 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
 
         full_sc, max_proto_z = _score_embedding(emb)
         chunk_scs = [_score_embedding(ce)[0] for ce in chunk_embs]
-        compat_adj = self._structural_compatibility_adjustments(clean_txt)
 
+        # Pure Stage-1 BGE Empirical-Bayes scoring (ZERO regex compatibility adjustments!)
         s1_info: Dict[str, Tuple[float, Tuple[float, float], float, float]] = {}
         for sk in target_skills:
             if uniform_prior:
@@ -823,7 +809,6 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                     sd = math.sqrt(max((a_g * b_g) / (((a_g + b_g) ** 2) * (a_g + b_g + 1.0)), 1e-12))
                     ci95 = (max(0.0, prior - 1.96 * sd), min(1.0, prior + 1.96 * sd))
             llr_s1, proto_z, _ = full_sc[sk]
-            # Section-level positive evidence aggregation (calibrated damping prevents background-sentence inflation)
             for cs in chunk_scs:
                 cllr, cpz, crz = cs[sk]
                 if cpz >= 1.65 and crz >= 1.60 and cllr >= 2.8:
@@ -831,61 +816,34 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                     if damped > llr_s1:
                         llr_s1 = damped
                         proto_z = max(proto_z, cpz)
-            # Apply principled endpoint/assay compatibility adjustments (never overrides positive verified assay)
-            llr_s1 += compat_adj.get(sk, 0.0)
             s1_info[sk] = (prior, ci95, llr_s1, proto_z)
-
-        # Cross-skill composition rule: only count genuinely evidence-confirmed distinct assay modalities
-        # (llr_s1 >= 1.5 and posterior >= 0.70) so co-occurrence noise cannot falsely trigger integration.
-        assay_modalities = {
-            "bulk-rnaseq-deg-batch-rigor", "somatic-cnv-clonal-evolution", "scrna-integration-annotation",
-            "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "liquid-biopsy-ctdna-mrd",
-            "pathology-radiomics-ai", "proteomics-mass-spec", "flow-cytometry-cytof", "crispr-functional-screens",
-        }
-        has_explicit_integration = bool(re.search(
-            r"\b(integrat(?:e|ing|ion)|joint analysis|multi[- ]?omic|multi[- ]?modal|combined classifier|both assays|partially overlapping)\b",
-            clean_txt,
-            re.I,
-        ))
-        if "multi-omic-integration" in s1_info:
-            n_high_assays = sum(
-                1 for sk in assay_modalities
-                if sk in s1_info and s1_info[sk][2] >= 1.5 and _sigmoid(_logit(s1_info[sk][0]) + s1_info[sk][2]) >= 0.70
-            )
-            if n_high_assays >= 3 or (n_high_assays >= 2 and has_explicit_integration):
-                pr_m, ci_m, llr_m, pz_m = s1_info["multi-omic-integration"]
-                comp_llr = 2.0 + 0.45 * max(0, n_high_assays - 2)
-                if comp_llr > llr_m:
-                    s1_info["multi-omic-integration"] = (pr_m, ci_m, comp_llr, pz_m)
-
-        # Structural transfer-skill dependency gate: single-cell Attention-MIL requires active scRNA-seq
-        if "patient-level-mil-scrna-biomarker" in s1_info and "scrna-integration-annotation" in s1_info:
-            sc_p = _sigmoid(_logit(s1_info["scrna-integration-annotation"][0]) + s1_info["scrna-integration-annotation"][2])
-            if sc_p < 0.50:
-                pr_t, ci_t, llr_t, pz_t = s1_info["patient-level-mil-scrna-biomarker"]
-                s1_info["patient-level-mil-scrna-biomarker"] = (pr_t, ci_t, min(llr_t, -1.5), pz_t)
 
         is_ood = (not has_csv) and (
             (max_proto_z < ood.get("ood_max_proto_z_cutoff", 0.35) and cent_sim < 0.72)
             or (cent_sim < ood.get("ood_centroid_cutoff", 0.66) and sub_e < ood.get("ood_subspace_cutoff", 0.78) and max_proto_z < 0.40)
         )
 
-        # Stage-2 Symmetric NLI on top candidates (strictly for explicit negation suppression)
+        # Stage-2 Zero-Regex Symmetric NLI on candidate skills (top 10 or p_s1 >= 0.10)
         nli_scores: Dict[str, Tuple[float, float]] = {}
         if self.enable_nli and not is_ood:
             ranked_s1 = sorted(target_skills, key=lambda s: _sigmoid(_logit(s1_info[s][0]) + s1_info[s][2]), reverse=True)
-            cands = ranked_s1[:7]
-            nli_scores = self._score_symmetric_nli(clean_txt, cands)
+            cands = [s for idx, s in enumerate(ranked_s1) if idx < 10 or _sigmoid(_logit(s1_info[s][0]) + s1_info[s][2]) >= 0.10]
+            nli_scores = self._score_symmetric_nli(clean_txt, cands, chunks=chunks)
 
         ncfg = self.neural.get("nli_config", {})
         w_neg = float(ncfg.get("neg_weight", 5.5))
+        ep_min = float(ncfg.get("mandatory_ep_min", 0.60))
+        ep_strong = float(ncfg.get("strong_ep_override", 0.90))
+        en_min = float(ncfg.get("neg_veto_en_min", 0.80))
+        en_margin = float(ncfg.get("neg_veto_margin", 0.15))
+
         results: List[SkillPosterior] = []
         for sk in target_skills:
             prior, ci95, llr_s1, _ = s1_info[sk]
-            llr_nli = 0.0
-            if sk in nli_scores:
-                _, en = nli_scores[sk]
-                llr_nli = -w_neg * max(0.0, en - 0.12)
+            ep = nli_scores[sk][0] if sk in nli_scores else None
+            en = nli_scores[sk][1] if sk in nli_scores else None
+            vetoed = (ep is not None and en is not None and en >= en_min and en > ep + en_margin)
+            llr_nli = (-w_neg * max(0.0, en - 0.12)) if vetoed else 0.0
             text_llr = llr_s1 + llr_nli
             s_llr = schema_llrs.get(sk, 0.0)
             qa_llr = (4.0 if qa_map[sk] else -4.8) if sk in qa_map else 0.0
@@ -901,26 +859,82 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
                 and (not has_schema)
                 and (qa_map.get(sk) is not True)
             )
+            is_active = (post_full >= tau) and (not downweighted) and (not vetoed)
+            # Zero-regex Mandatory gate: BGE + NLI confirm presence, or schema/QA confirms
+            if vetoed or (qa_map.get(sk) is False):
+                is_mandatory = False
+            elif has_schema or (qa_map.get(sk) is True):
+                is_mandatory = True
+            elif ep is not None:
+                p_bge_raw = _sigmoid(lp + grip * llr_s1)
+                is_mandatory = (p_bge_raw >= 0.18 and llr_s1 > -0.2 and ep >= ep_min) or (ep >= ep_strong and p_bge_raw >= 0.05)
+                if is_mandatory:
+                    is_active = True
+            else:
+                is_mandatory = is_active and (post_full >= 0.50)
+
             results.append(
                 SkillPosterior(
                     slug=sk, prior=prior_eff, prior_ci95=ci95, text_llr=text_llr, schema_llr=s_llr + qa_llr,
                     posterior_text_only=post_text, posterior=post_full,
-                    active=(post_full >= tau) and (not downweighted),
+                    active=is_active,
                     schema_evidence=schema_ev.get(sk, []),
                     downweighted_from_prior=downweighted,
+                    mandatory=is_mandatory,
+                    nli_entail=ep,
+                    nli_exclude=en,
                 )
             )
-        results.sort(key=lambda r: r.posterior, reverse=True)
-        max_post = results[0].posterior if results else 0.0
+
+        # Two pure structural dependency invariants (zero regexes):
+        # 1. multi-omic-integration requires >= 2 mandatory distinct assays (and activates automatically at >= 3)
+        # 2. patient-level-mil-scrna-biomarker requires mandatory scRNA + mandatory outcome/ML skill
+        assay_skills = {
+            "bulk-rnaseq-deg-batch-rigor", "somatic-cnv-clonal-evolution", "scrna-integration-annotation",
+            "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "liquid-biopsy-ctdna-mrd",
+            "pathology-radiomics-ai", "proteomics-mass-spec", "flow-cytometry-cytof", "crispr-functional-screens",
+        }
+        rmap = {r.slug: r for r in results}
+        n_mand_assays = sum(1 for a in assay_skills if a in rmap and rmap[a].mandatory)
+        if "multi-omic-integration" in rmap:
+            if n_mand_assays < 2 and not rmap["multi-omic-integration"].schema_evidence and qa_map.get("multi-omic-integration") is not True:
+                rmap["multi-omic-integration"].mandatory = False
+            elif n_mand_assays >= 3:
+                rmap["multi-omic-integration"].mandatory = True
+                rmap["multi-omic-integration"].active = True
+                if rmap["multi-omic-integration"].posterior < 0.70:
+                    rmap["multi-omic-integration"].posterior = max(rmap["multi-omic-integration"].posterior, 0.75)
+        if "patient-level-mil-scrna-biomarker" in rmap:
+            has_sc = "scrna-integration-annotation" in rmap and rmap["scrna-integration-annotation"].mandatory
+            has_out = (
+                ("small-n-biomarker-automl-validation" in rmap and rmap["small-n-biomarker-automl-validation"].mandatory)
+                or ("survival-competing-risks-radonc" in rmap and rmap["survival-competing-risks-radonc"].mandatory)
+            )
+            if (not has_sc or not has_out) and not rmap["patient-level-mil-scrna-biomarker"].schema_evidence:
+                rmap["patient-level-mil-scrna-biomarker"].mandatory = False
+
+        # Sort: Mandatory first (ranked by posterior * NLI confirmation), then Supporting, then inactive
+        def _rank_key(r: SkillPosterior) -> Tuple[int, float]:
+            ep_w = (0.4 + 0.6 * r.nli_entail) if r.nli_entail is not None else 1.0
+            tier = 2 if r.mandatory else (1 if r.active else 0)
+            return (tier, r.posterior * ep_w)
+
+        results.sort(key=_rank_key, reverse=True)
+        max_post = max((r.posterior for r in results), default=0.0)
         in_scope_prob = max(0.01, min(0.15, (cent_sim - 0.45) * 0.5)) if is_ood else max_post
         abstained = is_ood or (max_post < abstain_thr) or (not any(r.active for r in results))
         active_skills = [] if abstained else [r.slug for r in results if r.active]
+        mandatory_skills = [] if abstained else [r.slug for r in results if r.mandatory]
+        nli_hazards = self._score_universal_hazards_nli(clean_txt) if (score_hazards and not abstained) else []
+
         return RoutingDecision(
             inferred_setting=best_setting, setting_posteriors=set_post,
             certainty_mode=certainty_mode if fn_fp_cost_ratio is None else "custom",
             evidence_grip=grip, threshold_tau=tau, fn_fp_cost_ratio=cost_ratio,
             abstained=abstained, in_scope_probability=in_scope_prob,
             active_skills=active_skills, posteriors=results,
+            mandatory_skills=mandatory_skills,
+            nli_hazards=nli_hazards,
         )
 
 

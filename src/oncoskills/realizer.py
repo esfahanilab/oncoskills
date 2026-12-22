@@ -161,214 +161,77 @@ def _extract_concise_protocol(md: str, max_chars: int = 3800, radonc_context: bo
     return out_text
 
 
-# Generalizable study-design hazard compiler (Capability #3: Study-Specific Compilation)
-# Each rule carries prioritized regex patterns [most_specific, fallback] so the quoted
-# provenance sentence always directly entails the compiled safeguard.
-STUDY_SPECIFIC_RULES = [
-    (
-        "multi_panel",
-        "Heterogeneous sequencing panels / capture kits",
-        "somatic-cnv-clonal-evolution",
-        [
-            r"(?:two|three|four|multiple|different|various|heterogeneous)\s+(?:clinical\s+|targeted\s+)?(?:dna\s+|sequencing\s+)?panels?\b",
-            r"coverage\s+varies\s+by\s+capture\s+kit|different\s+capture\s+kits?|whole[- ]exome.*targeted\s+(?:dna|sequencing)",
-        ],
-        "Harmonize callable gene footprints across panels/capture kits and WES; explicitly code unassayed genes as `NA` rather than wild-type (`0`), normalize TMB by callable panel Mb, and include platform/panel as a stratification covariate.",
-        "Assert zero `NA -> 0` imputation on unassayed panel genes and verify per-panel callable Mb denominators.",
-    ),
-    (
-        "multi_institution",
-        "Multi-institution / multi-center cohort",
-        "small-n-biomarker-automl-validation",
-        [
-            r"(?:two|three|four|multiple|several|\d+)\s+(?:academic\s+)?(?:institutions?|centers?|centres?|hospitals?|sites?)\b",
-            r"multi[- ]?(?:center|centre|institutional|site)|varies\s+(?:substantially\s+)?by\s+(?:site|hospital|institution)",
-        ],
-        "Perform institution-aware cross-validation (leave-one-institution-out CV) alongside patient-grouped folds; fit all scaling, imputation, and batch harmonization strictly on training sites without peeking at held-out sites.",
-        "Verify site-level Cramér's $V$ against outcomes and assert zero transductive cross-site `ComBat`/scaling.",
-    ),
-    (
-        "external_validation",
-        "Independent external validation cohort",
-        "small-n-biomarker-automl-validation",
-        [
-            r"independent(?:ly)?\s+validat\w*|independent\s+(?:validation\s+)?cohort|external\s+validation",
-            r"(?:fourth|third|separate)\s+(?:institution|hospital|site|center)|held[- ]?out\s+(?:cohort|validation|institution)",
-        ],
-        "Lock all preprocessing transformers, feature sets, hyperparameters, imputation statistics, and risk/specificity cutoffs strictly on the discovery cohort before a single evaluation on the independent external site/cohort.",
-        "Assert external cohort never enters feature selection, scaler fitting, hyperparameter tuning, or threshold selection.",
-    ),
-    (
-        "scrna_donor_tme",
-        "Single-cell sequencing & TME composition",
-        "scrna-integration-annotation",
-        [
-            r"single[- ]cell\s+(?:rna|sequencing|transcriptom)|scrna[- ]?seq|snrna[- ]?seq",
-            r"tumor\s+microenvironment.*(?:composition|functional\s+state)",
-        ],
-        "Aggregate single-cell counts to donor-level pseudobulk (`biological replicate = patient`, preserving patient/visit pairing where longitudinal) for differential expression testing, and apply compositional transforms (`CLR` / `scCODA`) when testing cell-type proportion shifts.",
-        "Verify `n_replicates == n_patients` in DE models, preserve within-patient pairing, and verify doublet/high-MT QC gates.",
-    ),
-    (
-        "variable_ctdna_timing",
-        "Variable longitudinal / serial ctDNA sampling",
-        "liquid-biopsy-ctdna-mrd",
-        [
-            r"serial\s+(?:plasma\s+)?ctdna|longitudinal\s+ctdna|sampling\s+(?:times?|dates?)\s+vary",
-            r"first\s+postoperative\s+blood\s+draw|after\s+(?:one|two|\d+).*(?:cycles?|treatment)|early\s+molecular\s+response",
-        ],
-        "Prevent immortal-time bias by using cycle/time-landmarked survival (`t_L`, excluding events/censoring before `t_L`) or time-varying / dynamic risk models (`CIRI` / Mantel–Byar); pair ctDNA calls with matched-WBC CHIP/germline filtering and empirical `LoD95`.",
-        "Assert zero post-baseline ctDNA features in un-landmarked baseline Cox models and verify matched-WBC CHIP triage.",
-    ),
-    (
-        "competing_risks_cancer_death",
-        "Cause-specific mortality & competing non-cancer death",
-        "survival-competing-risks-radonc",
-        [
-            r"dying\s+from\s+[\w\s]+cancer|cancer[- ]specific\s+mortality|die\s+of\s+(?:cardiovascular|other|non[- ]cancer)",
-            r"cause\s+of\s+death.*(?:cardiovascular|other\s+cause)",
-        ],
-        "Estimate absolute cancer-specific mortality using Aalen–Johansen cumulative incidence (and Fine–Gray subdistribution hazards for absolute risk, paired with cause-specific Cox for etiological covariate associations) treating non-cancer deaths as competing events rather than censored observations.",
-        "Verify Aalen–Johansen CIF vs. naive `1 - KM` when competing non-cancer deaths >= 10% and report Schoenfeld $P$.",
-    ),
-    (
-        "competing_risks_progression",
-        "Death before progression / recurrence (competing event)",
-        "survival-competing-risks-radonc",
-        [
-            r"died?\s+(?:before|without)\s+(?:documented\s+)?(?:disease\s+)?(?:progression|recurrence|relapse)",
-            r"death\s+before\s+(?:progression|recurrence)|competing\s+risk|dates?\s+of\s+progression.*cause\s+of\s+death",
-        ],
-        "Separate composite PFS/RFS (progression/recurrence or any-cause death) from progression/recurrence-specific cumulative incidence where death without progression is a competing event (Aalen–Johansen CIF / Fine–Gray rather than naive `1 - KM`), and verify proportional hazards via Grambsch–Therneau Schoenfeld tests.",
-        "Verify Aalen–Johansen CIF vs. naive `1 - KM` for progression/recurrence risk and report Schoenfeld global/covariate $P$.",
-    ),
-    (
-        "partial_overlap_modalities",
-        "Partially overlapping / block-missing modalities",
-        "multi-omic-integration",
-        [
-            r"partially\s+overlapping|overlapping\s+(?:patient\s+)?subsets?|profiled\s+by\s+both\s+assays?",
-            r"assay\s+availability\s+varies|molecular\s+data\s+availability\s+varies|missing\s+modalit",
-        ],
-        "Use missing-modality-aware integration (e.g., `MOFA+`, masked late fusion, or pattern-stratified stacking) rather than complete-case deletion or transductive full-cohort imputation; verify multimodal gain over clinical-only and unimodal baselines via paired OOF bootstrap.",
-        "Assert zero full-cohort imputation across train/test splits and require paired OOF $\\Delta$ vs. clinical/unimodal baselines.",
-    ),
-    (
-        "patient_level_partitioning",
-        "Multiple specimens / paired biopsies / longitudinal draws per patient",
-        "small-n-biomarker-automl-validation",
-        [
-            r"multiple\s+(?:specimens?|blocks?|biopsies|samples?)|contribute\s+multiple|paired\s+(?:baseline|primary)",
-            r"(?:serial|longitudinal)\s+(?:plasma|biops|sample|specimen|measurement)|sampled\s+in\s+two\s+regions|technical\s+replicates",
-        ],
-        "Enforce strict `patient_id`-grouped cross-validation (`StratifiedGroupKFold`) and within-patient pairing across every modality so zero specimens, blocks, tiles, technical replicates, or serial draws from the same patient span train/test folds.",
-        "Assert `set(train_patient_ids).isdisjoint(test_patient_ids)` on every outer and inner CV fold (`HARD_ERROR`).",
-    ),
-    (
-        "informative_missingness",
-        "Informative missingness / symptom-triggered surveillance",
-        "survival-competing-risks-radonc",
-        [
-            r"early\s+progression.*(?:lack|less\s+likely).*subsequent|less\s+likely\s+to\s+have\s+subsequent",
-            r"patients?\s+with\s+symptoms?\s+had\s+more\s+frequent|more\s+frequent\s+(?:draws?|visits?|surveillance)|missing\s+samples?\s+after\s+progression",
-        ],
-        "Audit informative missingness (MNAR) and informative observation frequency (e.g., missed post-progression draws or symptom-triggered surveillance visits); compare baseline risk between sampled vs. unsampled subsets and apply IPCW / inverse-intensity-of-visit weighting or landmark sensitivity analyses.",
-        "Report missingness / visit-frequency association with outcome and run IPCW or landmark sensitivity analysis.",
-    ),
-    (
-        "paired_batch_confounding",
-        "Batch / sequencing-run / lane imbalance",
-        "bulk-rnaseq-deg-batch-rigor",
-        [
-            r"(?:sequencing\s+runs?|sequencing\s+batch|staining\s+batch|sequencing\s+lanes?)\s+(?:contain|differ|with)",
-            r"processed\s+in\s+one\s+sequencing\s+batch|conversion\s+efficiency.*(?:lane|batch)|different\s+scanner",
-        ],
-        "Verify design-matrix identifiability (`rank(X)` and Cramér's $V$ between batch/run/lane and condition/visit) before inferential testing; model batch as a covariate or random effect inside raw count/methylation models rather than feeding `ComBat`-adjusted matrices into DGE, and evaluate cross-scanner/cross-batch generalization explicitly.",
-        "Report batch-vs-condition Cramér's $V$ and assert zero pre-adjusted `ComBat` matrices in inferential DGE.",
-    ),
-    (
-        "clonal_power_loh",
-        "Low-purity FFPE / LOH-confounded clonal evolution",
-        "somatic-cnv-clonal-evolution",
-        [
-            r"low[- ]purity\s+ffpe|subclones?\s+expanded\s+or\s+disappeared|loss\s+of\s+heterozygosity",
-        ],
-        "Verify beta-binomial detection power at each recurrence sample's depth and tumor purity and check comparator locus LOH/homozygous deletion (`CN_tot == 0`) via joint force-genotyping before declaring any subclone 'extinct' or 'de novo', alongside FFPE `C>T` read-orientation filtering.",
-        "Assert joint force-genotyping, >=80% detection power check, LOH masking, and FFPE orientation filter before clonal calls.",
-    ),
-    (
-        "spatial_neighborhood_rigor",
-        "Multiplex spatial neighborhood & field-level replication",
-        "spatial-transcriptomics-niche",
-        [
-            r"fields?\s+per\s+resection|segmented\s+cell\s+coordinates|compare\s+neighborhoods|fibroblast[- ]rich",
-        ],
-        "Verify cell segmentation quality, correct tissue-edge/field boundary effects, normalize proximity statistics for local cell density and tissue area, and test neighborhood differences at the patient level (`biological replicate = patient`, never individual cells or fields).",
-        "Assert patient-level mixed-effects or donor-aggregated testing with density/area normalization and boundary correction.",
-    ),
-    (
-        "cfdna_methylation_locked_spec",
-        "Plasma cfDNA methylation conversion QC & locked specificity",
-        "epigenetics-chromatin-methylation",
-        [
-            r"sensitivity\s+at\s+\d+%\s+specificity|conversion\s+efficiency|enzymatic\s+methylation|em[- ]seq",
-        ],
-        "Verify bisulfite/enzymatic conversion efficiency (`>= 99%` unmethylated lambda control) across sequencing lanes, adjust/stratify for demographic confounders (age, smoking) without leaking case-control balance, group technical replicates by participant, and freeze the operating cutoff strictly on discovery data before evaluating sensitivity at target specificity externally.",
-        "Verify lambda conversion >=99%, participant-grouped replicates, and locked external specificity threshold.",
-    ),
-    (
-        "fixed_horizon_prediction",
-        "Fixed-horizon time-to-event prediction (e.g., 24-month / 3-year risk)",
-        "small-n-biomarker-automl-validation",
-        [
-            r"within\s+\d+\s+(?:months?|years?)|(?:12|24|36|60)[- ]month|\bpod24\b",
-            r"(?:three|five|ten|\d+)[- ]year\s+(?:recurrence|survival|progression|relapse|risk|probability)|less\s+than\s+(?:three|five|\d+)\s+years?\s+of\s+follow",
-        ],
-        "Handle patients right-censored before the target horizon using inverse probability of censoring weighting (IPCW AUC, IPCW Brier Skill Score, calibration slope/O:E); never drop pre-horizon censored patients or recode them as event-free (`0`).",
-        "Verify IPCW weighting for pre-horizon censoring and report calibration (`O/E`, Brier Skill Score $\\text{BSS} > 0$).",
-    ),
-]
+def compile_nli_safeguards(
+    nli_hazards: List[Dict[str, object]],
+    active_skills: List[str],
+    mandatory_skills: Optional[List[str]] = None,
+) -> List[Dict[str, str]]:
+    """Zero-regex, active-skill-owned study-specific safeguard compiler driven purely by NLI entailment.
 
-
-def compile_study_specific_safeguards(study_text: str) -> List[Dict[str, str]]:
-    """Extract traceable, project-specific actionable safeguards linked verbatim to the most
-    specific entailing sentence in study_text."""
-    if not study_text or len(study_text.strip()) < 20:
+    Every emitted safeguard is:
+      1. Grounded in a verbatim entailing sentence from NLI (`universal_hazards`),
+      2. Strictly gated on its owning skill(s) being active (preventing contradictions), and
+      3. Domain-conditioned on the active skills (e.g., predictive CV vs. descriptive pairing;
+         pathology scanner vs. bulk RNA counts vs. LC-MS plexes vs. CyTOF instruments).
+    """
+    if not nli_hazards:
         return []
-    raw_lines = [ln.strip() for ln in re.split(r"[\n\r]+", study_text) if ln.strip()]
-    sents: List[str] = []
-    for ln in raw_lines:
-        sents.extend([s.strip() for s in re.split(r"(?<=[.!?])\s+", ln) if s.strip()])
+    neural_path = Path(__file__).resolve().parent / "neural_router_bge_2026q4.json"
+    if not neural_path.exists():
+        return []
+    specs = {hz["key"]: hz for hz in json.loads(neural_path.read_text(encoding="utf-8")).get("universal_hazards", [])}
+    act_set = set(active_skills or [])
+    mand_set = set(mandatory_skills if mandatory_skills is not None else active_skills or [])
+    gate_set = mand_set if mand_set else act_set
+    has_ml = "small-n-biomarker-automl-validation" in gate_set
+
     hits: List[Dict[str, str]] = []
-    seen_keys: set[str] = set()
-    for key, char_lbl, owner_skill, pats, action, check in STUDY_SPECIFIC_RULES:
-        if key == "competing_risks_progression" and "competing_risks_cancer_death" in seen_keys:
+    for h in nli_hazards:
+        key = str(h.get("key", ""))
+        spec = specs.get(key)
+        if not spec:
             continue
-        quote = ""
-        for pat in pats:
-            rx = re.compile(pat, re.I)
-            for s in sents:
-                m = rx.search(s)
-                if m:
-                    quote = s.strip()
-                    if len(quote) > 175:
-                        start = max(0, m.start() - 50)
-                        end = min(len(quote), m.end() + 85)
-                        quote = ("…" if start > 0 else "") + quote[start:end].strip() + ("…" if end < len(quote) else "")
+        owners = spec.get("owner_skills") or []
+        if owners and not any(o in gate_set for o in owners):
+            continue
+        owner_lbl = next((o for o in owners if o in gate_set), ((mandatory_skills or active_skills or ["cross-domain"])[0]))
+
+        if "action_predictive" in spec and "action_descriptive" in spec:
+            action = spec["action_predictive"] if has_ml else spec["action_descriptive"]
+            check = spec["check_predictive"] if has_ml else spec["check_descriptive"]
+        elif "action_by_domain" in spec:
+            abd = spec["action_by_domain"]
+            chosen = None
+            for sk in (mandatory_skills or active_skills or []):
+                if sk in abd:
+                    chosen = abd[sk]
+                    owner_lbl = sk
                     break
-            if quote:
-                break
-        if quote:
-            seen_keys.add(key)
-            hits.append({
-                "key": key,
-                "characteristic": char_lbl,
-                "owner_skill": owner_skill,
-                "quote": quote,
-                "action": action,
-                "check": check,
-            })
+            action = chosen or abd.get("default", "")
+            check = spec.get("check_default", "")
+        else:
+            action = spec.get("action_default", "")
+            check = spec.get("check_default", "")
+
+        quote = str(h.get("quote", "")).strip()
+        if len(quote) > 175:
+            quote = quote[:172].rstrip() + "…"
+        hits.append({
+            "key": key,
+            "characteristic": spec["label"],
+            "owner_skill": owner_lbl,
+            "quote": quote,
+            "action": action,
+            "check": check,
+        })
     return hits
+
+
+def compile_study_specific_safeguards(study_text: str, nli_hazards: Optional[List[Dict[str, object]]] = None, active_skills: Optional[List[str]] = None) -> List[Dict[str, str]]:
+    """Backwards-compatible entry point delegating strictly to zero-regex NLI hazard compilation."""
+    if nli_hazards:
+        return compile_nli_safeguards(nli_hazards, active_skills or [])
+    return []
 
 
 def realize_posterior_skill(
@@ -459,7 +322,11 @@ def realize_posterior_skill(
             text or "",
             re.I,
         ))
-        study_safeguards = compile_study_specific_safeguards(text or "")
+        study_safeguards = compile_nli_safeguards(
+            getattr(dec, "nli_hazards", []),
+            dec.active_skills,
+            getattr(dec, "mandatory_skills", dec.active_skills),
+        )
         if study_safeguards:
             md.extend([
                 "",

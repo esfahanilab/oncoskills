@@ -2279,80 +2279,26 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       return out;
     }
 
-    // Exact port of EmpiricalBayesRouter._structural_compatibility_adjustments (shared by Fast & Neural)
-    function structuralCompatibilityAdjustments(text) {
-      const t = (text || "").toLowerCase();
-      const adj = Object.create(null);
-      if (!t.trim()) return adj;
-      const add = (k, d) => { adj[k] = (adj[k] || 0) + d; };
-
-      // 1. Survival / time-to-event endpoint compatibility
-      const hasTimeToEvent = /\b(survival|overall survival|progression[- ]free|disease[- ]free|recurrence[- ]free|os|pfs|dfs|rfs|dss|css|time[- ]to[- ]event|kaplan|cox|hazard|competing risk|mortality|dying from|death date|cause of death|last contact|last follow[- ]?up|follow[- ]?up|years? of follow|recurrence risk|progression within|treatment failure|three[- ]year|3[- ]year|five[- ]year|5[- ]year|ten[- ]year|10[- ]year|12[- ]month|24[- ]month|36[- ]month|60[- ]month|pod24|died (?:before|without|of|from)|postoperative.*recurrence)\b/.test(t);
-      const hasNonSurvDesign = /\b(early detection|cancer[- ]free|healthy control|benign.*nodule|screening|case[- ]control|diagnostic classifier|early[- ]detection classifier|binary classifier|locked threshold|fixed threshold|pathologic complete response|pcr|confirmed binary|binary response|surgical response is known|differential (?:gene )?expression|ranked list of genes|gene count matrices|evolutionary trees|subclones? expanded|clones? change|annotate cell types|compare the proportion|exhausted .* cells? change|compare neighborhoods|immune exclusion|fields per resection)\b/.test(t);
-      if (hasNonSurvDesign && !hasTimeToEvent) add("survival-competing-risks-radonc", -2.8);
-
-      // 2. Spatial protein imaging (IMC / CODEX / MIBI / multiplex spatial proteomics) != bulk LC-MS/TMT
-      const hasSpatialProteinImg = /\b(spatial proteom|imaging mass cytometry|multiplex(?:ed)? (?:if|ihc|immunofluorescen|imaging|spatial)|codex|mibi|cycif|segmented cell coordinates|tumor boundaries|fields per resection)\b/.test(t);
-      const hasBulkMs = /\b(lc[- ]?ms|ms\/ms|mass spectrom|tmt|itraq|dia[- ]?ms|dda|label[- ]free|lfq|maxquant|olink|somascan|rppa|phosphoproteom|tryptic|peptides|protein intensity matrix)\b/.test(t);
-      const hasWsiRad = /\b(whole[- ]slide|wsi|h&e|digital slides?|histopatholog|radiomics|ct scan|mri scan|pet[- ]ct|slide.*tiles|thousands of tiles|different scanner)\b/.test(t);
-      if (hasSpatialProteinImg && !hasBulkMs) {
-        add("proteomics-mass-spec", -6.8);
-        add("flow-cytometry-cytof", -2.8);
-        if (!hasWsiRad) add("pathology-radiomics-ai", -5.8);
-      }
-
-      // 3. Matched normal blood comparator != plasma cfDNA / liquid biopsy
-      const hasCfdna = /\b(cfdna|ctdna|cell[- ]free dna|circulating tumor dna|liquid biopsy|plasma)\b/.test(t);
-      const hasBloodNormal = /\b(matched blood|normal blood|blood normal|paired tumor[- ]normal|germline blood)\b/.test(t);
-      if (hasBloodNormal && !hasCfdna) {
-        add("liquid-biopsy-ctdna-mrd", -4.5);
-        add("cfdna-tf-footprinting-gc-matched", -4.5);
-      }
-
-      // 4. Explicit imaging exclusion or imaging used solely for endpoint ascertainment
-      const hasImgNeg = /\b(no (?:molecular assays or )?imaging|without imaging|excluding imaging|not an imaging)\b/.test(t);
-      const hasEndpointImgOnly = /\b(imaging[- ]confirmed|radiographic(?:ally)? confirmed|ct[- ]confirmed|scan[- ]confirmed)\b/.test(t);
-      if (hasImgNeg) add("pathology-radiomics-ai", -5.5);
-      else if (hasEndpointImgOnly && !hasWsiRad) add("pathology-radiomics-ai", -3.2);
-
-      // 5. Pure bulk RNA-seq / scRNA-seq assay boundary disambiguation
-      const hasBulkRna = /\b(bulk rna[- ]?seq|gene count matrices|bulk transcriptom)\b/.test(t);
-      const hasScrna = /\b(single[- ]cell|scrna[- ]?seq|snrna[- ]?seq|single[- ]nucle|10x genomics|cell barcodes|cell types)\b/.test(t);
-      const hasRna = hasBulkRna || hasScrna || /\brna[- ]?seq\b/.test(t);
-      const hasDnaAssay = /\b(wes|wgs|whole[- ]exome|whole[- ]genome|dna sequencing|targeted (?:dna )?panel|somatic mutation|copy[- ]number|cnv|cna|maf|vaf|subclon|clonal evolution|phylogen|tmb)\b/.test(t);
-      const hasEpigen = /\b(methylation|em[- ]seq|wgbs|rrbs|cfmedip|bisulfite|methylome|450k|epic array|dmr|atac[- ]seq|chip[- ]seq|cut&run|cut&tag|chromatin|histone)\b/.test(t);
-      if (hasBulkRna && !hasScrna) {
-        add("scrna-integration-annotation", -2.2);
-        add("patient-level-mil-scrna-biomarker", -2.8);
-      }
-      if (hasRna && !hasDnaAssay) add("somatic-cnv-clonal-evolution", -2.6);
-      if (hasRna && !hasEpigen) add("epigenetics-chromatin-methylation", -2.2);
-      if (hasRna && !hasCfdna) add("liquid-biopsy-ctdna-mrd", -2.4);
-
-      // 6. Plasma methylation without fragmentomics/footprinting or somatic mutations
-      const hasFragFp = /\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif|tss coverage)\b/.test(t);
-      if (hasCfdna && hasEpigen && !hasFragFp) add("cfdna-tf-footprinting-gc-matched", -2.6);
-      if (hasCfdna && hasEpigen && !hasDnaAssay) add("somatic-cnv-clonal-evolution", -2.4);
-
-      return adj;
-    }
-
-    // Exact port of EmpiricalBayesRouter._domain_text_adjustments
+    // Minimal offline lexical fallback calibration (used only when Local Fast TF-IDF is selected)
     function domainTextAdjustments(text) {
       const t = (text || "").toLowerCase();
-      const adj = structuralCompatibilityAdjustments(text);
+      const adj = Object.create(null);
       const add = (k, d) => { adj[k] = (adj[k] || 0) + d; };
+
+      const hasSurv = /\b(survival|overall survival|os|pfs|dfs|rfs|dss|css|time[- ]to[- ]event|kaplan|cox|hazard|competing risk|mortality|follow[- ]up|relapse|recurrence|prognos|death)\b/.test(t);
+      const hasBin = /\b(early detection|cancer[- ]free|healthy control|screening|case[- ]control|diagnostic classifier|early[- ]detection classifier|binary classifier|locked threshold|fixed threshold)\b/.test(t);
+      if (hasBin && !hasSurv) add("survival-competing-risks-radonc", -2.8);
 
       const hasMethyl = /\b(enzymatic methylation|em[- ]seq|wgbs|rrbs|cfmedip|bisulfite|methylome|dna methylation|methylation array|450k|epic array|dmr|atac[- ]seq|chip[- ]seq|cut&run|cut&tag)\b/.test(t);
       if (hasMethyl) add("epigenetics-chromatin-methylation", 3.0);
 
       const hasCfdna = /\b(cfdna|ctdna|cell[- ]free dna|circulating tumor dna|liquid biopsy)\b/.test(t);
-      const hasFragFp = /\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif|tss coverage)\b/.test(t);
+      const hasFragFp = /\b(low[- ]pass|lpwgs|shallow wgs|fragmentom|footprint|nucleosom|end[- ]motif)\b/.test(t);
       if (hasCfdna) {
         add("liquid-biopsy-ctdna-mrd", 1.4);
         if (hasFragFp) add("cfdna-tf-footprinting-gc-matched", 4.8);
       }
-      if (/\b(locked threshold|fixed threshold|external validation|without seeing|held[- ]out|early detection classifier|two centers|multi[- ]center|independent cohort|separate hospital|third hospital)\b/.test(t)) {
+      if (/\b(locked threshold|fixed threshold|external validation|without seeing|held[- ]out|early detection classifier)\b/.test(t)) {
         add("small-n-biomarker-automl-validation", 1.6);
       }
       return adj;
@@ -2748,9 +2694,13 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       const fullScored = scoreEmbeddingVec(emb);
       const maxProtoZ = fullScored.maxPz;
       const chunkScored = chunkEmbs.map(ce => ({ text: ce.text, sc: scoreEmbeddingVec(ce.emb).sc }));
-      const compatAdj = hasText ? structuralCompatibilityAdjustments(cleanTxt) : {};
 
-      // Stage-1 section-level positive evidence aggregation (zero dilution in long 1-page proposals)
+      // Support both { scores, hazards } NLI payload and legacy flat map
+      const nliScores = (nliMap && nliMap.scores && typeof nliMap.scores === "object") ? nliMap.scores : (nliMap || null);
+      const nliHazards = (nliMap && Array.isArray(nliMap.hazards)) ? nliMap.hazards : [];
+      const hasNliScores = Boolean(nliScores && Object.keys(nliScores).length > 0);
+
+      // Pure Stage-1 BGE Empirical-Bayes scoring (ZERO regex compatibility adjustments!)
       const s1Map = {};
       for (const sk of ALL_SKILLS) {
         const pe = priorsOverall[sk] || MODEL.priors_overall[sk];
@@ -2774,43 +2724,15 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
               }
             }
           }
-          if (compatAdj[sk]) {
-            llrS1 += compatAdj[sk];
-          }
         }
         s1Map[sk] = { prior, llrS1, llrCorpus, oovBoost, protoZ, relZ, sectionQuote, sourceTag };
       }
 
-      // Cross-skill composition: only count genuinely evidence-confirmed distinct assay modalities
-      const ASSAY_MODS = new Set([
-        "bulk-rnaseq-deg-batch-rigor", "somatic-cnv-clonal-evolution", "scrna-integration-annotation",
-        "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "liquid-biopsy-ctdna-mrd",
-        "pathology-radiomics-ai", "proteomics-mass-spec", "flow-cytometry-cytof", "crispr-functional-screens",
-      ]);
-      const hasExplicitInteg = /\b(integrat(?:e|ing|ion)|joint analysis|multi[- ]?omic|multi[- ]?modal|combined classifier|both assays|partially overlapping)\b/i.test(cleanTxt);
-      if (hasText && s1Map["multi-omic-integration"]) {
-        let nHighAssays = 0;
-        for (const ask of ASSAY_MODS) {
-          if (s1Map[ask] && s1Map[ask].llrS1 >= 1.5 && sigmoid(logit(s1Map[ask].prior) + s1Map[ask].llrS1) >= 0.70) nHighAssays += 1;
-        }
-        if (nHighAssays >= 3 || (nHighAssays >= 2 && hasExplicitInteg)) {
-          const compLlr = 2.0 + 0.45 * Math.max(0, nHighAssays - 2);
-          if (compLlr > s1Map["multi-omic-integration"].llrS1) {
-            s1Map["multi-omic-integration"].llrS1 = compLlr;
-            s1Map["multi-omic-integration"].llrCorpus = compLlr;
-            s1Map["multi-omic-integration"].oovBoost = 0.0;
-            s1Map["multi-omic-integration"].sectionQuote = `Composition: ${nHighAssays} distinct active assay modalities`;
-            s1Map["multi-omic-integration"].sourceTag = `compose(${nHighAssays}mod)`;
-          }
-        }
-      }
-      // Transfer dependency gate: single-cell Attention-MIL requires active scRNA-seq
-      if (s1Map["patient-level-mil-scrna-biomarker"] && s1Map["scrna-integration-annotation"]) {
-        const scP = sigmoid(logit(s1Map["scrna-integration-annotation"].prior) + s1Map["scrna-integration-annotation"].llrS1);
-        if (scP < 0.50) {
-          s1Map["patient-level-mil-scrna-biomarker"].llrS1 = Math.min(s1Map["patient-level-mil-scrna-biomarker"].llrS1, -1.5);
-        }
-      }
+      const epMin = ncfg.mandatory_ep_min ?? 0.60;
+      const epStrong = ncfg.strong_ep_override ?? 0.90;
+      const enMin = ncfg.neg_veto_en_min ?? 0.80;
+      const enMargin = ncfg.neg_veto_margin ?? 0.15;
+      const wNeg = ncfg.neg_weight ?? 5.5;
 
       const results = [];
       for (const sk of ALL_SKILLS) {
@@ -2822,20 +2744,37 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         const ci95 = pe.ci95 ? pe.ci95 : [Math.max(0.0, prior - 1.96 * sd), Math.min(1.0, prior + 1.96 * sd)];
         const { llrS1, llrCorpus, oovBoost, protoZ, relZ, sectionQuote, sourceTag } = s1Map[sk];
 
-        // Stage-2 Symmetric NLI strictly for explicit negation suppression (prevents positive hallucination)
-        const nliRec = (nliMap && nliMap[sk]) ? nliMap[sk] : null;
-        let llrNli = 0.0;
-        if (nliRec) {
-          llrNli = -ncfg.neg_weight * Math.max(0.0, nliRec.en - 0.12);
-        }
+        // Stage-2 Zero-Regex Symmetric NLI (tasksource DeBERTa-v3-base)
+        const nliRec = (nliScores && nliScores[sk]) ? nliScores[sk] : null;
+        const ep = nliRec ? Number(nliRec.ep) : null;
+        const en = nliRec ? Number(nliRec.en) : null;
+        const vetoed = (ep !== null && en !== null && en >= enMin && en > ep + enMargin);
+        const llrNli = vetoed ? (-wNeg * Math.max(0.0, en - 0.12)) : 0.0;
+
         const textLlr = llrS1 + llrNli;
         const schemaLlr = sLlrs[sk] || 0.0;
         const qaAns = Object.prototype.hasOwnProperty.call(qaAnswers, sk) ? qaAnswers[sk] : null;
         const qaLlr = qaAns === true ? 4.0 : (qaAns === false ? -4.8 : 0.0);
+        const hasSchema = ((sEv[sk] || []).length > 0) || (schemaLlr > 0);
 
         const pv = applyPriorVariance(prior, currentPriorSigma);
         const postText = sigmoid(pv.lp + grip * textLlr);
         const postFull = sigmoid(pv.lp + grip * (textLlr + schemaLlr + qaLlr));
+        const pBgeRaw = sigmoid(pv.lp + grip * llrS1);
+
+        let isActive = (postFull >= tau) && !vetoed;
+        let isMandatory = false;
+        if (vetoed || qaAns === false) {
+          isMandatory = false;
+        } else if (hasSchema || qaAns === true) {
+          isMandatory = true;
+          isActive = true;
+        } else if (ep !== null) {
+          isMandatory = (pBgeRaw >= 0.18 && llrS1 > -0.2 && ep >= epMin) || (ep >= epStrong && pBgeRaw >= 0.05);
+          if (isMandatory) isActive = true;
+        } else {
+          isMandatory = isActive && (postFull >= 0.50);
+        }
 
         const traceParts = [];
         if (sourceTag !== "full") {
@@ -2844,36 +2783,83 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           traceParts.push(`corpus ${llrCorpus >= 0 ? "+" : ""}${llrCorpus.toFixed(2)}`);
         }
         if (oovBoost > 0.05) traceParts.push(`OOV +${oovBoost.toFixed(2)} (rel z=${relZ.toFixed(1)})`);
-        if (nliRec && llrNli < -0.05) traceParts.push(`NLI neg ${llrNli.toFixed(2)}`);
+        if (ep !== null) traceParts.push(`NLI ${Math.round(ep * 100)}%`);
+        if (vetoed) traceParts.push(`excluded ${Math.round(en * 100)}%`);
         results.push({
           slug: sk, prior: pv.priorEff, prior_raw: prior, prior_ci95: ci95, text_llr: textLlr, schema_llr: schemaLlr,
           qa_llr: qaLlr, qa_answer: qaAns,
-          posterior_text_only: postText, posterior: postFull, active: postFull >= tau,
+          posterior_text_only: postText, posterior: postFull, active: isActive, mandatory: isMandatory,
           schema_evidence: sEv[sk] || [],
           section_quote: sectionQuote || "",
           proto_z: protoZ,
           llr_s1: llrS1,
           llr_nli: llrNli,
-          nli_ep: nliRec ? nliRec.ep : null,
-          nli_en: nliRec ? nliRec.en : null,
-          engine: hasNli ? "neural_bge_nli" : "neural_bge",
-          math_trace: `${hasNli ? "BGE+NLI" : "BGE"} LLR ${textLlr >= 0 ? "+" : ""}${textLlr.toFixed(2)} [${traceParts.join(" · ")}]`,
+          nli_ep: ep,
+          nli_en: en,
+          engine: hasNliScores ? "neural_bge_nli" : "neural_bge",
+          math_trace: `${hasNliScores ? "BGE+NLI" : "BGE"} LLR ${textLlr >= 0 ? "+" : ""}${textLlr.toFixed(2)} [${traceParts.join(" · ")}]`,
         });
       }
 
-      results.sort((a, b) => b.posterior - a.posterior);
-      const maxPost = results.length ? results[0].posterior : 0.0;
+      // Two pure structural dependency invariants (zero regexes):
+      // 1. multi-omic-integration requires >= 2 mandatory distinct assays (and activates automatically at >= 3)
+      // 2. patient-level-mil-scrna-biomarker requires mandatory scRNA + mandatory outcome/ML skill
+      const ASSAY_MODS = new Set([
+        "bulk-rnaseq-deg-batch-rigor", "somatic-cnv-clonal-evolution", "scrna-integration-annotation",
+        "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "liquid-biopsy-ctdna-mrd",
+        "pathology-radiomics-ai", "proteomics-mass-spec", "flow-cytometry-cytof", "crispr-functional-screens",
+      ]);
+      const rMap = Object.fromEntries(results.map(r => [r.slug, r]));
+      let nMandAssays = 0;
+      for (const ask of ASSAY_MODS) {
+        if (rMap[ask] && rMap[ask].mandatory) nMandAssays += 1;
+      }
+      if (rMap["multi-omic-integration"]) {
+        const mi = rMap["multi-omic-integration"];
+        if (nMandAssays < 2 && !(mi.schema_evidence || []).length && mi.qa_answer !== true) {
+          mi.mandatory = false;
+        } else if (nMandAssays >= 3) {
+          mi.mandatory = true;
+          mi.active = true;
+          if (mi.posterior < 0.70) mi.posterior = Math.max(mi.posterior, 0.75);
+        }
+      }
+      if (rMap["patient-level-mil-scrna-biomarker"]) {
+        const pm = rMap["patient-level-mil-scrna-biomarker"];
+        const hasSc = rMap["scrna-integration-annotation"] && rMap["scrna-integration-annotation"].mandatory;
+        const hasOut = (rMap["small-n-biomarker-automl-validation"] && rMap["small-n-biomarker-automl-validation"].mandatory)
+          || (rMap["survival-competing-risks-radonc"] && rMap["survival-competing-risks-radonc"].mandatory);
+        if ((!hasSc || !hasOut) && !(pm.schema_evidence || []).length) {
+          pm.mandatory = false;
+        }
+      }
+
+      // Sort Mandatory first (by posterior * NLI confirmation), then Supporting, then inactive
+      results.sort((a, b) => {
+        const ta = a.mandatory ? 2 : (a.active ? 1 : 0);
+        const tb = b.mandatory ? 2 : (b.active ? 1 : 0);
+        if (tb !== ta) return tb - ta;
+        const wa = a.nli_ep !== null ? (0.4 + 0.6 * a.nli_ep) : 1.0;
+        const wb = b.nli_ep !== null ? (0.4 + 0.6 * b.nli_ep) : 1.0;
+        return (b.posterior * wb) - (a.posterior * wa);
+      });
+
+      const maxPost = results.reduce((m, r) => Math.max(m, r.posterior), 0.0);
       const isOodText = hasText && !hasCsv && (
         (maxProtoZ < (ood.ood_max_proto_z_cutoff ?? 0.35) && centSim < 0.72) ||
         (centSim < (ood.ood_centroid_cutoff ?? 0.66) && subEnergy < (ood.ood_subspace_cutoff ?? 0.78) && maxProtoZ < 0.40)
       );
-      const abstained = isOodText || (maxPost < abstainThr);
+      const abstained = isOodText || (maxPost < abstainThr) || !results.some(r => r.active);
       const activeSkills = abstained ? [] : results.filter(r => r.active).map(r => r.slug);
-      for (const r of results) r.active = activeSkills.includes(r.slug);
+      const mandatorySkills = abstained ? [] : results.filter(r => r.mandatory).map(r => r.slug);
+      for (const r of results) {
+        r.active = activeSkills.includes(r.slug);
+        r.mandatory = mandatorySkills.includes(r.slug);
+      }
 
       const pvMeta = applyPriorVariance(0.5, currentPriorSigma);
       return {
-        engine: hasNli ? "neural_bge_nli" : "neural_bge",
+        engine: hasNliScores ? "neural_bge_nli" : "neural_bge",
         inferred_setting: bestSetting,
         setting_posteriors: setPost,
         certainty_mode: mode,
@@ -2889,6 +2875,8 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         ood_reason: isOodText ? `Outside 12.8K oncology embedding manifold (centroid=${centSim.toFixed(2)}, max proto z=${maxProtoZ.toFixed(1)})` : "",
         in_scope_probability: isOodText ? Math.max(0.01, Math.min(0.15, (centSim - 0.45) * 0.5)) : maxPost,
         active_skills: activeSkills,
+        mandatory_skills: mandatorySkills,
+        nli_hazards: abstained ? [] : nliHazards,
         posteriors: results,
       };
     }
@@ -3064,203 +3052,41 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       return out;
     }
 
-    const STUDY_SPECIFIC_RULES = [
-      {
-        key: "multi_panel",
-        char: "Heterogeneous sequencing panels / capture kits",
-        owner: "somatic-cnv-clonal-evolution",
-        rxs: [
-          /(?:two|three|four|multiple|different|various|heterogeneous)\s+(?:clinical\s+|targeted\s+)?(?:dna\s+|sequencing\s+)?panels?\b/i,
-          /coverage\s+varies\s+by\s+capture\s+kit|different\s+capture\s+kits?|whole[- ]exome.*targeted\s+(?:dna|sequencing)/i,
-        ],
-        action: "Harmonize callable gene footprints across panels/capture kits and WES; code unassayed genes explicitly as `NA` (never wild-type `0`), normalize TMB by callable panel Mb, and adjust/stratify by sequencing panel.",
-        check: "Assert zero `NA -> 0` imputation on unassayed panel genes and verify per-panel callable Mb denominators.",
-      },
-      {
-        key: "multi_institution",
-        char: "Multi-institution / multi-center cohort",
-        owner: "small-n-biomarker-automl-validation",
-        rxs: [
-          /(?:two|three|four|multiple|several|\d+)\s+(?:academic\s+)?(?:institutions?|centers?|centres?|hospitals?|sites?)\b/i,
-          /multi[- ]?(?:center|centre|institutional|site)|varies\s+(?:substantially\s+)?by\s+(?:site|hospital|institution)/i,
-        ],
-        action: "Enforce institution-aware validation (leave-one-institution-out CV alongside patient-grouped folds); fit all scaling, imputation, and batch correction strictly inside training sites.",
-        check: "Verify site-outcome Cramér's V and assert zero transductive cross-site `ComBat`/scaling.",
-      },
-      {
-        key: "external_validation",
-        char: "Independent external validation cohort",
-        owner: "small-n-biomarker-automl-validation",
-        rxs: [
-          /independent(?:ly)?\s+validat\w*|independent\s+(?:validation\s+)?cohort|external\s+validation/i,
-          /(?:fourth|third|separate)\s+(?:institution|hospital|site|center)|held[- ]?out\s+(?:cohort|validation|institution)/i,
-        ],
-        action: "Lock all preprocessing transformers, feature selection, imputation parameters, model weights, and risk/specificity cutoffs strictly on the discovery cohort before a single evaluation on the external site/cohort.",
-        check: "Verify external cohort never enters scaling, feature selection, hyperparameter tuning, or cutoff optimization.",
-      },
-      {
-        key: "scrna_donor_tme",
-        char: "Single-cell sequencing & TME composition",
-        owner: "scrna-integration-annotation",
-        rxs: [
-          /single[- ]cell\s+(?:rna|sequencing|transcriptom)|scrna[- ]?seq|snrna[- ]?seq/i,
-          /tumor\s+microenvironment.*(?:composition|functional\s+state)/i,
-        ],
-        action: "Aggregate single-cell counts to donor-level pseudobulk (`biological replicate = patient`, preserving patient/visit pairing where longitudinal) for differential testing, and use compositional transforms (`CLR` / `scCODA`) for cell-type proportion shifts.",
-        check: "Assert `n_replicates == n_patients` in DE models, preserve within-patient pairing, and pass doublet/high-MT QC gates.",
-      },
-      {
-        key: "variable_ctdna_timing",
-        char: "Variable longitudinal / serial ctDNA sampling",
-        owner: "liquid-biopsy-ctdna-mrd",
-        rxs: [
-          /serial\s+(?:plasma\s+)?ctdna|longitudinal\s+ctdna|sampling\s+(?:times?|dates?)\s+vary/i,
-          /first\s+postoperative\s+blood\s+draw|after\s+(?:one|two|\d+).*(?:cycles?|treatment)|early\s+molecular\s+response/i,
-        ],
-        action: "Eliminate immortal-time bias using cycle/time-landmarked survival (`t_L`) or dynamic/time-varying risk models (`CIRI` / Mantel–Byar); pair ctDNA calls with matched-WBC CHIP/germline filtering and empirical `LoD95`.",
-        check: "Assert zero post-baseline ctDNA variables in un-landmarked baseline Cox models and verify matched-WBC CHIP triage.",
-      },
-      {
-        key: "competing_risks_cancer_death",
-        char: "Cause-specific mortality & competing non-cancer death",
-        owner: "survival-competing-risks-radonc",
-        rxs: [
-          /dying\s+from\s+[\w\s]+cancer|cancer[- ]specific\s+mortality|die\s+of\s+(?:cardiovascular|other|non[- ]cancer)/i,
-          /cause\s+of\s+death.*(?:cardiovascular|other\s+cause)/i,
-        ],
-        action: "Estimate absolute cancer-specific mortality via Aalen–Johansen cumulative incidence (and Fine–Gray subdistribution hazards for absolute risk, paired with cause-specific Cox for etiological covariate associations) treating non-cancer deaths as competing events rather than censored observations.",
-        check: "Report Aalen–Johansen CIF vs. naive `1 - KM` when competing non-cancer deaths ≥ 10% and Schoenfeld P-values.",
-      },
-      {
-        key: "competing_risks_progression",
-        char: "Death before progression / recurrence (competing event)",
-        owner: "survival-competing-risks-radonc",
-        rxs: [
-          /died?\s+(?:before|without)\s+(?:documented\s+)?(?:disease\s+)?(?:progression|recurrence|relapse)/i,
-          /death\s+before\s+(?:progression|recurrence)|competing\s+risk|dates?\s+of\s+progression.*cause\s+of\s+death/i,
-        ],
-        action: "Separate composite PFS/RFS (progression/recurrence or any-cause death) from progression/recurrence-specific cumulative incidence where death prior to progression is a competing risk (Aalen–Johansen CIF / Fine–Gray, not naive `1 - KM`); test proportional hazards (Schoenfeld).",
-        check: "Report Aalen–Johansen CIF for progression/recurrence risk and Grambsch–Therneau Schoenfeld P-values.",
-      },
-      {
-        key: "partial_overlap_modalities",
-        char: "Partially overlapping / block-missing modalities",
-        owner: "multi-omic-integration",
-        rxs: [
-          /partially\s+overlapping|overlapping\s+(?:patient\s+)?subsets?|profiled\s+by\s+both\s+assays?/i,
-          /assay\s+availability\s+varies|molecular\s+data\s+availability\s+varies|missing\s+modalit/i,
-        ],
-        action: "Use missing-modality-aware integration (e.g., `MOFA+`, masked late fusion, or pattern-stratified stacking) rather than complete-case deletion or transductive full-cohort imputation; verify multimodal gain over clinical-only and unimodal baselines via paired OOF bootstrap.",
-        check: "Assert zero full-cohort imputation across splits and require paired OOF Δ over clinical/unimodal baselines.",
-      },
-      {
-        key: "patient_level_partitioning",
-        char: "Multiple specimens / paired biopsies / longitudinal draws per patient",
-        owner: "small-n-biomarker-automl-validation",
-        rxs: [
-          /multiple\s+(?:specimens?|blocks?|biopsies|samples?)|contribute\s+multiple|paired\s+(?:baseline|primary)/i,
-          /(?:serial|longitudinal)\s+(?:plasma|biops|sample|specimen|measurement)|sampled\s+in\s+two\s+regions|technical\s+replicates/i,
-        ],
-        action: "Enforce strict `patient_id`-grouped cross-validation (`StratifiedGroupKFold`) and within-patient pairing across every modality so zero specimens, blocks, tiles, technical replicates, or serial draws from one patient span train and validation folds.",
-        check: "Assert `train_patient_ids ∩ test_patient_ids = ∅` on every fold (`HARD_ERROR`).",
-      },
-      {
-        key: "informative_missingness",
-        char: "Informative missingness / symptom-triggered surveillance",
-        owner: "survival-competing-risks-radonc",
-        rxs: [
-          /early\s+progression.*(?:lack|less\s+likely).*subsequent|less\s+likely\s+to\s+have\s+subsequent/i,
-          /patients?\s+with\s+symptoms?\s+had\s+more\s+frequent|more\s+frequent\s+(?:draws?|visits?|surveillance)|missing\s+samples?\s+after\s+progression/i,
-        ],
-        action: "Audit informative missingness (MNAR) and informative observation frequency (e.g., missed post-progression draws or symptom-triggered surveillance visits); compare baseline risk between sampled vs. unsampled patients and run IPCW / inverse-intensity-of-visit or landmark sensitivity checks.",
-        check: "Report missingness / visit-frequency association with outcome and run IPCW or landmark sensitivity check.",
-      },
-      {
-        key: "paired_batch_confounding",
-        char: "Batch / sequencing-run / lane imbalance",
-        owner: "bulk-rnaseq-deg-batch-rigor",
-        rxs: [
-          /(?:sequencing\s+runs?|sequencing\s+batch|staining\s+batch|sequencing\s+lanes?)\s+(?:contain|differ|with)/i,
-          /processed\s+in\s+one\s+sequencing\s+batch|conversion\s+efficiency.*(?:lane|batch)|different\s+scanner/i,
-        ],
-        action: "Verify design-matrix identifiability (`rank(X)` and Cramér's V between batch/run/lane and condition/visit) before inferential testing; model batch as a covariate or random effect inside raw count/methylation models rather than feeding `ComBat`-adjusted matrices into DGE, and verify cross-scanner/cross-batch generalization.",
-        check: "Report batch-vs-condition Cramér's V and assert zero pre-adjusted `ComBat` matrices in inferential DGE.",
-      },
-      {
-        key: "clonal_power_loh",
-        char: "Low-purity FFPE / LOH-confounded clonal evolution",
-        owner: "somatic-cnv-clonal-evolution",
-        rxs: [
-          /low[- ]purity\s+ffpe|subclones?\s+expanded\s+or\s+disappeared|loss\s+of\s+heterozygosity/i,
-        ],
-        action: "Verify beta-binomial detection power at each recurrence sample's depth and tumor purity and check comparator locus LOH/homozygous deletion (`CN_tot == 0`) via joint force-genotyping before declaring any subclone 'extinct' or 'de novo', alongside FFPE `C>T` read-orientation filtering.",
-        check: "Assert joint force-genotyping, ≥80% detection power check, LOH masking, and FFPE orientation filter before clonal calls.",
-      },
-      {
-        key: "spatial_neighborhood_rigor",
-        char: "Multiplex spatial neighborhood & field-level replication",
-        owner: "spatial-transcriptomics-niche",
-        rxs: [
-          /fields?\s+per\s+resection|segmented\s+cell\s+coordinates|compare\s+neighborhoods|fibroblast[- ]rich/i,
-        ],
-        action: "Verify cell segmentation quality, correct tissue-edge/field boundary effects, normalize proximity metrics for local cell density and tissue area, and test neighborhood shifts at the patient level (`biological replicate = patient`, never cells or fields).",
-        check: "Assert patient-level mixed-effects or donor-aggregated testing with density/area normalization and boundary correction.",
-      },
-      {
-        key: "cfdna_methylation_locked_spec",
-        char: "Plasma cfDNA methylation conversion QC & locked specificity",
-        owner: "epigenetics-chromatin-methylation",
-        rxs: [
-          /sensitivity\s+at\s+\d+%\s+specificity|conversion\s+efficiency|enzymatic\s+methylation|em[- ]seq/i,
-        ],
-        action: "Verify bisulfite/enzymatic conversion efficiency (`≥99%` unmethylated lambda control) across sequencing lanes, control for demographic confounders (age, smoking) without leaking case-control balance, group technical replicates by participant, and freeze the operating cutoff strictly on discovery data before measuring external sensitivity at target specificity.",
-        check: "Verify lambda conversion ≥99%, participant-grouped replicates, and locked external specificity threshold.",
-      },
-      {
-        key: "fixed_horizon_prediction",
-        char: "Fixed-horizon time-to-event prediction (e.g., 24-month / 3-year risk)",
-        owner: "small-n-biomarker-automl-validation",
-        rxs: [
-          /within\s+\d+\s+(?:months?|years?)|(?:12|24|36|60)[- ]month|\bpod24\b/i,
-          /(?:three|five|ten|\d+)[- ]year\s+(?:recurrence|survival|progression|relapse|risk|probability)|less\s+than\s+(?:three|five|\d+)\s+years?\s+of\s+follow/i,
-        ],
-        action: "Account for pre-horizon right-censoring via inverse probability of censoring weighting (IPCW AUC, IPCW Brier Skill Score, O:E calibration); never drop censored patients or recode them as event-free (`0`).",
-        check: "Verify IPCW weighting for pre-horizon censoring and report calibration (`O/E`, `BSS > 0`).",
-      },
-    ];
-
-    function compileStudySpecificSafeguards(studyText) {
-      const raw = (studyText || "").trim();
-      if (raw.length < 20) return [];
-      const lines = raw.split(/[\n\r]+/).map(l => l.trim()).filter(Boolean);
-      const sents = [];
-      for (const ln of lines) {
-        sents.push(...ln.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean));
-      }
+    // Zero-regex, active-skill-owned study-specific safeguard compiler driven purely by NLI entailment
+    function compileNliSafeguards(nliHazards, activeSkills, mandatorySkills) {
+      if (!Array.isArray(nliHazards) || !nliHazards.length || !NEURAL || !Array.isArray(NEURAL.universal_hazards)) return [];
+      const specs = Object.fromEntries(NEURAL.universal_hazards.map(h => [h.key, h]));
+      const actSet = new Set(activeSkills || []);
+      const mandArr = Array.isArray(mandatorySkills) ? mandatorySkills : (activeSkills || []);
+      const mandSet = new Set(mandArr);
+      const gateSet = mandSet.size ? mandSet : actSet;
+      const hasMl = gateSet.has("small-n-biomarker-automl-validation");
       const hits = [];
-      const seenKeys = new Set();
-      for (const rule of STUDY_SPECIFIC_RULES) {
-        if (rule.key === "competing_risks_progression" && seenKeys.has("competing_risks_cancer_death")) continue;
-        let quote = "";
-        for (const rx of rule.rxs) {
-          for (const s of sents) {
-            const m = s.match(rx);
-            if (m) {
-              quote = s;
-              if (quote.length > 175) {
-                const st = Math.max(0, m.index - 50);
-                const en = Math.min(quote.length, m.index + m[0].length + 85);
-                quote = (st > 0 ? "…" : "") + quote.slice(st, en).trim() + (en < quote.length ? "…" : "");
-              }
+      for (const h of nliHazards) {
+        const spec = specs[h.key];
+        if (!spec) continue;
+        const owners = spec.owner_skills || [];
+        if (owners.length && !owners.some(o => gateSet.has(o))) continue;
+        let ownerLbl = owners.find(o => gateSet.has(o)) || (mandArr[0] || (activeSkills && activeSkills[0]) || "cross-domain");
+        let action = spec.action_default || "";
+        let check = spec.check_default || "";
+        if (spec.action_predictive && spec.action_descriptive) {
+          action = hasMl ? spec.action_predictive : spec.action_descriptive;
+          check = hasMl ? spec.check_predictive : spec.check_descriptive;
+        } else if (spec.action_by_domain) {
+          let chosen = null;
+          for (const sk of (mandArr.length ? mandArr : (activeSkills || []))) {
+            if (spec.action_by_domain[sk]) {
+              chosen = spec.action_by_domain[sk];
+              ownerLbl = sk;
               break;
             }
           }
-          if (quote) break;
+          action = chosen || spec.action_by_domain.default || "";
         }
-        if (quote) {
-          seenKeys.add(rule.key);
-          hits.push({ ...rule, quote });
-        }
+        let quote = String(h.quote || "").trim();
+        if (quote.length > 175) quote = quote.slice(0, 172).trim() + "…";
+        hits.push({ key: h.key, char: spec.label, owner: ownerLbl, quote, action, check });
       }
       return hits;
     }
@@ -3271,21 +3097,26 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       const activeSps = dec.posteriors.filter(p => activeSet.has(p.slug));
       const emActive = (emList || []).filter(e => e.active);
       const isRadOnc = /\b(?:radiotherap|radiation\s+oncolog|irradiat|sbrt|imrt|brachytherap|chemoradiat|dosimetr|\bdvh\b|pre-?rt|post-?rt|mid-?rt|pneumonitis|radionecrosis)\b/i.test(studyText || "");
-      const isPlasmaMethylOnly = /\b(cfdna|cell[- ]free dna|plasma)\b/i.test(studyText || "") && /\b(em[- ]seq|enzymatic methylation|methylation|wgbs|bisulfite|dmr)\b/i.test(studyText || "") && !/\b(variant|mutation|snv|mrd|minimal residual|molecular residual|tumor[- ]informed)\b/i.test(studyText || "");
-      const isSpatialProteinImg = /\b(spatial proteom|imaging mass cytometry|multiplex(?:ed)? (?:if|ihc|immunofluorescen|imaging|spatial)|codex|mibi|cycif|segmented cell coordinates)\b/i.test(studyText || "");
-      const studySafeguards = compileStudySpecificSafeguards(studyText || "");
 
-      // Separate Mandatory (evidence-confirmed) vs Supporting / Verify-If-Applicable skills
-      const isMandatorySkill = (sp) => Boolean(
-        sp.posterior >= 0.50 ||
-        (sp.text_llr || 0) >= 1.5 ||
-        (sp.schema_evidence && sp.schema_evidence.length > 0) ||
-        sp.qa_answer === true
-      );
+      // Separate Mandatory (NLI/schema confirmed) vs Supporting / Verify-If-Applicable skills
+      const hasExplicitMandatory = Array.isArray(dec.mandatory_skills);
+      const explicitMandSet = hasExplicitMandatory ? new Set(dec.mandatory_skills) : null;
+      const isMandatorySkill = (sp) => {
+        if (explicitMandSet) return explicitMandSet.has(sp.slug);
+        return Boolean(
+          sp.mandatory === true ||
+          sp.posterior >= 0.50 ||
+          (sp.text_llr || 0) >= 1.5 ||
+          (sp.schema_evidence && sp.schema_evidence.length > 0) ||
+          sp.qa_answer === true
+        );
+      };
       const mandatorySps = activeSps.filter(isMandatorySkill);
       const mandatorySet = new Set(mandatorySps.map(s => s.slug));
+      const isPlasmaMethylOnly = mandatorySet.has("liquid-biopsy-ctdna-mrd") && mandatorySet.has("epigenetics-chromatin-methylation") && !mandatorySet.has("somatic-cnv-clonal-evolution");
+      const studySafeguards = compileNliSafeguards(dec.nli_hazards || [], dec.active_skills || [], mandatorySps.map(s => s.slug));
       const engineLabel = dec.engine === "neural_bge_nli"
-        ? "Local Neural (BGE-small + DeBERTa NLI)"
+        ? "Local Neural (BGE-small + Tasksource DeBERTa-v3-base NLI)"
         : (dec.engine === "neural_bge"
           ? "Local Neural (BGE-small)"
           : (dec.engine === "llm" ? "Custom / Institutional LLM" : "Local Fast (TF-IDF)"));
@@ -3316,7 +3147,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           const tierStr = mandatorySet.has(sp.slug) ? "**Mandatory**" : "Supporting (verify)";
           let evTxt = sp.schema_evidence.length
             ? sp.schema_evidence.join("; ")
-            : `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}`;
+            : `Text LLR ${sp.text_llr >= 0 ? "+" : ""}${sp.text_llr.toFixed(2)}${sp.nli_ep !== null && sp.nli_ep !== undefined ? ` · NLI ${Math.round(sp.nli_ep * 100)}%` : ""}`;
           if (!sp.schema_evidence.length && sp.section_quote) {
             const qShort = sp.section_quote.replace(/\|/g, "/").slice(0, 72) + (sp.section_quote.length > 72 ? "…" : "");
             evTxt += ` · "${qShort}"`;
@@ -3329,7 +3160,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         secNum += 1;
         md.push(
           "",
-          `## ${secNum}. Study-Specific Compiled Safeguards (Traceable to Your Study Description)`,
+          `## ${secNum}. Study-Specific Compiled Safeguards (NLI-Verified from Your Study Description)`,
           "| Study Characteristic | Traceable Study Evidence | Mandatory Actionable Safeguard | Verification Check |",
           "| :--- | :--- | :--- | :--- |",
         );
@@ -3342,7 +3173,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         secNum += 1;
         const hasMand = s => mandatorySet.has(s);
         const steps = [];
-        const prepMods = ["somatic-cnv-clonal-evolution", "bulk-rnaseq-deg-batch-rigor", "scrna-integration-annotation", "liquid-biopsy-ctdna-mrd", "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "proteomics-mass-spec", "pathology-radiomics-ai"].filter(hasMand);
+        const prepMods = ["somatic-cnv-clonal-evolution", "bulk-rnaseq-deg-batch-rigor", "scrna-integration-annotation", "liquid-biopsy-ctdna-mrd", "spatial-transcriptomics-niche", "epigenetics-chromatin-methylation", "proteomics-mass-spec", "flow-cytometry-cytof", "pathology-radiomics-ai"].filter(hasMand);
         if (prepMods.length) steps.push(`1. **Modality-Level QC & Feature Harmonization** (${prepMods.map(s => `\`${s}\``).join(", ")}): Complete per-assay QC (panel footprint harmonization, donor-level pseudobulk aggregation, plasma/conversion QC, or batch diagnostics as applicable to your measured assays) before downstream modeling.`);
         if (hasMand("multi-omic-integration") || hasMand("small-n-biomarker-automl-validation")) {
           steps.push(`${steps.length + 1}. **Leak-Free Partitioning & Predictive Modeling** (${[hasMand("small-n-biomarker-automl-validation") ? "`small-n-biomarker-automl-validation`" : "", hasMand("multi-omic-integration") ? "`multi-omic-integration`" : ""].filter(Boolean).join(" + ")}): Lock patient- and institution-grouped nested CV splits first; fit all scalers, batch correction, missing-modality integration, and feature selection strictly inside training folds; benchmark against clinical-only and unimodal baselines.`);
@@ -3370,13 +3201,20 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             md.push(`> **Triggered by study passage:** *"${sp.section_quote.slice(0, 180)}${sp.section_quote.length > 180 ? "…" : ""}"*`);
           }
           if (sp.slug === "liquid-biopsy-ctdna-mrd" && isPlasmaMethylOnly) {
-            md.push(`> **Assay-technology tailoring (Plasma cfDNA Methylation):** Apply plasma pre-analytics, hemolysis/tube/lane QC, enzymatic/bisulfite conversion verification (\`>=99%\` lambda), technical replicate grouping, and locked external specificity threshold; somatic variant MRD / WBC-CHIP variant calling rules do not apply unless mutation tracking is added.`);
-          } else if (sp.slug === "spatial-transcriptomics-niche" && isSpatialProteinImg) {
-            md.push(`> **Assay-technology tailoring (Multiplex Spatial Protein Imaging):** Apply cell segmentation verification, tissue-field boundary/edge correction, local cell-density and tissue-area normalization, staining-batch checks, and patient-level replication; sequencing UMI/spot-deconvolution rules do not apply.`);
-          } else if (scopeNote) {
-            md.push(`> **Scope for this study — Applies:** ${scopeNote.applies} **Not required unless added:** ${scopeNote.skip}`);
+            md.push(
+              `> **Assay-technology tailoring (Plasma cfDNA Methylation):** Apply plasma pre-analytics, hemolysis/tube/lane QC, enzymatic/bisulfite conversion verification (\`>=99%\` lambda control), technical replicate grouping by participant, and a frozen discovery-cohort specificity threshold on external validation. Somatic variant-MRD / WBC-CHIP mutation calling rules are omitted because DNA mutation tracking is not active.`,
+              "",
+              "#### Hard-Stop Failure Modes (Plasma cfDNA Methylation)",
+              "1. **Unchecked pre-analytical tube/lane/hemolysis drift:** Audit plasma collection tube, sequencing lane, and conversion efficiency against case/control labels (Cramér's V) before DMR discovery.",
+              "2. **Failed methylation conversion (`<99%` unmethylated lambda control):** Exclude or flag libraries failing conversion QC before modeling.",
+              "3. **Technical replicate leakage or unfrozen specificity cutoff:** Group all technical replicates by participant inside cross-validation and lock the operating threshold (e.g., 98% specificity) strictly on the discovery cohort before external evaluation."
+            );
+          } else {
+            if (scopeNote) {
+              md.push(`> **Scope for this study — Applies:** ${scopeNote.applies} **Not required unless added:** ${scopeNote.skip}`);
+            }
+            md.push("", protoBody);
           }
-          md.push("", protoBody);
         });
       }
 
@@ -4285,7 +4123,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
     function initNeuralWorker() {
       if (!NEURAL || neuralWorker || typeof Worker === "undefined") return;
       const embModelId = NEURAL.embed_model_browser || "Xenova/bge-small-en-v1.5";
-      const nliModelId = NEURAL.nli_model_browser || "Xenova/nli-deberta-v3-xsmall";
+      const nliModelId = NEURAL.nli_model_browser || "Xenova/deberta-v3-base-tasksource-nli";
       const workerCode = `
         import { env, pipeline, AutoTokenizer, AutoModelForSequenceClassification } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.2/dist/transformers.min.js";
         env.allowLocalModels = false;
@@ -4296,7 +4134,8 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         let embedder = null;
         let nliTok = null;
         let nliModel = null;
-        let entIdx = 1;
+        let entIdx = 0;
+        let conIdx = 2;
 
         async function boot() {
           try {
@@ -4311,7 +4150,9 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             nliModel = await AutoModelForSequenceClassification.from_pretrained(${JSON.stringify(nliModelId)}, { dtype: "q8" });
             const id2 = (nliModel.config && nliModel.config.id2label) || {};
             for (const [k, v] of Object.entries(id2)) {
-              if (String(v).toLowerCase().includes("entail")) entIdx = Number(k);
+              const vl = String(v).toLowerCase();
+              if (vl === "entailment" || (vl.includes("entail") && !vl.includes("not"))) entIdx = Number(k);
+              else if (vl.includes("contradict") || vl.includes("not_entail")) conIdx = Number(k);
             }
             self.postMessage({ type: "status", stage: "nli_ready" });
           } catch (err) {
@@ -4319,7 +4160,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           }
         }
 
-        function softmaxEntail(logitsData, nRows, nCols, eIdx) {
+        function softmaxEntCon(logitsData, nRows, nCols, eIdx, cIdx) {
           const out = new Array(nRows);
           for (let r = 0; r < nRows; r++) {
             const off = r * nCols;
@@ -4330,9 +4171,23 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             }
             let sum = 0;
             for (let c = 0; c < nCols; c++) sum += Math.exp(logitsData[off + c] - mx);
-            out[r] = Math.exp(logitsData[off + eIdx] - mx) / (sum || 1);
+            const inv = 1 / (sum || 1);
+            out[r] = [Math.exp(logitsData[off + eIdx] - mx) * inv, Math.exp(logitsData[off + cIdx] - mx) * inv];
           }
           return out;
+        }
+
+        async function runNliBatched(pArr, hArr, maxLen = 420, batchSize = 20) {
+          const all = [];
+          for (let i = 0; i < pArr.length; i += batchSize) {
+            const ps = pArr.slice(i, i + batchSize);
+            const hs = hArr.slice(i, i + batchSize);
+            const inputs = nliTok(ps, { text_pair: hs, padding: true, truncation: true, max_length: maxLen });
+            const res = await nliModel(inputs);
+            const dims = res.logits.dims;
+            all.push(...softmaxEntCon(res.logits.data, dims[0], dims[1], entIdx, conIdx));
+          }
+          return all;
         }
 
         self.onmessage = async (ev) => {
@@ -4352,28 +4207,65 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             }
           } else if (msg.type === "nli") {
             if (!nliTok || !nliModel || !(msg.pairs || []).length) {
-              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores: {} });
+              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores: {}, hazards: [] });
               return;
             }
             try {
               const pairs = msg.pairs || [];
-              const prem = msg.text.slice(0, 700);
+              const prems = Array.isArray(msg.prems) && msg.prems.length ? msg.prems : [msg.text.slice(0, 2200)];
               const pArr = [];
               const hArr = [];
+              const meta = [];
               for (const item of pairs) {
-                pArr.push(prem, prem);
-                hArr.push(item.posHyp, item.negHyp);
+                const posHyps = Array.isArray(item.posHyps) && item.posHyps.length ? item.posHyps : [item.posHyp];
+                for (const pr of prems) {
+                  for (const hp of posHyps) {
+                    pArr.push(pr); hArr.push(hp); meta.push(["pos", item.slug]);
+                  }
+                  pArr.push(pr); hArr.push(item.negHyp); meta.push(["neg", item.slug]);
+                }
               }
-              const inputs = nliTok(pArr, { text_pair: hArr, padding: true, truncation: true });
-              const res = await nliModel(inputs);
-              const dims = res.logits.dims;
-              const nRows = dims[0], nCols = dims[1];
-              const entProbs = softmaxEntail(res.logits.data, nRows, nCols, entIdx);
+              const probs = await runNliBatched(pArr, hArr, 420, 20);
               const scores = {};
-              for (let i = 0; i < pairs.length; i++) {
-                scores[pairs[i].slug] = { ep: entProbs[2 * i], en: entProbs[2 * i + 1] };
+              for (const item of pairs) scores[item.slug] = { ep: 0, en: 0 };
+              for (let i = 0; i < meta.length; i++) {
+                const [kind, slug] = meta[i];
+                const evp = probs[i][0];
+                if (kind === "pos" && evp > scores[slug].ep) scores[slug].ep = evp;
+                else if (kind === "neg" && evp > scores[slug].en) scores[slug].en = evp;
               }
-              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores });
+
+              // Zero-regex sentence-level NLI hazard linking
+              const hazardsOut = [];
+              const hzSpecs = Array.isArray(msg.hazardSpecs) ? msg.hazardSpecs : [];
+              const sents = Array.isArray(msg.sents) ? msg.sents : [];
+              if (hzSpecs.length && sents.length) {
+                const hpArr = [], hhArr = [], hMeta = [];
+                for (const hz of hzSpecs) {
+                  for (const s of sents) {
+                    for (const hh of (hz.hyps || [])) {
+                      hpArr.push(s); hhArr.push(hh); hMeta.push([hz.key, s]);
+                    }
+                  }
+                }
+                const hProbs = await runNliBatched(hpArr, hhArr, 256, 24);
+                const best = {};
+                for (const hz of hzSpecs) best[hz.key] = { ep: 0, con: 1, quote: "" };
+                for (let i = 0; i < hMeta.length; i++) {
+                  const [hk, s] = hMeta[i];
+                  const [evp, cvp] = hProbs[i];
+                  if (evp > best[hk].ep) best[hk] = { ep: evp, con: cvp, quote: s };
+                }
+                const epMinH = msg.hazardEpMin ?? 0.55;
+                const conMaxH = msg.hazardConMax ?? 0.20;
+                for (const hz of hzSpecs) {
+                  const b = best[hz.key];
+                  if (b.ep >= epMinH && b.con < conMaxH && b.quote) {
+                    hazardsOut.push({ key: hz.key, entailment: b.ep, contradiction: b.con, quote: b.quote });
+                  }
+                }
+              }
+              self.postMessage({ type: "nli", reqId: msg.reqId, text: msg.text, scores, hazards: hazardsOut });
             } catch (err) {
               self.postMessage({ type: "error", stage: "nli", reqId: msg.reqId, text: msg.text, error: String(err) });
             }
@@ -4407,14 +4299,14 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             }
           } else if (msg.type === "nli" && msg.scores) {
             if (neuralNliCache.size > 40) neuralNliCache.delete(neuralNliCache.keys().next().value);
-            neuralNliCache.set(msg.text, msg.scores);
+            neuralNliCache.set(msg.text, { scores: msg.scores, hazards: msg.hazards || [] });
             if (currentEngine === "neural" && ($("study-text").value || "").trim() === msg.text) {
               updateRouting(true);
             }
           } else if (msg.type === "error") {
             console.warn("OncoSkills neural worker error:", msg.error);
             if (msg.stage === "nli" && msg.text) {
-              neuralNliCache.set(msg.text, {});
+              neuralNliCache.set(msg.text, { scores: {}, hazards: [] });
             } else {
               neuralState = "offline";
               syncEnginePill();
@@ -4428,32 +4320,57 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       }
     }
 
-    function dispatchNliForCandidates(cleanTxt, emb) {
-      if (!neuralWorker || neuralState !== "nli_ready" || !NEURAL || !emb) return;
+    function splitStudySentences(text, maxSents = 18) {
+      const out = [];
+      for (const ln of (text || "").trim().split(/\n+/)) {
+        for (const s of ln.trim().split(/(?<=[.!?])\s+/)) {
+          const st = s.trim();
+          if (st.length >= 15) out.push(st.slice(0, 320));
+        }
+      }
+      return out.length ? out.slice(0, maxSents) : [(text || "").trim().slice(0, 320)];
+    }
+
+    function dispatchNliForCandidates(cleanTxt, embBundle) {
+      if (!neuralWorker || neuralState !== "nli_ready" || !NEURAL || !embBundle) return;
       if (neuralNliCache.has(cleanTxt)) return;
-      // Score Stage-1 first to select the top 7 candidates + any skill with proto_z >= 1.4
-      const dec1 = routeStudyNeural(cleanTxt, emb, null, currentTables, currentMode, currentGrip, currentWindow);
+      // Score Stage-1 first to select top 10 candidates + any skill with p_s1 >= 0.10
+      const dec1 = routeStudyNeural(cleanTxt, embBundle, null, currentTables, currentMode, currentGrip, currentWindow);
       if (dec1.abstained && dec1.ood_reason) {
-        neuralNliCache.set(cleanTxt, {});
+        neuralNliCache.set(cleanTxt, { scores: {}, hazards: [] });
         updateRouting(true);
         return;
       }
       const ncfg = NEURAL.nli_config || { pos_template: "This study involves {topic}.", neg_template: "This study does not involve {topic}." };
       const candSet = new Set();
-      dec1.posteriors.slice(0, 7).forEach(p => candSet.add(p.slug));
-      dec1.posteriors.forEach(p => { if ((p.proto_z ?? -9) >= 1.4) candSet.add(p.slug); });
+      dec1.posteriors.slice(0, 10).forEach(p => candSet.add(p.slug));
+      dec1.posteriors.forEach(p => { if (p.posterior >= 0.10 || (p.proto_z ?? -9) >= 1.4) candSet.add(p.slug); });
       const pairs = [...candSet].map(slug => {
-        const topic = (NEURAL.skill_models[slug] && NEURAL.skill_models[slug].topic) || slug;
-        return {
-          slug,
-          posHyp: ncfg.pos_template.replace("{topic}", topic),
-          negHyp: ncfg.neg_template.replace("{topic}", topic),
-        };
+        const sdm = NEURAL.skill_models[slug] || {};
+        const topic = sdm.topic || slug;
+        const posHyps = (Array.isArray(sdm.pos_hyps) && sdm.pos_hyps.length) ? sdm.pos_hyps : [ncfg.pos_template.replace("{topic}", topic)];
+        const negHyp = sdm.neg_hyp || ncfg.neg_template.replace("{topic}", topic);
+        return { slug, posHyps, negHyp };
       });
+      const prems = cleanTxt.length > 2200
+        ? [cleanTxt.slice(0, 2200), cleanTxt.slice(1800, 4000)].filter(p => p.length > 80)
+        : [cleanTxt.slice(0, 2200)];
+      const hazardSpecs = (NEURAL.universal_hazards || []).map(h => ({ key: h.key, hyps: h.hyps }));
+      const sents = splitStudySentences(cleanTxt, 18);
       if (pairs.length) {
-        neuralWorker.postMessage({ type: "nli", reqId: ++neuralReqSeq, text: cleanTxt, pairs });
+        neuralWorker.postMessage({
+          type: "nli",
+          reqId: ++neuralReqSeq,
+          text: cleanTxt,
+          pairs,
+          prems,
+          hazardSpecs,
+          sents,
+          hazardEpMin: ncfg.hazard_ep_min ?? 0.55,
+          hazardConMax: ncfg.hazard_con_max ?? 0.20,
+        });
       } else {
-        neuralNliCache.set(cleanTxt, {});
+        neuralNliCache.set(cleanTxt, { scores: {}, hazards: [] });
         updateRouting(true);
       }
     }
@@ -4616,9 +4533,13 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
         const { primary } = partitionActiveSkills(dec, text);
         const activeSlugs = primary.map(p => p.slug);
         const activeSet = new Set(activeSlugs);
+        const mandatorySlugs = Array.isArray(dec.mandatory_skills)
+          ? dec.mandatory_skills.filter(s => activeSet.has(s))
+          : undefined;
         const decForBundle = {
           ...dec,
           active_skills: activeSlugs,
+          ...(mandatorySlugs ? { mandatory_skills: mandatorySlugs } : {}),
           posteriors: dec.posteriors.map(p => ({ ...p, active: activeSet.has(p.slug) })),
         };
         lastRealized = compileRealization(decForBundle, em, text);
