@@ -2,8 +2,8 @@
   "release": "v2026.Q4",
   "license": "Apache-2.0 (code/weights) / CC-BY-4.0 (derived open-access literature metadata & benchmark traces)",
   "phi_status": "ZERO PHI \u2014 derived exclusively from public PMC full-text articles, public cBioPortal/GEO cohorts, and synthetic benchmarks.",
-  "total_bytes": 13321458,
-  "total_size_human": "12.70 MB",
+  "total_bytes": 13354211,
+  "total_size_human": "12.74 MB",
   "artifacts": [
     {
       "filename": "tierB_gpt_oss_120b_12813.jsonl.gz",
@@ -14,7 +14,7 @@
       "records": "12,813 manuscripts",
       "bytes": 1489250,
       "size_human": "1.42 MB",
-      "sha256": "2527bcb91b9d4538fd189b554c59dc4eb1fbb748e1a59bda47588344a317a4c2",
+      "sha256": "32d57cc66cf9e6252b2c55b716bc43241d402b98063b29027a05df61b70b5bd0",
       "description": "Structured JSONL methodology schemas (study setting, organism, cancer type, modalities, open-vocabulary software tools, statistical rigor indicators) extracted across all 12,813 flagship cancer manuscripts (21 journals, 2010\u20132026)."
     },
     {
@@ -50,7 +50,7 @@
       "records": "17 skills + 5 emerging",
       "bytes": 118939,
       "size_human": "116.2 KB",
-      "sha256": "cdc25c4de3ce1772fa82aac6da8a2e745e7e434f1861770568f199672ef67aca",
+      "sha256": "aed1c9e6fbd4d799144220ad583041fc44a4110501dcde6bee391e96164477ee",
       "description": "Exact JSON artifacts powering oncoskills CLI, MCP, and browser-local portal: recency-weighted Beta-Binomial priors, 384-d neural LLR weights + OOD SVD manifold, and quarterly Beta-Binomial emergence counts."
     },
     {
@@ -62,7 +62,7 @@
       "records": "200 papers \u00d7 3 models",
       "bytes": 106870,
       "size_human": "104.4 KB",
-      "sha256": "d05cbb2a91be371012d3dfc9e2b9ef23a0bd484c26cb9b894ea24dc16e8e5ec1",
+      "sha256": "c86e3d738bde70d1064952e97d8702c8998b72808eb6e67cfb53c7c9c15bde28",
       "description": "Full per-paper JSONL re-extractions and inter-model kappa/Spearman summary across 200 stratified flagship manuscripts comparing openai/gpt-oss-120b against two independent commercial frontier models."
     },
     {
@@ -74,7 +74,7 @@
       "records": "200 candidates (167 complete)",
       "bytes": 54198,
       "size_human": "52.9 KB",
-      "sha256": "885c2ac7e4f7e6cd9e923503407e64c7babecfec3d630d8d4fe9d9cfa9e91701",
+      "sha256": "60ec873c21e02ad9245c028b53f258d953e4a0b3d08ba24a2116564c0ce4a161",
       "description": "Structured feasibility scores, verdicts (conditional vs. rejected invalid), biophysical bottlenecks, and mathematical adaptation specs across 200 stratified cross-modality transfer hypotheses (167 complete)."
     },
     {
@@ -86,7 +86,7 @@
       "records": "40 JSON trace files",
       "bytes": 1347040,
       "size_human": "1.28 MB",
-      "sha256": "ba4ffba34670015da382d8a97ac548ea3cb569fda6184967e9ba53fe8007b045",
+      "sha256": "935fb713ae9c51d72dc1d9eee6d51e4dc39266c450ba6cfce5b6b7ff6f67bdfa",
       "description": "Complete raw JSON responses, generated code, execution verdicts, and token-cost logs for all blinded 100-paper 2\u00d72\u00d73 ablations, OncoGuard-15, OncoGuard-Hard, 324-run 1\u201310 agent scaling study, and 40 live real-patient cohort runs."
     },
     {
@@ -98,8 +98,20 @@
       "records": "11 validation JSONs",
       "bytes": 25927,
       "size_human": "25.3 KB",
-      "sha256": "94cbaa2ccc11441e5c6c23dbe3bc77fa9e6e6b354021b05baf591f9ccbce736f",
+      "sha256": "7f17bbbfee63dd7cacb3a4f81394136f8ac1e0d0bafd9132c375ed2c3c4b9a93",
       "description": "Machine-readable JSON outputs for the 9-model Bayesian ablation, 2023\u20132026 forward temporal holdout (49,616 decisions), dataset-clustered GEE/permutation audits, LOCO/LOTO robustness, K=25 saturation, 2,590-patient cohorts, and GSE157103 non-oncology transfer."
+    },
+    {
+      "filename": "natcomm_100_peer_review_benchmark.tar.gz",
+      "url": "open_data/natcomm_100_peer_review_benchmark.tar.gz",
+      "title": "Independent 100-Paper Nature Communications Open Peer Review Benchmark",
+      "category": "Validation & Source Summaries",
+      "compute_source": "CC-BY Nature Communications Peer Review PDFs (0% training overlap)",
+      "records": "100 papers (800 decisions)",
+      "bytes": 32753,
+      "size_human": "32.0 KB",
+      "sha256": "59fffc51d4328f0d223b1a324f39091d1666a35245bd7d67afed162dc5ae61ac",
+      "description": "Strictly blinded pre-submission external validation across 100 recent Nature Communications oncology open peer-review files (2023\u20132025, 0% journal/PMCID overlap): DOIs, CC-BY PDF URLs, verbatim Round-1 referee critique quotes, per-family AUROCs, and paper-clustered bootstrap statistics."
     }
   ]
 }
