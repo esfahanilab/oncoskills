@@ -1,0 +1,125 @@
+{
+  "n_full_pdfs_total": 200,
+  "n_full_pdfs_ok": 200,
+  "n_paired_in_12813": 178,
+  "n_disjoint_from_12813": 22,
+  "journals_all_200": {
+    "Cell": 67,
+    "Nature Methods": 67,
+    "Nature Biotechnology": 66
+  },
+  "journals_paired_178": {
+    "Cell": 56,
+    "Nature Methods": 62,
+    "Nature Biotechnology": 60
+  },
+  "median_chars": {
+    "pmc_xml_methods_9k_cap": 9000,
+    "full_pdf_methods_uncapped": 30851,
+    "full_pdf_body_no_refs": 74725
+  },
+  "rigor_truncation_audit": {
+    "multiple_testing_fdr": {
+      "pct_tierA_9k_xml": 22.47,
+      "pct_tierB_120b_3600": 32.58,
+      "pct_tierA_full_pdf_methods": 44.38,
+      "pct_tierA_full_pdf_body": 52.25,
+      "recall_9k_vs_full_pdf_methods_pct": 44.3,
+      "recall_9k_vs_full_pdf_body_pct": 43.01,
+      "agree_120b_vs_full_pdf_body_pct": 64.61,
+      "n_120b_only": 14,
+      "n_full_pdf_only": 49,
+      "mcnemar_p_120b_vs_full_pdf": 1.1123023000449022e-05,
+      "n_added_by_uncapped_pdf_methods_over_9k": 44,
+      "n_in_9k_xml_not_pdf_methods": 5
+    },
+    "batch_correction": {
+      "pct_tierA_9k_xml": 8.99,
+      "pct_tierB_120b_3600": 7.87,
+      "pct_tierA_full_pdf_methods": 18.54,
+      "pct_tierA_full_pdf_body": 23.6,
+      "recall_9k_vs_full_pdf_methods_pct": 45.45,
+      "recall_9k_vs_full_pdf_body_pct": 38.1,
+      "agree_120b_vs_full_pdf_body_pct": 82.02,
+      "n_120b_only": 2,
+      "n_full_pdf_only": 30,
+      "mcnemar_p_120b_vs_full_pdf": 2.4633482098579407e-07,
+      "n_added_by_uncapped_pdf_methods_over_9k": 18,
+      "n_in_9k_xml_not_pdf_methods": 1
+    },
+    "cross_validation": {
+      "pct_tierA_9k_xml": 1.69,
+      "pct_tierB_120b_3600": 8.43,
+      "pct_tierA_full_pdf_methods": 8.43,
+      "pct_tierA_full_pdf_body": 10.67,
+      "recall_9k_vs_full_pdf_methods_pct": 20.0,
+      "recall_9k_vs_full_pdf_body_pct": 15.79,
+      "agree_120b_vs_full_pdf_body_pct": 87.64,
+      "n_120b_only": 9,
+      "n_full_pdf_only": 13,
+      "mcnemar_p_120b_vs_full_pdf": 0.5234670639038086,
+      "n_added_by_uncapped_pdf_methods_over_9k": 12,
+      "n_in_9k_xml_not_pdf_methods": 0
+    },
+    "external_validation": {
+      "pct_tierA_9k_xml": 2.81,
+      "pct_tierB_120b_3600": 53.93,
+      "pct_tierA_full_pdf_methods": 3.93,
+      "pct_tierA_full_pdf_body": 11.8,
+      "recall_9k_vs_full_pdf_methods_pct": 14.29,
+      "recall_9k_vs_full_pdf_body_pct": 23.81,
+      "agree_120b_vs_full_pdf_body_pct": 45.51,
+      "n_120b_only": 86,
+      "n_full_pdf_only": 11,
+      "mcnemar_p_120b_vs_full_pdf": 1.4342435250828832e-15,
+      "n_added_by_uncapped_pdf_methods_over_9k": 6,
+      "n_in_9k_xml_not_pdf_methods": 4
+    },
+    "ph_or_competing_risks": {
+      "pct_tierA_9k_xml": 0.56,
+      "pct_tierB_120b_3600": 5.06,
+      "pct_tierA_full_pdf_methods": 0.56,
+      "pct_tierA_full_pdf_body": 0.56,
+      "recall_9k_vs_full_pdf_methods_pct": 100.0,
+      "recall_9k_vs_full_pdf_body_pct": 100.0,
+      "agree_120b_vs_full_pdf_body_pct": 95.51,
+      "n_120b_only": 8,
+      "n_full_pdf_only": 0,
+      "mcnemar_p_120b_vs_full_pdf": 0.0078125,
+      "n_added_by_uncapped_pdf_methods_over_9k": 0,
+      "n_in_9k_xml_not_pdf_methods": 0
+    },
+    "code_or_data_avail": {
+      "pct_tierA_9k_xml": 39.89,
+      "pct_tierB_120b_3600": 58.43,
+      "pct_tierA_full_pdf_methods": 71.35,
+      "pct_tierA_full_pdf_body": 79.21,
+      "recall_9k_vs_full_pdf_methods_pct": 54.33,
+      "recall_9k_vs_full_pdf_body_pct": 50.35,
+      "agree_120b_vs_full_pdf_body_pct": 62.36,
+      "n_120b_only": 15,
+      "n_full_pdf_only": 52,
+      "mcnemar_p_120b_vs_full_pdf": 6.4590727912378805e-06,
+      "n_added_by_uncapped_pdf_methods_over_9k": 58,
+      "n_in_9k_xml_not_pdf_methods": 2
+    }
+  },
+  "rank_correlations": {
+    "spearman_9k_vs_full_pdf_methods": 0.9429,
+    "spearman_9k_vs_full_pdf_body": 1.0,
+    "spearman_120b_3600_vs_full_pdf_body": 0.7143
+  },
+  "modality_software_recall_9k_vs_fullpdf": {
+    "modality_vs_pdf_methods_pct": 57.8,
+    "modality_vs_pdf_body_pct": 49.09,
+    "software_vs_pdf_methods_pct": 40.6,
+    "software_vs_pdf_body_pct": 37.81
+  },
+  "embedding_alignment_cosine": {
+    "abstract_vs_full_methods_mean": 0.8764,
+    "abstract_vs_full_body_mean": 0.919,
+    "full_methods_vs_full_body_mean": 0.9796
+  },
+  "npz_file": "fullpdf_200_bge_embeddings_fp16.npz",
+  "npz_sha256": "afd739761d1a303a977df76e3755077d7e44250fb4406462fcf319d429771aee"
+}

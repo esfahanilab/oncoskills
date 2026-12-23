@@ -2,8 +2,8 @@
   "release": "v2026.Q4",
   "license": "Apache-2.0 (code/weights) / CC-BY-4.0 (derived open-access literature metadata & benchmark traces)",
   "phi_status": "ZERO PHI \u2014 derived exclusively from public PMC full-text articles, public cBioPortal/GEO cohorts, and synthetic benchmarks.",
-  "total_bytes": 13629634,
-  "total_size_human": "13.00 MB",
+  "total_bytes": 14076966,
+  "total_size_human": "13.42 MB",
   "artifacts": [
     {
       "filename": "tierB_gpt_oss_120b_12813.jsonl.gz",
@@ -112,6 +112,30 @@
       "size_human": "301.0 KB",
       "sha256": "3f288f2947dbb02bc921a8d04afcbe66a6ca4a7ac51ecf8aadc4bc76145e6d23",
       "description": "Strictly blinded external validation across 500 oncology open peer-review files (0% training overlap), 118 bioRxiv/medRxiv v1 pairs, 55 arXiv v1 + 39 bioRxiv/medRxiv v1 full-text lacking-skill audits (N=94), verbatim Round-1 quotes, and 2D UMAP coordinates + skill-overlap counts for all 12,813 training papers."
+    },
+    {
+      "filename": "fullpdf_200_bge_embeddings_fp16.npz",
+      "url": "open_data/fullpdf_200_bge_embeddings_fp16.npz",
+      "title": "200 Full-Paper Multi-View BGE-small-en-v1.5 Embeddings (Cell, Nat. Methods, Nat. Biotechnol.)",
+      "category": "Embeddings & Router Weights",
+      "compute_source": "BAAI/bge-small-en-v1.5 (3 \u00d7 200 \u00d7 384 float16 NPZ)",
+      "records": "200 full PDFs (3 views: Abstract, Full Methods, Full Body)",
+      "description": "Three aligned L2-normalized 384-dimensional float16 embedding matrices (Title+Abstract, uncapped full STAR/Online Methods [median 30.9k chars], and full-body excluding References [median 74.7k chars]) across 200 flagship oncology PDFs (67 Cell, 67 Nature Methods, 66 Nature Biotechnology) with DOI/PMID/PMCID/journal/year/page metadata (zero copyrighted text redistributed).",
+      "bytes": 442965,
+      "size_human": "432.6 KB",
+      "sha256": "afd739761d1a303a977df76e3755077d7e44250fb4406462fcf319d429771aee"
+    },
+    {
+      "filename": "fullpdf_200_truncation_audit.json",
+      "url": "open_data/fullpdf_200_truncation_audit.json",
+      "title": "Full-PDF (75k-char) vs. Truncated-Excerpt (3.6k/9k) Sensitivity Audit",
+      "category": "Validation & Source Summaries",
+      "compute_source": "N=178 paired flagship PDFs (Cell, Nat. Methods, Nat. Biotechnol.)",
+      "records": "178 paired papers \u00d7 6 rigor indicators",
+      "description": "Truncation sensitivity audit comparing 9k-char PMC XML and 3.6k-char gpt-oss-120b extractions against uncapped 31k-char STAR/Online Methods and 75k-char full-PDF text (Spearman rho=1.0000 across the 6 rigor practices; cosine alignment Abs<->FullBody 0.919).",
+      "bytes": 4367,
+      "size_human": "4.3 KB",
+      "sha256": "65b71b6518bc6fdece64d6094b20f1d6e092000ff27d29d89e79dae5988f18b4"
     }
   ]
 }
