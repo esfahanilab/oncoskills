@@ -1888,7 +1888,7 @@
           <strong>MCP (Model Context Protocol)</strong> is an open standard, like USB-C for AI tools, that lets agents such as Claude, Cursor, Gemini CLI, and Codex look up OncoSkills directly instead of making you download and paste files by hand. Your agent pulls the right statistical protocol and runs local preflight checks automatically before writing or running analysis code.
         </p>
         <div style="background:#FFFFFF;border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;text-align:center;">
-          <img src="mcp_cartoon.png" alt="Three-panel cartoon: (1) Ask your AI agent to validate a cfDNA classifier, (2) It consults OncoSkills via MCP, (3) Review the analysis plan locking the cutoff before testing on SU2C" style="width:100%;max-width:940px;height:auto;display:block;margin:0 auto;" />
+          <img src="mcp_cartoon.png" alt="Three-panel cartoon: (1) Ask your AI agent to validate a cfDNA classifier, (2) It consults OncoSkills via MCP, (3) Review the analysis plan locking the cutoff before external validation" style="width:100%;max-width:940px;height:auto;display:block;margin:0 auto;" />
         </div>
       </div>
 
@@ -5441,7 +5441,6 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
     const pillBox = $("preset-pills");
     const SHORT_LABELS = {
       reproduce_fig1b: "Reproduce Fig. 1b",
-      cfdna_emseq: "cfDNA EM-seq",
       melanoma_scrna: "Melanoma scRNA",
       radonc_competing: "RadOnc survival",
       imbalanced_ml: "Early mortality",
@@ -5449,7 +5448,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       spatial_proteomics_fm: "Spatial proteomics",
       custom: "Blank",
     };
-    const PRESET_ORDER = ["reproduce_fig1b", "cfdna_emseq", "melanoma_scrna", "radonc_competing", "imbalanced_ml", "ctdna_mrd", "spatial_proteomics_fm", "custom"];
+    const PRESET_ORDER = ["melanoma_scrna", "reproduce_fig1b", "radonc_competing", "imbalanced_ml", "ctdna_mrd", "spatial_proteomics_fm", "custom"];
     function syncPresetPills() {
       pillBox.innerHTML = PRESET_ORDER.map(id => {
         const p = BUNDLE.presets.find(x => x.id === id);
@@ -5910,7 +5909,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
     syncEnginePill();
     if (currentEngine === "neural") initNeuralWorker();
     const initPreset = new URLSearchParams(location.search).get("preset");
-    sel.value = (initPreset && BUNDLE.presets.some(p => p.id === initPreset)) ? initPreset : "cfdna_emseq";
+    sel.value = (initPreset && BUNDLE.presets.some(p => p.id === initPreset)) ? initPreset : "melanoma_scrna";
     sel.onchange();
     const initHash = (location.hash || "").replace(/^#/, "");
     if (initHash && $(`view-${initHash}`)) switchView(initHash, false);
