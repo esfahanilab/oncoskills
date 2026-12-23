@@ -181,8 +181,13 @@ def compile_nli_safeguards(
         return []
     specs = {hz["key"]: hz for hz in json.loads(neural_path.read_text(encoding="utf-8")).get("universal_hazards", [])}
     act_set = set(active_skills or [])
-    mand_set = set(mandatory_skills if mandatory_skills is not None else active_skills or [])
-    gate_set = mand_set if mand_set else act_set
+    if mandatory_skills is not None:
+        mand_set = set(mandatory_skills)
+        if not mand_set:
+            return []
+        gate_set = mand_set
+    else:
+        gate_set = act_set
     has_ml = "small-n-biomarker-automl-validation" in gate_set
 
     hits: List[Dict[str, str]] = []

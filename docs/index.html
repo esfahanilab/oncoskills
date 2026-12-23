@@ -3062,9 +3062,11 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       if (!Array.isArray(nliHazards) || !nliHazards.length || !NEURAL || !Array.isArray(NEURAL.universal_hazards)) return [];
       const specs = Object.fromEntries(NEURAL.universal_hazards.map(h => [h.key, h]));
       const actSet = new Set(activeSkills || []);
-      const mandArr = Array.isArray(mandatorySkills) ? mandatorySkills : (activeSkills || []);
+      const hasExplicitMand = Array.isArray(mandatorySkills);
+      const mandArr = hasExplicitMand ? mandatorySkills : (activeSkills || []);
       const mandSet = new Set(mandArr);
-      const gateSet = mandSet.size ? mandSet : actSet;
+      if (hasExplicitMand && !mandSet.size) return [];
+      const gateSet = hasExplicitMand ? mandSet : actSet;
       const hasMl = gateSet.has("small-n-biomarker-automl-validation");
       const hits = [];
       for (const h of nliHazards) {
@@ -3200,7 +3202,13 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
       }
 
       secNum += 1;
-      md.push("", `## ${secNum}. Mandatory Guardrail Protocols (Substantive Executable Rules)`);
+      const protoHdr = (activeSps.length && !mandatorySps.length)
+        ? `## ${secNum}. Guardrail Protocols (Supporting Candidates — Verify Applicability)`
+        : `## ${secNum}. Mandatory Guardrail Protocols (Substantive Executable Rules)`;
+      md.push("", protoHdr);
+      if (activeSps.length && !mandatorySps.length && dec.engine === "neural_bge_nli") {
+        md.push("> **Verification notice:** Stage-1 BGE retrieved the supporting candidate(s) above, but none exceeded the Stage-2 NLI mandatory confirmation threshold ($P_{\\text{entail}} \\ge 60\\%$). Review the supporting protocols below, attach local CSV headers, or confirm via clarifying Q&A if applicable.");
+      }
       if (!activeSps.length) {
         md.push("No canonical Core/Transfer OncoSkills activated for this prompt. Verify study scope or lower certainty threshold.");
       } else {
@@ -4357,11 +4365,28 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
               if (!hProbs) return;
               const epMinH = msg.hazardEpMin ?? 0.55;
               const conMaxH = msg.hazardConMax ?? 0.20;
-              const fired = [];
+              let fired = [];
               for (let i = 0; i < hzSpecs.length; i++) {
                 const [evp, cvp] = hProbs[i];
                 if (evp >= epMinH && cvp < conMaxH) {
                   fired.push({ hz: hzSpecs[i], ep: evp, con: cvp });
+                }
+              }
+              if (fired.length) {
+                // Contrast exclusion check (e.g., composite PFS/OS vs competing mortality)
+                const exP = [], exH = [], exIdx = [];
+                for (let idx = 0; idx < fired.length; idx++) {
+                  const ehs = fired[idx].hz.excludeHyps || [];
+                  for (const eh of ehs) { exP.push(prem); exH.push(eh); exIdx.push(idx); }
+                }
+                if (exP.length) {
+                  const exProbs = await runNliNoPad(exP, exH, 256, msg.reqId, msg.text, "hazards");
+                  if (!exProbs) return;
+                  const suppressed = new Set();
+                  for (let j = 0; j < exIdx.length; j++) {
+                    if (exProbs[j][0] >= 0.50 && exProbs[j][1] < 0.25) suppressed.add(exIdx[j]);
+                  }
+                  fired = fired.filter((_, idx) => !suppressed.has(idx));
                 }
               }
               const hazardsOut = [];
@@ -4375,15 +4400,28 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
                   }
                 }
                 for (const f of fired) {
-                  let bestQuote = sents[0];
-                  if (sentEmbs.length && Array.isArray(f.hz.hypEmbs) && f.hz.hypEmbs.length) {
-                    let bestSim = -99;
-                    for (let si = 0; si < sents.length; si++) {
+                  let scoredS = sents.map((s, si) => {
+                    let sim = -99;
+                    if (sentEmbs.length && Array.isArray(f.hz.hypEmbs) && f.hz.hypEmbs.length) {
                       for (const he of f.hz.hypEmbs) {
-                        const sim = dotVecW(sentEmbs[si], he);
-                        if (sim > bestSim) { bestSim = sim; bestQuote = sents[si]; }
+                        const v = dotVecW(sentEmbs[si], he);
+                        if (v > sim) sim = v;
                       }
                     }
+                    return { sim, s };
+                  });
+                  scoredS.sort((a, b) => b.sim - a.sim);
+                  let bestQuote = scoredS.length ? scoredS[0].s : sents[0];
+                  if (f.hz.verifyQuote && scoredS.length) {
+                    const candsQ = scoredS.slice(0, 2).map(x => x.s);
+                    const qProbs = await runNliNoPad(candsQ, candsQ.map(() => f.hz.hyps[0]), 160, msg.reqId, msg.text, "hazards");
+                    if (!qProbs) return;
+                    let bestIdx = 0;
+                    for (let qi = 1; qi < qProbs.length; qi++) {
+                      if (qProbs[qi][0] > qProbs[bestIdx][0]) bestIdx = qi;
+                    }
+                    if (qProbs[bestIdx][0] < 0.58 || qProbs[bestIdx][1] >= 0.25) continue;
+                    bestQuote = candsQ[bestIdx];
                   }
                   hazardsOut.push({ key: f.hz.key, entailment: f.ep, contradiction: f.con, quote: bestQuote });
                 }
@@ -4439,11 +4477,17 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             let ownedHazards = [];
             if (embBundle) {
               const decMid = routeStudyNeural(msg.text, embBundle, { scores: msg.scores, hazards: [] }, currentTables, currentMode, currentGrip, currentWindow);
-              if (!decMid.abstained) {
+              if (!decMid.abstained && (decMid.mandatory_skills || []).length > 0) {
                 const mandSet = new Set(decMid.mandatory_skills || []);
                 ownedHazards = (NEURAL.universal_hazards || [])
                   .filter(h => !h.owner_skills || !h.owner_skills.length || h.owner_skills.some(o => mandSet.has(o)))
-                  .map(h => ({ key: h.key, hyps: h.hyps, hypEmbs: h.hyp_embs || [] }));
+                  .map(h => ({
+                    key: h.key,
+                    hyps: h.hyps,
+                    hypEmbs: h.hyp_embs || [],
+                    excludeHyps: h.exclude_hyps || [],
+                    verifyQuote: Boolean(h.verify_quote),
+                  }));
               }
             }
             const hasMore = ownedHazards.length > 0 && curTxt === msg.text && !neuralNliBypass.has(msg.text);

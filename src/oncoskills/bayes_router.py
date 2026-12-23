@@ -666,6 +666,8 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         con_max = float(ncfg.get("hazard_con_max", 0.20))
 
         mand_set = set(mandatory_skills) if mandatory_skills is not None else None
+        if mand_set is not None and not mand_set:
+            return []
         prem = (text or "").strip()[:2200]
         p_arr, h_arr, h_specs = [], [], []
         for hz in hazards:
@@ -696,6 +698,25 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
         if not fired:
             return []
 
+        # Contrast exclusion check (e.g., composite PFS/OS vs competing mortality)
+        ex_p, ex_h, ex_idx = [], [], []
+        for idx, (hz, _, _) in enumerate(fired):
+            for eh in hz.get("exclude_hyps") or []:
+                ex_p.append(prem)
+                ex_h.append(eh)
+                ex_idx.append(idx)
+        suppressed = set()
+        if ex_p:
+            with torch.no_grad():
+                enc = self._nli_tok(ex_p, ex_h, padding=True, truncation=True, max_length=256, return_tensors="pt")
+                enc = {k: v.to(self._device) for k, v in enc.items()}
+                for idx, pr in zip(ex_idx, F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist()):
+                    if float(pr[ent_idx]) >= 0.50 and float(pr[con_idx]) < 0.25:
+                        suppressed.add(idx)
+            fired = [x for i, x in enumerate(fired) if i not in suppressed]
+        if not fired:
+            return []
+
         sents = self._split_sentences(text)
         sent_embs = self._embed_texts(sents)
         dot = lambda a, b: sum(x * y for x, y in zip(a, b))
@@ -705,14 +726,22 @@ class NeuralEmpiricalBayesRouter(EmpiricalBayesRouter):
             hyp_embs = hz.get("hyp_embs")
             if not hyp_embs:
                 hyp_embs = self._embed_texts(hz.get("hyps") or [])
-            best_sim = -99.0
-            best_quote = sents[0] if sents else prem[:175]
-            for s, se in zip(sents, sent_embs):
-                for he in hyp_embs:
-                    sim = dot(se, he)
-                    if sim > best_sim:
-                        best_sim = sim
-                        best_quote = s
+            scored_s = sorted(
+                [(max(dot(se, he) for he in hyp_embs), s) for s, se in zip(sents, sent_embs)],
+                key=lambda x: x[0],
+                reverse=True,
+            )
+            best_quote = scored_s[0][1] if scored_s else prem[:175]
+            if hz.get("verify_quote") and scored_s:
+                cand_quotes = [s for _, s in scored_s[:2]]
+                with torch.no_grad():
+                    enc = self._nli_tok(cand_quotes, [hz["hyps"][0]] * len(cand_quotes), padding=True, truncation=True, max_length=160, return_tensors="pt")
+                    enc = {k: v.to(self._device) for k, v in enc.items()}
+                    qprs = F.softmax(self._nli_model(**enc).logits, dim=-1).cpu().tolist()
+                best_q = max(zip(qprs, cand_quotes), key=lambda x: float(x[0][ent_idx]))
+                if float(best_q[0][ent_idx]) < 0.58 or float(best_q[0][con_idx]) >= 0.25:
+                    continue
+                best_quote = best_q[1]
             out.append({
                 "key": hz["key"],
                 "entailment": round(ev, 4),
