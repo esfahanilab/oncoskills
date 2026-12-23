@@ -1,0 +1,465 @@
+{
+  "n_full_pdfs_catalog": 700,
+  "n_full_pdfs_ok": 679,
+  "n_paired_in_12813": 616,
+  "n_disjoint_from_12813": 63,
+  "tiers_all": {
+    "Clinical": 299,
+    "Translational": 180,
+    "Basic/Methods": 200
+  },
+  "tiers_paired": {
+    "Clinical": 274,
+    "Translational": 164,
+    "Basic/Methods": 178
+  },
+  "journals_all": {
+    "Journal of Clinical Oncology": 141,
+    "The Lancet": 28,
+    "The Lancet Oncology": 110,
+    "The New England Journal of Medicine": 20,
+    "Nature Medicine": 106,
+    "Cancer Cell": 74,
+    "Cell": 67,
+    "Nature Methods": 67,
+    "Nature Biotechnology": 66
+  },
+  "journals_paired": {
+    "Journal of Clinical Oncology": 118,
+    "The Lancet": 28,
+    "The Lancet Oncology": 108,
+    "The New England Journal of Medicine": 20,
+    "Nature Medicine": 98,
+    "Cancer Cell": 66,
+    "Cell": 56,
+    "Nature Methods": 62,
+    "Nature Biotechnology": 60
+  },
+  "median_chars_all": {
+    "full_pdf_methods_uncapped": 16695,
+    "full_pdf_body_no_refs": 59204
+  },
+  "median_chars_paired": {
+    "pmc_xml_methods_9k_cap": 9000,
+    "full_pdf_methods_uncapped": 16703,
+    "full_pdf_body_no_refs": 59550
+  },
+  "rigor_truncation_audit": {
+    "multiple_testing_fdr": {
+      "pct_tierA_9k_xml": 13.8,
+      "pct_tierB_120b_3600": 18.99,
+      "pct_tierA_full_pdf_methods": 24.68,
+      "pct_tierA_full_pdf_body": 30.36,
+      "recall_9k_vs_full_pdf_methods_pct": 46.71,
+      "recall_9k_vs_full_pdf_body_pct": 44.92,
+      "agree_120b_vs_full_pdf_body_pct": 80.84,
+      "n_120b_only": 24,
+      "n_full_pdf_only": 94,
+      "mcnemar_p_120b_vs_full_pdf": 5.560432964003839e-11
+    },
+    "batch_correction": {
+      "pct_tierA_9k_xml": 5.19,
+      "pct_tierB_120b_3600": 4.55,
+      "pct_tierA_full_pdf_methods": 9.42,
+      "pct_tierA_full_pdf_body": 12.66,
+      "recall_9k_vs_full_pdf_methods_pct": 46.55,
+      "recall_9k_vs_full_pdf_body_pct": 39.74,
+      "agree_120b_vs_full_pdf_body_pct": 89.61,
+      "n_120b_only": 7,
+      "n_full_pdf_only": 57,
+      "mcnemar_p_120b_vs_full_pdf": 7.638141345540223e-11
+    },
+    "cross_validation": {
+      "pct_tierA_9k_xml": 1.95,
+      "pct_tierB_120b_3600": 4.87,
+      "pct_tierA_full_pdf_methods": 4.87,
+      "pct_tierA_full_pdf_body": 6.33,
+      "recall_9k_vs_full_pdf_methods_pct": 36.67,
+      "recall_9k_vs_full_pdf_body_pct": 30.77,
+      "agree_120b_vs_full_pdf_body_pct": 93.67,
+      "n_120b_only": 15,
+      "n_full_pdf_only": 24,
+      "mcnemar_p_120b_vs_full_pdf": 0.19959086691960698
+    },
+    "external_validation": {
+      "pct_tierA_9k_xml": 5.36,
+      "pct_tierB_120b_3600": 28.41,
+      "pct_tierA_full_pdf_methods": 5.52,
+      "pct_tierA_full_pdf_body": 12.82,
+      "recall_9k_vs_full_pdf_methods_pct": 64.71,
+      "recall_9k_vs_full_pdf_body_pct": 41.77,
+      "agree_120b_vs_full_pdf_body_pct": 74.03,
+      "n_120b_only": 128,
+      "n_full_pdf_only": 32,
+      "mcnemar_p_120b_vs_full_pdf": 8.421971423627091e-15
+    },
+    "ph_or_competing_risks": {
+      "pct_tierA_9k_xml": 9.9,
+      "pct_tierB_120b_3600": 26.79,
+      "pct_tierA_full_pdf_methods": 12.34,
+      "pct_tierA_full_pdf_body": 14.94,
+      "recall_9k_vs_full_pdf_methods_pct": 75.0,
+      "recall_9k_vs_full_pdf_body_pct": 66.3,
+      "agree_120b_vs_full_pdf_body_pct": 80.03,
+      "n_120b_only": 98,
+      "n_full_pdf_only": 25,
+      "mcnemar_p_120b_vs_full_pdf": 2.0789169979429998e-11
+    },
+    "code_or_data_avail": {
+      "pct_tierA_9k_xml": 22.73,
+      "pct_tierB_120b_3600": 47.08,
+      "pct_tierA_full_pdf_methods": 38.8,
+      "pct_tierA_full_pdf_body": 49.19,
+      "recall_9k_vs_full_pdf_methods_pct": 48.54,
+      "recall_9k_vs_full_pdf_body_pct": 46.2,
+      "agree_120b_vs_full_pdf_body_pct": 45.62,
+      "n_120b_only": 161,
+      "n_full_pdf_only": 174,
+      "mcnemar_p_120b_vs_full_pdf": 0.5121224968577499
+    }
+  },
+  "rank_correlations": {
+    "spearman_9k_vs_full_pdf_methods": 0.9429,
+    "spearman_9k_vs_full_pdf_body": 1.0,
+    "spearman_120b_3600_vs_full_pdf_body": 0.7143
+  },
+  "rigor_by_tier": {
+    "Clinical": {
+      "n_paired": 274,
+      "median_pdf_methods_chars": 8842,
+      "median_pdf_body_chars": 44141,
+      "rigor": {
+        "multiple_testing_fdr": {
+          "pct_tierA_9k_xml": 5.47,
+          "pct_tierB_120b_3600": 4.01,
+          "pct_tierA_full_pdf_methods": 7.66,
+          "pct_tierA_full_pdf_body": 10.22,
+          "recall_9k_vs_full_pdf_methods_pct": 57.14,
+          "recall_9k_vs_full_pdf_body_pct": 50.0,
+          "agree_120b_vs_full_pdf_body_pct": 93.07,
+          "n_120b_only": 1,
+          "n_full_pdf_only": 18,
+          "mcnemar_p_120b_vs_full_pdf": 7.62939453125e-05
+        },
+        "batch_correction": {
+          "pct_tierA_9k_xml": 0.73,
+          "pct_tierB_120b_3600": 0.73,
+          "pct_tierA_full_pdf_methods": 0.73,
+          "pct_tierA_full_pdf_body": 1.09,
+          "recall_9k_vs_full_pdf_methods_pct": 50.0,
+          "recall_9k_vs_full_pdf_body_pct": 33.33,
+          "agree_120b_vs_full_pdf_body_pct": 98.91,
+          "n_120b_only": 1,
+          "n_full_pdf_only": 2,
+          "mcnemar_p_120b_vs_full_pdf": 1.0
+        },
+        "cross_validation": {
+          "pct_tierA_9k_xml": 0.73,
+          "pct_tierB_120b_3600": 2.19,
+          "pct_tierA_full_pdf_methods": 1.82,
+          "pct_tierA_full_pdf_body": 2.55,
+          "recall_9k_vs_full_pdf_methods_pct": 40.0,
+          "recall_9k_vs_full_pdf_body_pct": 28.57,
+          "agree_120b_vs_full_pdf_body_pct": 96.72,
+          "n_120b_only": 4,
+          "n_full_pdf_only": 5,
+          "mcnemar_p_120b_vs_full_pdf": 1.0
+        },
+        "external_validation": {
+          "pct_tierA_9k_xml": 5.47,
+          "pct_tierB_120b_3600": 9.12,
+          "pct_tierA_full_pdf_methods": 5.11,
+          "pct_tierA_full_pdf_body": 8.03,
+          "recall_9k_vs_full_pdf_methods_pct": 85.71,
+          "recall_9k_vs_full_pdf_body_pct": 68.18,
+          "agree_120b_vs_full_pdf_body_pct": 91.61,
+          "n_120b_only": 13,
+          "n_full_pdf_only": 10,
+          "mcnemar_p_120b_vs_full_pdf": 0.6776394844055176
+        },
+        "ph_or_competing_risks": {
+          "pct_tierA_9k_xml": 19.34,
+          "pct_tierB_120b_3600": 45.26,
+          "pct_tierA_full_pdf_methods": 23.72,
+          "pct_tierA_full_pdf_body": 28.83,
+          "recall_9k_vs_full_pdf_methods_pct": 76.92,
+          "recall_9k_vs_full_pdf_body_pct": 67.09,
+          "agree_120b_vs_full_pdf_body_pct": 67.52,
+          "n_120b_only": 67,
+          "n_full_pdf_only": 22,
+          "mcnemar_p_120b_vs_full_pdf": 1.899849174722082e-06
+        },
+        "code_or_data_avail": {
+          "pct_tierA_9k_xml": 2.19,
+          "pct_tierB_120b_3600": 54.01,
+          "pct_tierA_full_pdf_methods": 1.46,
+          "pct_tierA_full_pdf_body": 3.28,
+          "recall_9k_vs_full_pdf_methods_pct": 50.0,
+          "recall_9k_vs_full_pdf_body_pct": 66.67,
+          "agree_120b_vs_full_pdf_body_pct": 44.89,
+          "n_120b_only": 145,
+          "n_full_pdf_only": 6,
+          "mcnemar_p_120b_vs_full_pdf": 1.0875369892924252e-35
+        }
+      },
+      "rank_correlations": {
+        "spearman_9k_vs_full_pdf_methods": 0.8827,
+        "spearman_9k_vs_full_pdf_body": 0.971,
+        "spearman_120b_3600_vs_full_pdf_body": 0.6
+      }
+    },
+    "Translational": {
+      "n_paired": 164,
+      "median_pdf_methods_chars": 29151,
+      "median_pdf_body_chars": 80600,
+      "rigor": {
+        "multiple_testing_fdr": {
+          "pct_tierA_9k_xml": 18.29,
+          "pct_tierB_120b_3600": 29.27,
+          "pct_tierA_full_pdf_methods": 34.76,
+          "pct_tierA_full_pdf_body": 40.24,
+          "recall_9k_vs_full_pdf_methods_pct": 45.61,
+          "recall_9k_vs_full_pdf_body_pct": 45.45,
+          "agree_120b_vs_full_pdf_body_pct": 78.05,
+          "n_120b_only": 9,
+          "n_full_pdf_only": 27,
+          "mcnemar_p_120b_vs_full_pdf": 0.00393317302223295
+        },
+        "batch_correction": {
+          "pct_tierA_9k_xml": 8.54,
+          "pct_tierB_120b_3600": 7.32,
+          "pct_tierA_full_pdf_methods": 15.24,
+          "pct_tierA_full_pdf_body": 20.12,
+          "recall_9k_vs_full_pdf_methods_pct": 48.0,
+          "recall_9k_vs_full_pdf_body_pct": 42.42,
+          "agree_120b_vs_full_pdf_body_pct": 82.32,
+          "n_120b_only": 4,
+          "n_full_pdf_only": 25,
+          "mcnemar_p_120b_vs_full_pdf": 0.00010371580719947815
+        },
+        "cross_validation": {
+          "pct_tierA_9k_xml": 4.27,
+          "pct_tierB_120b_3600": 5.49,
+          "pct_tierA_full_pdf_methods": 7.32,
+          "pct_tierA_full_pdf_body": 7.93,
+          "recall_9k_vs_full_pdf_methods_pct": 50.0,
+          "recall_9k_vs_full_pdf_body_pct": 53.85,
+          "agree_120b_vs_full_pdf_body_pct": 95.12,
+          "n_120b_only": 2,
+          "n_full_pdf_only": 6,
+          "mcnemar_p_120b_vs_full_pdf": 0.2890625
+        },
+        "external_validation": {
+          "pct_tierA_9k_xml": 7.93,
+          "pct_tierB_120b_3600": 32.93,
+          "pct_tierA_full_pdf_methods": 9.76,
+          "pct_tierA_full_pdf_body": 21.95,
+          "recall_9k_vs_full_pdf_methods_pct": 56.25,
+          "recall_9k_vs_full_pdf_body_pct": 36.11,
+          "agree_120b_vs_full_pdf_body_pct": 75.61,
+          "n_120b_only": 29,
+          "n_full_pdf_only": 11,
+          "mcnemar_p_120b_vs_full_pdf": 0.006426576095691416
+        },
+        "ph_or_competing_risks": {
+          "pct_tierA_9k_xml": 4.27,
+          "pct_tierB_120b_3600": 19.51,
+          "pct_tierA_full_pdf_methods": 6.1,
+          "pct_tierA_full_pdf_body": 7.32,
+          "recall_9k_vs_full_pdf_methods_pct": 60.0,
+          "recall_9k_vs_full_pdf_body_pct": 58.33,
+          "agree_120b_vs_full_pdf_body_pct": 84.15,
+          "n_120b_only": 23,
+          "n_full_pdf_only": 3,
+          "mcnemar_p_120b_vs_full_pdf": 8.797645568847656e-05
+        },
+        "code_or_data_avail": {
+          "pct_tierA_9k_xml": 38.41,
+          "pct_tierB_120b_3600": 23.17,
+          "pct_tierA_full_pdf_methods": 65.24,
+          "pct_tierA_full_pdf_body": 93.29,
+          "recall_9k_vs_full_pdf_methods_pct": 42.06,
+          "recall_9k_vs_full_pdf_body_pct": 41.18,
+          "agree_120b_vs_full_pdf_body_pct": 28.66,
+          "n_120b_only": 1,
+          "n_full_pdf_only": 116,
+          "mcnemar_p_120b_vs_full_pdf": 1.4203733339855864e-33
+        }
+      },
+      "rank_correlations": {
+        "spearman_9k_vs_full_pdf_methods": 0.9856,
+        "spearman_9k_vs_full_pdf_body": 0.9276,
+        "spearman_120b_3600_vs_full_pdf_body": 0.6
+      }
+    },
+    "Basic/Methods": {
+      "n_paired": 178,
+      "median_pdf_methods_chars": 29113,
+      "median_pdf_body_chars": 74725,
+      "rigor": {
+        "multiple_testing_fdr": {
+          "pct_tierA_9k_xml": 22.47,
+          "pct_tierB_120b_3600": 32.58,
+          "pct_tierA_full_pdf_methods": 41.57,
+          "pct_tierA_full_pdf_body": 52.25,
+          "recall_9k_vs_full_pdf_methods_pct": 44.59,
+          "recall_9k_vs_full_pdf_body_pct": 43.01,
+          "agree_120b_vs_full_pdf_body_pct": 64.61,
+          "n_120b_only": 14,
+          "n_full_pdf_only": 49,
+          "mcnemar_p_120b_vs_full_pdf": 1.1123023000449022e-05
+        },
+        "batch_correction": {
+          "pct_tierA_9k_xml": 8.99,
+          "pct_tierB_120b_3600": 7.87,
+          "pct_tierA_full_pdf_methods": 17.42,
+          "pct_tierA_full_pdf_body": 23.6,
+          "recall_9k_vs_full_pdf_methods_pct": 45.16,
+          "recall_9k_vs_full_pdf_body_pct": 38.1,
+          "agree_120b_vs_full_pdf_body_pct": 82.02,
+          "n_120b_only": 2,
+          "n_full_pdf_only": 30,
+          "mcnemar_p_120b_vs_full_pdf": 2.4633482098579407e-07
+        },
+        "cross_validation": {
+          "pct_tierA_9k_xml": 1.69,
+          "pct_tierB_120b_3600": 8.43,
+          "pct_tierA_full_pdf_methods": 7.3,
+          "pct_tierA_full_pdf_body": 10.67,
+          "recall_9k_vs_full_pdf_methods_pct": 23.08,
+          "recall_9k_vs_full_pdf_body_pct": 15.79,
+          "agree_120b_vs_full_pdf_body_pct": 87.64,
+          "n_120b_only": 9,
+          "n_full_pdf_only": 13,
+          "mcnemar_p_120b_vs_full_pdf": 0.5234670639038086
+        },
+        "external_validation": {
+          "pct_tierA_9k_xml": 2.81,
+          "pct_tierB_120b_3600": 53.93,
+          "pct_tierA_full_pdf_methods": 2.25,
+          "pct_tierA_full_pdf_body": 11.8,
+          "recall_9k_vs_full_pdf_methods_pct": 25.0,
+          "recall_9k_vs_full_pdf_body_pct": 23.81,
+          "agree_120b_vs_full_pdf_body_pct": 45.51,
+          "n_120b_only": 86,
+          "n_full_pdf_only": 11,
+          "mcnemar_p_120b_vs_full_pdf": 1.4342435250828832e-15
+        },
+        "ph_or_competing_risks": {
+          "pct_tierA_9k_xml": 0.56,
+          "pct_tierB_120b_3600": 5.06,
+          "pct_tierA_full_pdf_methods": 0.56,
+          "pct_tierA_full_pdf_body": 0.56,
+          "recall_9k_vs_full_pdf_methods_pct": 100.0,
+          "recall_9k_vs_full_pdf_body_pct": 100.0,
+          "agree_120b_vs_full_pdf_body_pct": 95.51,
+          "n_120b_only": 8,
+          "n_full_pdf_only": 0,
+          "mcnemar_p_120b_vs_full_pdf": 0.0078125
+        },
+        "code_or_data_avail": {
+          "pct_tierA_9k_xml": 39.89,
+          "pct_tierB_120b_3600": 58.43,
+          "pct_tierA_full_pdf_methods": 71.91,
+          "pct_tierA_full_pdf_body": 79.21,
+          "recall_9k_vs_full_pdf_methods_pct": 53.91,
+          "recall_9k_vs_full_pdf_body_pct": 50.35,
+          "agree_120b_vs_full_pdf_body_pct": 62.36,
+          "n_120b_only": 15,
+          "n_full_pdf_only": 52,
+          "mcnemar_p_120b_vs_full_pdf": 6.4590727912378805e-06
+        }
+      },
+      "rank_correlations": {
+        "spearman_9k_vs_full_pdf_methods": 0.9429,
+        "spearman_9k_vs_full_pdf_body": 1.0,
+        "spearman_120b_3600_vs_full_pdf_body": 0.7143
+      }
+    }
+  },
+  "modality_software_recall_9k_vs_fullpdf": {
+    "modality_vs_pdf_methods_pct": 74.26,
+    "modality_vs_pdf_body_pct": 65.66,
+    "software_vs_pdf_methods_pct": 47.53,
+    "software_vs_pdf_body_pct": 43.93
+  },
+  "embedding_alignment_cosine": {
+    "abstract_vs_full_methods_mean": 0.8794,
+    "abstract_vs_full_body_mean": 0.9209,
+    "full_methods_vs_full_body_mean": 0.9718
+  },
+  "npz_file": "fullpdf_flagship_bge_embeddings_fp16.npz",
+  "npz_sha256": "0123d8550747617efc3b94bfceda01b396a144bc036d16b158e527fe438fc6fa",
+  "pairwise_distance_geometry": {
+    "n_papers": 679,
+    "n_unique_pairs": 230181,
+    "short_vs_full_body": {
+      "pearson_r": 0.7607,
+      "spearman_rho": 0.7627,
+      "mantel_p_1000perm": 0.001,
+      "knn_overlap_k5": 0.3814,
+      "knn_overlap_k10": 0.4059,
+      "cross_view_retrieval_top1_pct": 98.1,
+      "cross_view_retrieval_top1_count": 666,
+      "cross_view_retrieval_top5_pct": 99.9,
+      "cross_view_retrieval_mrr": 0.9888
+    },
+    "short_vs_full_methods": {
+      "pearson_r": 0.5872,
+      "spearman_rho": 0.5953,
+      "mantel_p_1000perm": 0.001,
+      "knn_overlap_k10": 0.2377,
+      "cross_view_retrieval_top1_pct": 74.5,
+      "cross_view_retrieval_top1_count": 506,
+      "cross_view_retrieval_top5_pct": 88.8,
+      "cross_view_retrieval_mrr": 0.8094
+    },
+    "full_methods_vs_full_body": {
+      "pearson_r": 0.7734,
+      "spearman_rho": 0.7845,
+      "mantel_p_1000perm": 0.001
+    },
+    "median_cosine_distances": {
+      "same_paper_short_to_full": 0.0778,
+      "same_paper_short_to_methods": 0.1153,
+      "inter_paper_short_to_short": 0.2959,
+      "inter_paper_full_to_full": 0.1265,
+      "inter_paper_methods_to_methods": 0.1315
+    },
+    "tier_separation": {
+      "short_same_tier_mean": 0.2742,
+      "short_cross_tier_mean": 0.3087,
+      "full_same_tier_mean": 0.1112,
+      "full_cross_tier_mean": 0.1403
+    },
+    "by_tier": {
+      "Clinical": {
+        "n_papers": 299,
+        "n_pairs": 44551,
+        "short_vs_full_pearson_r": 0.683,
+        "short_vs_full_spearman_rho": 0.6942,
+        "short_vs_methods_pearson_r": 0.4529,
+        "within_tier_top1_pct": 97.0,
+        "within_tier_top5_pct": 99.7
+      },
+      "Translational": {
+        "n_papers": 180,
+        "n_pairs": 16110,
+        "short_vs_full_pearson_r": 0.7032,
+        "short_vs_full_spearman_rho": 0.6966,
+        "short_vs_methods_pearson_r": 0.5418,
+        "within_tier_top1_pct": 100.0,
+        "within_tier_top5_pct": 100.0
+      },
+      "Basic/Methods": {
+        "n_papers": 200,
+        "n_pairs": 19900,
+        "short_vs_full_pearson_r": 0.6511,
+        "short_vs_full_spearman_rho": 0.6223,
+        "short_vs_methods_pearson_r": 0.4106,
+        "within_tier_top1_pct": 99.0,
+        "within_tier_top5_pct": 100.0
+      }
+    }
+  }
+}

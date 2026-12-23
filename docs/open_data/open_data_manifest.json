@@ -2,8 +2,8 @@
   "release": "v2026.Q4",
   "license": "Apache-2.0 (code/weights) / CC-BY-4.0 (derived open-access literature metadata & benchmark traces)",
   "phi_status": "ZERO PHI \u2014 derived exclusively from public PMC full-text articles, public cBioPortal/GEO cohorts, and synthetic benchmarks.",
-  "total_bytes": 14078057,
-  "total_size_human": "13.43 MB",
+  "total_bytes": 15145706,
+  "total_size_human": "14.44 MB",
   "artifacts": [
     {
       "filename": "tierB_gpt_oss_120b_12813.jsonl.gz",
@@ -114,30 +114,30 @@
       "description": "Strictly blinded external validation across 500 oncology open peer-review files (0% training overlap), 118 bioRxiv/medRxiv v1 pairs, 55 arXiv v1 + 39 bioRxiv/medRxiv v1 full-text lacking-skill audits (N=94), verbatim Round-1 quotes, and 2D UMAP coordinates + skill-overlap counts for all 12,813 training papers."
     },
     {
-      "filename": "fullpdf_200_bge_embeddings_fp16.npz",
-      "url": "open_data/fullpdf_200_bge_embeddings_fp16.npz",
-      "title": "200 Full-Paper Multi-View BGE-small-en-v1.5 Embeddings (Cell, Nat. Methods, Nat. Biotechnol.)",
+      "filename": "fullpdf_flagship_bge_embeddings_fp16.npz",
+      "url": "open_data/fullpdf_flagship_bge_embeddings_fp16.npz",
+      "title": "679 Full-Paper Multi-View BGE-small-en-v1.5 Embeddings (9 Flagship Journals, 3 Tiers)",
       "category": "Embeddings & Router Weights",
-      "compute_source": "BAAI/bge-small-en-v1.5 (3 \u00d7 200 \u00d7 384 float16 NPZ)",
-      "records": "200 full PDFs (3 views: Abstract, Full Methods, Full Body)",
-      "description": "Three aligned L2-normalized 384-dimensional float16 embedding matrices (Title+Abstract, uncapped full STAR/Online Methods [median 30.9k chars], and full-body excluding References [median 74.7k chars]) across 200 flagship oncology PDFs (67 Cell, 67 Nature Methods, 66 Nature Biotechnology) with DOI/PMID/PMCID/journal/year/page metadata (zero copyrighted text redistributed).",
-      "bytes": 442965,
-      "size_human": "432.6 KB",
-      "sha256": "afd739761d1a303a977df76e3755077d7e44250fb4406462fcf319d429771aee"
+      "compute_source": "BAAI/bge-small-en-v1.5 (3 \u00d7 679 \u00d7 384 float16 NPZ)",
+      "records": "679 full PDFs (3 views: Abstract, Full Methods, Full Body)",
+      "description": "Three aligned L2-normalized 384-dimensional float16 embedding matrices (Title+Abstract, uncapped Methods [median 16.7k chars], and Full-Paper Body excluding References [median 59.2k chars]) across 679 flagship oncology PDFs spanning all 3 tiers (Clinical: JCO 141, Lancet Oncol 110, Lancet 28, NEJM 20; Translational: Nat Med 106, Cancer Cell 74; Basic/Methods: Cell 67, Nat Methods 67, Nat Biotechnol 66) with DOI/PMID/PMCID/journal/tier/year/page metadata (zero copyrighted text redistributed).",
+      "bytes": 1499504,
+      "size_human": "1.43 MB",
+      "sha256": "0123d8550747617efc3b94bfceda01b396a144bc036d16b158e527fe438fc6fa"
     },
     {
-      "filename": "fullpdf_200_truncation_audit.json",
-      "url": "open_data/fullpdf_200_truncation_audit.json",
-      "title": "Full-PDF (75k-char) Truncation & 19,900-Pair Cosine Distance Geometry Audit",
+      "filename": "fullpdf_flagship_truncation_audit.json",
+      "url": "open_data/fullpdf_flagship_truncation_audit.json",
+      "title": "Full-PDF Truncation Sensitivity (N=616 Paired) & 230,181-Pair Cosine Distance Geometry Audit",
       "category": "Validation & Source Summaries",
-      "compute_source": "N=178 paired flagship PDFs (Cell, Nat. Methods, Nat. Biotechnol.)",
-      "records": "178 paired papers + 19,900 pairs (200 PDFs)",
-      "description": "Truncation sensitivity audit comparing 9k-char PMC XML and 3.6k-char gpt-oss-120b extractions against uncapped 31k-char STAR/Online Methods and 75k-char full-PDF text (Spearman rho=1.0000 across 6 rigor practices), plus Short-Text vs. Full-Text BGE pairwise cosine distance geometry across all 19,900 pairs (r=0.658, rho=0.627, Mantel P<0.001; 99.5% [199/200] Top-1 same-paper cross-view retrieval).",
-      "bytes": 5458,
-      "size_human": "5.3 KB",
-      "sha256": "507161564ebf98e1372e33e80b5eacc3a46f300821455183499837b3a876de69",
+      "compute_source": "N=679 flagship PDFs (616 paired) across 9 journals & 3 tiers",
+      "records": "616 paired papers + 230,181 pairs (679 PDFs)",
+      "description": "3-tier (Clinical, Translational, Basic/Methods) truncation sensitivity audit comparing 9k PMC XML and 3.6k gpt-oss-120b extractions against uncapped full-PDF Methods and Body text (Spearman rho=1.0000 overall; Clinical 0.971, Translational 0.928, Basic/Methods 1.000; 120B beats full-PDF regex on external validation P=8.4e-15 and PH/competing risks P=2.1e-11), plus Short-Text vs. Full-Text pairwise cosine distance geometry across 230,181 pairs (r=0.761, rho=0.763, Mantel P<0.001; 98.1% [666/679] Top-1 same-paper cross-view retrieval).",
+      "bytes": 16568,
+      "size_human": "16.2 KB",
+      "sha256": "c41948aeb580098390a5b4dda86a4b724dce374d7b61d2c8f4c0653a458ec663",
       "preview_image": "open_data/Supplementary_Fig_FullPDF_Pairwise_Distance.png",
-      "preview_caption": "Pairwise cosine distance geometry across all 19,900 unique pairs (N=200 full flagship PDFs: Cell, Nature Methods, Nature Biotechnology): Short-Text (Title+Abstract) vs. Full-Paper Body (74.7k chars, r=0.658, rho=0.627) and uncapped STAR/Online Methods (30.9k chars, r=0.429, rho=0.385), with 99.5% Top-1 same-paper cross-view retrieval (click to enlarge)."
+      "preview_caption": "Pairwise cosine distance geometry across 230,181 unique pairs (N=679 full flagship PDFs across 9 Clinical, Translational, and Basic/Methods journals): Short-Text (Title+Abstract) vs. Full-Paper Body (r=0.761, rho=0.763) and uncapped Methods (r=0.587, rho=0.595), with 98.1% Top-1 / 99.9% Top-5 same-paper cross-view retrieval (click to enlarge)."
     }
   ]
 }
