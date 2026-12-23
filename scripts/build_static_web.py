@@ -6034,6 +6034,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
             </div>
             <a class="btn-primary" href="${esc(a.url)}" download data-od-dl="${esc(a.filename)}" style="text-decoration:none;white-space:nowrap;">Download (${esc(a.size_human)})</a>
           </div>
+          ${a.preview_image ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);"><a href="${esc(a.preview_image)}" target="_blank" rel="noopener"><img src="${esc(a.preview_image)}" alt="${esc(a.title)}" loading="lazy" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--border);background:#fff;"/></a>${a.preview_caption ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45;">${esc(a.preview_caption)}</div>` : ""}</div>` : ""}
         </div>
       `).join("");
       listEl.querySelectorAll("[data-od-dl]").forEach(el => {

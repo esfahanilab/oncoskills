@@ -121,5 +121,40 @@
     "full_methods_vs_full_body_mean": 0.9796
   },
   "npz_file": "fullpdf_200_bge_embeddings_fp16.npz",
-  "npz_sha256": "afd739761d1a303a977df76e3755077d7e44250fb4406462fcf319d429771aee"
+  "npz_sha256": "afd739761d1a303a977df76e3755077d7e44250fb4406462fcf319d429771aee",
+  "pairwise_distance_geometry": {
+    "n_papers": 200,
+    "n_unique_pairs": 19900,
+    "short_vs_full_body": {
+      "pearson_r": 0.6583,
+      "spearman_rho": 0.6269,
+      "mantel_p_1000perm": 0.001,
+      "knn_overlap_k5": 0.343,
+      "knn_overlap_k10": 0.414,
+      "cross_view_retrieval_top1_pct": 99.5,
+      "cross_view_retrieval_top5_pct": 100.0,
+      "cross_view_retrieval_mrr": 0.9975
+    },
+    "short_vs_full_methods": {
+      "pearson_r": 0.4288,
+      "spearman_rho": 0.385,
+      "mantel_p_1000perm": 0.001,
+      "knn_overlap_k10": 0.3035,
+      "cross_view_retrieval_top1_pct": 73.0,
+      "cross_view_retrieval_top5_pct": 89.0,
+      "cross_view_retrieval_mrr": 0.7985
+    },
+    "full_methods_vs_full_body": {
+      "pearson_r": 0.8552,
+      "spearman_rho": 0.8328,
+      "mantel_p_1000perm": 0.001
+    },
+    "median_cosine_distances": {
+      "same_paper_short_to_full": 0.0791,
+      "same_paper_short_to_methods": 0.1198,
+      "inter_paper_short_to_short": 0.26,
+      "inter_paper_full_to_full": 0.1072,
+      "inter_paper_methods_to_methods": 0.0958
+    }
+  }
 }

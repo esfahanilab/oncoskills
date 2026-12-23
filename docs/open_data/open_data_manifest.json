@@ -2,8 +2,8 @@
   "release": "v2026.Q4",
   "license": "Apache-2.0 (code/weights) / CC-BY-4.0 (derived open-access literature metadata & benchmark traces)",
   "phi_status": "ZERO PHI \u2014 derived exclusively from public PMC full-text articles, public cBioPortal/GEO cohorts, and synthetic benchmarks.",
-  "total_bytes": 14076966,
-  "total_size_human": "13.42 MB",
+  "total_bytes": 14078057,
+  "total_size_human": "13.43 MB",
   "artifacts": [
     {
       "filename": "tierB_gpt_oss_120b_12813.jsonl.gz",
@@ -128,14 +128,16 @@
     {
       "filename": "fullpdf_200_truncation_audit.json",
       "url": "open_data/fullpdf_200_truncation_audit.json",
-      "title": "Full-PDF (75k-char) vs. Truncated-Excerpt (3.6k/9k) Sensitivity Audit",
+      "title": "Full-PDF (75k-char) Truncation & 19,900-Pair Cosine Distance Geometry Audit",
       "category": "Validation & Source Summaries",
       "compute_source": "N=178 paired flagship PDFs (Cell, Nat. Methods, Nat. Biotechnol.)",
-      "records": "178 paired papers \u00d7 6 rigor indicators",
-      "description": "Truncation sensitivity audit comparing 9k-char PMC XML and 3.6k-char gpt-oss-120b extractions against uncapped 31k-char STAR/Online Methods and 75k-char full-PDF text (Spearman rho=1.0000 across the 6 rigor practices; cosine alignment Abs<->FullBody 0.919).",
-      "bytes": 4367,
-      "size_human": "4.3 KB",
-      "sha256": "65b71b6518bc6fdece64d6094b20f1d6e092000ff27d29d89e79dae5988f18b4"
+      "records": "178 paired papers + 19,900 pairs (200 PDFs)",
+      "description": "Truncation sensitivity audit comparing 9k-char PMC XML and 3.6k-char gpt-oss-120b extractions against uncapped 31k-char STAR/Online Methods and 75k-char full-PDF text (Spearman rho=1.0000 across 6 rigor practices), plus Short-Text vs. Full-Text BGE pairwise cosine distance geometry across all 19,900 pairs (r=0.658, rho=0.627, Mantel P<0.001; 99.5% [199/200] Top-1 same-paper cross-view retrieval).",
+      "bytes": 5458,
+      "size_human": "5.3 KB",
+      "sha256": "507161564ebf98e1372e33e80b5eacc3a46f300821455183499837b3a876de69",
+      "preview_image": "open_data/Supplementary_Fig_FullPDF_Pairwise_Distance.png",
+      "preview_caption": "Pairwise cosine distance geometry across all 19,900 unique pairs (N=200 full flagship PDFs: Cell, Nature Methods, Nature Biotechnology): Short-Text (Title+Abstract) vs. Full-Paper Body (74.7k chars, r=0.658, rho=0.627) and uncapped STAR/Online Methods (30.9k chars, r=0.429, rho=0.385), with 99.5% Top-1 same-paper cross-view retrieval (click to enlarge)."
     }
   ]
 }
