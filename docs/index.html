@@ -2165,7 +2165,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
     };
 
     // Hybrid Semantic Routing Engine state:
-    //   "neural" (default): 100% browser-local ONNX BGE-small + Symmetric DeBERTa-v3-xsmall NLI
+    //   "neural" (default): 100% browser-local ONNX BGE-small (INT8) + Tasksource DeBERTa-v3-base (FP16 zero-pad) NLI
     //   "fast"            : instant zero-download offline TF-IDF lexical fallback
     //   "llm"             : optional stateless Cloudflare Edge AI or BYO-LLM (non-PHI text only; CSVs stay in RAM)
     let currentEngine = NEURAL ? "neural" : "fast";
@@ -4188,7 +4188,7 @@ python3 -c "import numpy as np; d = np.load('bge_small_embeddings_12813_fp16.npz
           } else {
             dot.classList.add("ready");
             txt.textContent = "Local Neural (BGE+NLI)";
-            if (lbl) lbl.textContent = "BGE-small + Tasksource DeBERTa NLI (local ONNX)";
+            if (lbl) lbl.textContent = "BGE-small (INT8) + Tasksource DeBERTa-v3-base (FP16) NLI (local ONNX)";
           }
         } else if (neuralState === "bge_ready") {
           dot.classList.add("ready");
