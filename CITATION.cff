@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use OncoSkills, OncoGuard, or the Open Data Community Archive in your research, please cite this work."
+title: "OncoSkills translates scientific literature into executable safeguards for AI-assisted cancer research"
+version: "2026.4.0"
+date-released: "2026-12-25"
+license: Apache-2.0
+repository-code: "https://github.com/esfahanilab/oncoskills"
+url: "https://oncoskills.stanford.edu"
+authors:
+  - family-names: "Ashtari"
+    given-names: "Amirsaman"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Koepp"
+    given-names: "Alexander"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Shi"
+    given-names: "Junming (Seraphina)"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Osswald"
+    given-names: "Lena"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Mutter"
+    given-names: "Jurik"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Jun"
+    given-names: "Soyeong"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Shi"
+    given-names: "William"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Dehghannasiri"
+    given-names: "Roozbeh"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+  - family-names: "Esfahani"
+    given-names: "Mohammad Shahrokh"
+    email: "shahrokh@stanford.edu"
+    affiliation: "Department of Radiation Oncology, Stanford University School of Medicine, Stanford, CA, USA"
+keywords:
+  - computational oncology
+  - AI agents
+  - Empirical Bayes
+  - bioinformatics reproducibility
+  - statistical safeguards
+  - Model Context Protocol
